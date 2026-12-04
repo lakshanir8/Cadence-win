@@ -227,6 +227,10 @@ enum ClaudeFiles {
     /// path that does not exist and a link that works. `FileManager.fileExists` calls such a link missing, and
     /// replacing it would swap the user's link for a regular file.
     static func linkProblem(_ url: URL) -> Problem? {
+        #if os(Windows)
+            // Symbolic links need rights most Windows users do not have; none is created by this port.
+            return nil
+        #else
         var info = stat()
         guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK else { return nil }
         if stat(url.path, &info) == 0 { return nil }
@@ -236,6 +240,7 @@ enum ClaudeFiles {
             return .brokenLink(destination: try? FileManager.default.destinationOfSymbolicLink(atPath: url.path))
         default: return .unreadable(String(cString: strerror(errno)))
         }
+        #endif
     }
 
     enum ReadOutcome {
@@ -286,6 +291,16 @@ enum ClaudeFiles {
             throw .io("cannot create \(folder.lastPathComponent)")
         }
         let temp = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+        #if os(Windows)
+            guard FileManager.default.createFile(atPath: temp.path, contents: Data(bytes)) else {
+                throw .io("cannot create a temporary file beside \(url.lastPathComponent)")
+            }
+            PlatformFS.restrictToUser(temp)
+            guard PlatformFS.syncFile(temp), PlatformFS.replaceFile(temp.path, with: url.path) else {
+                _ = PlatformFS.removeFile(temp.path)
+                throw .io("cannot write \(url.lastPathComponent)")
+            }
+        #else
         let fd = open(temp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
         guard fd >= 0 else { throw .io("cannot create a temporary file beside \(url.lastPathComponent)") }
         var ok = fchmod(fd, mode) == 0
@@ -300,6 +315,7 @@ enum ClaudeFiles {
             unlink(temp.path)
             throw .io("cannot write \(url.lastPathComponent)")
         }
+        #endif
     }
 
     /// Permission bits of the file a path leads to, read with `stat` so a symbolic link is followed and its own mode

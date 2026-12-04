@@ -8,3 +8,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - 01:29 CLI platform seams added in `PlatformInfo` (user id, tty check, SIGPIPE, home folder, private folder, clipboard). Linux `swift build --product cadence` VERIFIED. Windows branches WRITTEN, not compiled.
 - Backups: local git bundles in the build machine; GitHub branches are the offsite copy. Drive upload not done.
 - 01:46 IST Windows compile fixes round 2 (SQLite usleep/fchmod/lstat/umask, HookSpool POSIX calls) from CI error list; Linux build VERIFIED, Windows compile awaiting CI.
+- 01:54 IST Windows compile fixes round 3 (ClaudeCodeIntegration: lstat, fchmod, fsync; Windows atomic write via PlatformFS). Linux build VERIFIED; Windows compile awaiting CI.
