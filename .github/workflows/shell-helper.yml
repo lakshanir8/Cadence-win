@@ -1,0 +1,36 @@
+name: shell-helper
+on:
+  push:
+    branches: [ws/shell-helper]
+    paths: ['windows-shell/**', 'windows-helper/**', '.github/workflows/shell-helper.yml']
+  workflow_dispatch:
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test and build shell
+        working-directory: windows-shell
+        run: |
+          cargo test --release
+          cargo build --release
+          .\target\release\cadencewin-shell.exe --help
+      - name: Test and build helper
+        working-directory: windows-helper
+        run: |
+          cargo test --release
+          cargo build --release
+      - name: Helper smoke test with fake data folder (gh not logged in is expected to fail cleanly)
+        shell: pwsh
+        working-directory: windows-helper
+        run: |
+          $env:CADENCEWIN_DATA = "$env:RUNNER_TEMP\cw"
+          .\target\release\cadencewin-helper.exe collect
+          Get-Content "$env:RUNNER_TEMP\cw\helper\status.json"
+        continue-on-error: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cadencewin-shell-helper
+          path: |
+            windows-shell/target/release/cadencewin-shell.exe
+            windows-helper/target/release/cadencewin-helper.exe
