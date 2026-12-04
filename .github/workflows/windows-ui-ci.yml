@@ -40,3 +40,38 @@ jobs:
           name: ui-appcontainer-logs
           path: windows-ui/out/
           if-no-files-found: warn
+
+  toolkit-spikes:
+    name: iced and Avalonia spikes, AppContainer window test (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows-ui/out | Out-Null
+          rustc --version | Tee-Object windows-ui/out/00-spike-versions.txt -Append
+          dotnet --list-sdks | Tee-Object windows-ui/out/00-spike-versions.txt -Append
+      - name: Build iced spike
+        shell: pwsh
+        working-directory: windows-ui/spikes/iced-spike
+        run: cargo build --release 2>&1 | Tee-Object ../../out/20-iced-build.txt
+      - name: Publish Avalonia spike (self-contained win-x64)
+        shell: pwsh
+        working-directory: windows-ui/spikes/avalonia-spike
+        run: dotnet publish -c Release -r win-x64 --self-contained true -o publish 2>&1 | Tee-Object ../../out/21-avalonia-build.txt
+      - name: iced in AppContainer
+        shell: pwsh
+        run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Name iced -Exe "$PWD/windows-ui/spikes/iced-spike/target/release/iced-spike.exe"
+      - name: Avalonia in AppContainer
+        if: always()
+        shell: pwsh
+        run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Name avalonia -CopyDir -Exe "$PWD/windows-ui/spikes/avalonia-spike/publish/avalonia-spike.exe"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: spike-appcontainer-logs
+          path: windows-ui/out/
+          if-no-files-found: warn

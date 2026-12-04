@@ -8,13 +8,13 @@
  Usage: ./AppContainerUiProbe.ps1 -Exe path\to\cadence-ui.exe
  Output: windows-ui/out/ui-appcontainer-results.json and log. Free tools only.
 #>
-param([Parameter(Mandatory=$true)][string]$Exe)
+param([Parameter(Mandatory=$true)][string]$Exe, [string]$Name = 'egui', [switch]$CopyDir)
 $ErrorActionPreference = 'Stop'
-$root = Join-Path $env:SystemDrive 'CadenceWinUiProbe'
+$root = Join-Path $env:SystemDrive ('CadenceWinUiProbe_' + $Name)
 $granted = Join-Path $root 'granted'
 $outDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'out'
 New-Item -ItemType Directory -Force -Path $outDir | Out-Null
-$log = Join-Path $outDir 'ui-appcontainer-log.txt'
+$log = Join-Path $outDir "ui-appcontainer-log-$Name.txt"
 function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format o), $m; Write-Host $l; Add-Content -Path $log -Value $l }
 Set-Content -Path $log -Value "UI AppContainer probe log"
 Log ("OS: " + [System.Environment]::OSVersion.VersionString)
@@ -110,8 +110,9 @@ try {
   $sid = [AC]::CreateProfile($acName)
   Log "AppContainer $acName, SID $sid"
   Lock-Folder $granted $sid
-  Copy-Item -LiteralPath $Exe -Destination (Join-Path $granted 'cadence-ui.exe')
-  $exeIn = Join-Path $granted 'cadence-ui.exe'
+  if ($CopyDir) { Copy-Item -Path (Join-Path (Split-Path -Parent $Exe) '*') -Destination $granted -Recurse -Force }
+  else { Copy-Item -LiteralPath $Exe -Destination (Join-Path $granted (Split-Path -Leaf $Exe)) }
+  $exeIn = Join-Path $granted (Split-Path -Leaf $Exe)
   $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
   $variants = @('', 'dx12', 'vulkan', 'gl')
   foreach ($v in $variants) {
@@ -146,7 +147,7 @@ catch { Log ("ERROR: " + $_.Exception.Message); $results.error = $_.Exception.Me
 finally {
   try { [AC]::DeleteProfile($acName) } catch {}
   $results.finished = (Get-Date -Format o)
-  $results | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $outDir 'ui-appcontainer-results.json')
+  $results | ConvertTo-Json -Depth 6 | Set-Content (Join-Path $outDir "ui-appcontainer-results-$Name.json")
   Log ("SUMMARY: " + $results.summary)
 }
 exit $exit
