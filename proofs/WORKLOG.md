@@ -9,3 +9,4 @@
 - 01:3x IST: run 5: in container cmd runs, granted write/read ok, denied write/read exit 1, no-cap curl exit 6 (could not resolve host). internetClient control failed only because -o NUL cannot be written in the container (curl 23); switching to a file in the granted folder. ReadTxt null on empty file fixed.
 - 02:0x IST: port/cli 2f5d661: CadenceCore builds on Windows; CadenceMCP fails (fileDescriptor, Int->UInt32). Dispatch via API with build_ref input works. Scan for agent email address: none in any branch or history.
 - 02:3x IST: port/cli f4753c5: build core+CLI OK, swift test FAIL (274 distinct failing tests, causes in RESULTS.md).
+- 02:4x IST: port/cli 42d5937 fails to build (PlatformFS.swift boolValue). No test summary.

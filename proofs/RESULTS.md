@@ -37,6 +37,7 @@ Newer builds are listed in `WORKLOG.md` and appended below.
 
 ## Build of `port/cli` (newest first)
 
+- 42d5937 (run 47424699609, https://github.com/lakshanir8/Cadence-win/actions/runs/47424699609): build FAILS, `Support/PlatformFS.swift:48:23` and `:49:26` `value of type 'Bool' has no member 'boolValue'`. CLI build and tests not run.
 - f4753c58 (run 47419492933, https://github.com/lakshanir8/Cadence-win/actions/runs/47419492933; log line "HEAD is now at f4753c5 Windows compile fix round 4"; the ref-select step prints `Building: f4753c58cb14f126457dcd61fe845eb8276ce214`):
   - `swift build --target CadenceCore`: SUCCESS. `swift build --product cadence`: SUCCESS. VERIFIED on Windows.
   - `swift test`: FAIL. Four test runs: 107 tests passed, 1 test passed, 949 tests failed-run (279 issues), 109 tests failed-run (110 issues). 274 distinct test functions recorded a failure (list in the run artifact `swift-build-test-logs-*`, `12-swift-test.txt`). Counted from the log, not from a summary line the runner printed for the whole package.
