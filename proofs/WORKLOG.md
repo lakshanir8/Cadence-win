@@ -13,3 +13,4 @@
 - 02:5x IST: port/cli d739761: build ok, tests: 949-run 218 issues, CLI test run crashed (ReopenCommandTests:83 index out of range).
 - 03:2x IST: port/cli c28e6d4: build ok, 949-run 236 issues (128 tests), CLI run crashed again.
 - 03:3x IST: port/cli 9b7cf45: 949-run 123 issues, CLI run 92 issues, no crash, 109 failing functions.
+- 03:5x IST: port/cli a29d51d: 949-run 111 issues, CLI run 73, 98 failing functions, no crash.
