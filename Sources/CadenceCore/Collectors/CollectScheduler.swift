@@ -300,11 +300,11 @@ public struct CollectScheduler {
         for file in files {
             let url = roots.jobs.appendingPathComponent(file.name)
             guard let bytes = PrivateFile.readOwned(url, limit: Self.maxJobBytes), let job = CollectJob.parse(bytes) else {
-                outcomes.append(CollectJobOutcome(file: file.name, job: nil, steps: [], removed: unlink(url.path) == 0))
+                outcomes.append(CollectJobOutcome(file: file.name, job: nil, steps: [], removed: PlatformFS.removeFile(url.path)))
                 continue
             }
             if case .backfill(_, let from?) = job, from > today() {
-                outcomes.append(CollectJobOutcome(file: file.name, job: nil, steps: [], removed: unlink(url.path) == 0))
+                outcomes.append(CollectJobOutcome(file: file.name, job: nil, steps: [], removed: PlatformFS.removeFile(url.path)))
                 continue
             }
             let steps: [CollectStep]
@@ -313,7 +313,7 @@ public struct CollectScheduler {
             case .backfill(let name, let from): steps = try backfill(name: name, from: from)
             }
             let keep = steps.contains { $0.wasBusy }
-            outcomes.append(CollectJobOutcome(file: file.name, job: job, steps: steps, removed: !keep && unlink(url.path) == 0))
+            outcomes.append(CollectJobOutcome(file: file.name, job: job, steps: steps, removed: !keep && PlatformFS.removeFile(url.path)))
         }
         return outcomes
     }

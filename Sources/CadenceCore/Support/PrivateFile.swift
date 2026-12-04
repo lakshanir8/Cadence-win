@@ -1,8 +1,42 @@
 import Foundation
 
+#if canImport(Darwin)
+    import Darwin
+#elseif canImport(Glibc)
+    import Glibc
+#endif
+
 /// Writes files only the owner can read (mode 0600), atomically: a temporary file beside the target,
 /// fsync, then rename. Used for config, proof exports and anything else that holds work-log data.
 public enum PrivateFile {
+    #if os(Windows)
+    public static func save(_ bytes: [UInt8], to url: URL) throws(CadenceError) {
+        let folder = url.deletingLastPathComponent()
+        do {
+            try PlatformFS.createPrivateFolder(folder)
+        } catch {
+            throw .io("cannot create \(folder.lastPathComponent)")
+        }
+        let temp = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
+        guard FileManager.default.createFile(atPath: temp.path, contents: Data(bytes)) else {
+            throw .io("cannot create a temporary file beside \(url.lastPathComponent)")
+        }
+        PlatformFS.restrictToUser(temp)
+        guard PlatformFS.syncFile(temp), PlatformFS.replaceFile(temp.path, with: url.path) else {
+            PlatformFS.removeFile(temp.path)
+            throw .io("cannot write \(url.lastPathComponent)")
+        }
+    }
+
+    /// The bytes of a regular file inside the user-only data folder, or nil. Windows has no uid or mode to check; the
+    /// folder ACL set by `PlatformFS.restrictToUser` is the protection.
+    public static func readOwned(_ url: URL, limit: Int = 1024 * 1024) -> [UInt8]? {
+        guard let facts = PlatformFS.facts(url, followSymlinks: false), facts.regular,
+            let data = try? Data(contentsOf: url), data.count <= limit
+        else { return nil }
+        return [UInt8](data)
+    }
+    #else
     public static func save(_ bytes: [UInt8], to url: URL) throws(CadenceError) {
         let folder = url.deletingLastPathComponent()
         do {
@@ -47,4 +81,5 @@ public enum PrivateFile {
         }
         return bytes
     }
+    #endif
 }

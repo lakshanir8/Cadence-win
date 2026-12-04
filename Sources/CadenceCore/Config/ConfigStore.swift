@@ -47,13 +47,12 @@ public enum ConfigStore {
     }
 
     public static func check(_ url: URL) -> ConfigFileCheck {
-        var st = stat()
-        guard stat(url.path, &st) == 0 else {
+        guard let facts = PlatformFS.facts(url, followSymlinks: true) else {
             return ConfigFileCheck(exists: false, ownedByUser: false, mode: 0, safe: false)
         }
-        let mode = Int(st.st_mode) & 0o7777
-        let regular = (Int(st.st_mode) & 0o170000) == 0o100000
-        let owned = st.st_uid == getuid()
+        let mode = facts.mode
+        let regular = facts.regular
+        let owned = facts.ownedByUser
         let safe = regular && owned && (mode & 0o077) == 0
         var problems: [String] = []
         let name = url.lastPathComponent

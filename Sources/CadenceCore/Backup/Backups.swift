@@ -114,16 +114,16 @@ public struct Backups {
         do {
             try store.db.vacuum(into: temp.path)
         } catch {
-            unlink(temp.path)
+            PlatformFS.removeFile(temp.path)
             throw error.cadenceError
         }
         let check = examine(temp, expecting: before)
         guard check.ok else {
-            unlink(temp.path)
+            PlatformFS.removeFile(temp.path)
             throw .integrity("backup for \(day) failed verification: \(check.problems.joined(separator: "; "))")
         }
-        guard Self.sync(temp), rename(temp.path, target.path) == 0 else {
-            unlink(temp.path)
+        guard Self.sync(temp), PlatformFS.replaceFile(temp.path, with: target.path) else {
+            PlatformFS.removeFile(temp.path)
             throw .io("cannot write \(target.lastPathComponent)")
         }
         let pruned = try prune()
@@ -164,7 +164,7 @@ public struct Backups {
         for entry in newestPerWeek.sorted(by: { $0.week > $1.week }).prefix(Self.weeklyKept) { keep.insert(entry.file.url) }
         var removed: [URL] = []
         for file in files where !keep.contains(file.url) {
-            if unlink(file.url.path) == 0 { removed.append(file.url) }
+            if PlatformFS.removeFile(file.url.path) { removed.append(file.url) }
         }
         removeStaleTemporaries()
         return removed
@@ -245,12 +245,7 @@ public struct Backups {
         return check
     }
 
-    private static func sync(_ url: URL) -> Bool {
-        let fd = open(url.path, O_RDONLY)
-        guard fd >= 0 else { return false }
-        defer { close(fd) }
-        return fsync(fd) == 0
-    }
+    private static func sync(_ url: URL) -> Bool { PlatformFS.syncFile(url) }
 
     private func removeStaleTemporaries() {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
@@ -261,7 +256,7 @@ public struct Backups {
                 let modified = attributes[.modificationDate] as? Date,
                 clock.now().timeIntervalSince(modified) > Self.staleTemporarySeconds
             else { continue }
-            unlink(path)
+            PlatformFS.removeFile(path)
         }
     }
 }

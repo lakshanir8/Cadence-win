@@ -239,12 +239,11 @@ public struct CollectorRunner {
 
     /// Nil when the file is yours and nobody else can read or write it; otherwise why not.
     public static func unsafeReason(_ url: URL) -> String? {
-        var info = stat()
-        guard lstat(url.path, &info) == 0 else { return "\(url.lastPathComponent) does not exist" }
-        guard (info.st_mode & S_IFMT) == S_IFREG else { return "\(url.lastPathComponent) is not a regular file" }
-        guard info.st_uid == getuid() else { return "\(url.lastPathComponent) is not owned by you" }
-        guard info.st_mode & 0o077 == 0 else {
-            return "\(url.lastPathComponent) has mode \(String(info.st_mode & 0o777, radix: 8)); only you may read or write it (600)"
+        guard let facts = PlatformFS.facts(url, followSymlinks: false) else { return "\(url.lastPathComponent) does not exist" }
+        guard facts.regular else { return "\(url.lastPathComponent) is not a regular file" }
+        guard facts.ownedByUser else { return "\(url.lastPathComponent) is not owned by you" }
+        guard facts.mode & 0o077 == 0 else {
+            return "\(url.lastPathComponent) has mode \(String(facts.mode & 0o777, radix: 8)); only you may read or write it (600)"
         }
         return nil
     }
@@ -381,32 +380,21 @@ public struct CollectorRunner {
     }
 }
 
-/// An exclusive, non-blocking `flock` on a file, released on `release()` or when the process exits.
+/// An exclusive, non-blocking file lock (flock on POSIX, LockFileEx on Windows), released on `release()` or when the
+/// process exits.
 final class RunLock {
-    private var fd: Int32
+    private let lock: FileLock
 
     /// Nil when another run holds the lock.
     init?(_ url: URL) throws(CadenceError) {
         do {
-            try FileManager.default.createDirectory(
-                at: url.deletingLastPathComponent(), withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+            try PlatformFS.createPrivateFolder(url.deletingLastPathComponent())
         } catch {
             throw .io("cannot create \(url.deletingLastPathComponent().lastPathComponent)")
         }
-        fd = open(url.path, O_RDWR | O_CREAT | O_NOFOLLOW | O_CLOEXEC, 0o600)
-        guard fd >= 0 else { throw .io("cannot open \(url.lastPathComponent)") }
-        if flock(fd, LOCK_EX | LOCK_NB) != 0 {
-            close(fd)
-            return nil
-        }
+        guard let held = try FileLock(url) else { return nil }
+        lock = held
     }
 
-    func release() {
-        guard fd >= 0 else { return }
-        flock(fd, LOCK_UN)
-        close(fd)
-        fd = -1
-    }
-
-    deinit { release() }
+    func release() { lock.release() }
 }

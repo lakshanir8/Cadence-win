@@ -33,6 +33,12 @@ public struct FileRoots: Sendable, Equatable {
         }
         #if os(macOS)
         let base = userHome.appendingPathComponent("Library/Application Support/Cadence", isDirectory: true)
+        #elseif os(Windows)
+        // %LOCALAPPDATA%\\<AppIdentity.dataFolderName>; falls back to <home>\\AppData\\Local when it is not set.
+        let local = environment["LOCALAPPDATA"].flatMap { $0.isEmpty ? nil : $0 }
+            .map { URL(fileURLWithPath: $0, isDirectory: true) }
+            ?? userHome.appendingPathComponent("AppData/Local", isDirectory: true)
+        let base = local.appendingPathComponent(AppIdentity.dataFolderName, isDirectory: true)
         #else
         let xdg = environment["XDG_DATA_HOME"].flatMap { $0.isEmpty ? nil : $0 }
         let dataHome = xdg.map { URL(fileURLWithPath: $0, isDirectory: true) }
