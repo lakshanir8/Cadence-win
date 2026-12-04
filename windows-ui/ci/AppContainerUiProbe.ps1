@@ -122,7 +122,7 @@ try {
       $errf = Join-Path $granted "stderr_${where}_$tag.txt"
       Remove-Item -ErrorAction SilentlyContinue $res, $errf
       if ($v) { $env:WGPU_BACKEND = $v } else { Remove-Item Env:WGPU_BACKEND -ErrorAction SilentlyContinue }
-      $env:CADENCE_CLI = Join-Path $granted 'cadence-not-installed.exe'   # smoke only needs the window; the CLI error is expected
+      $env:CADENCE_CLI = Join-Path $env:SystemRoot "System32\cmd.exe"   # a program that exists in the container: spawn must succeed, JSON will not parse
       $line = "`"`"$exeIn`" --smoke `"$res`" 2> `"$errf`"`""
       $launcher = ''
       if ($where -eq 'normal') {

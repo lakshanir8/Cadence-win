@@ -27,7 +27,8 @@ impl Cli {
         let mut cmd = Command::new(&self.program);
         cmd.args(args).arg("--json");
         if let Some(t) = text { cmd.arg("--").arg(t); }
-        cmd.stdin(Stdio::null());
+        // Not Stdio::null(): opening the NUL device fails inside an AppContainer (os error 5, seen on the Windows runner).
+        cmd.stdin(Stdio::piped());
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;

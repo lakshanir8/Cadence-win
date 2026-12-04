@@ -34,7 +34,13 @@ Today panel (plan, log, seal day) and a capture bar. It reads and writes only th
 - **iced spike**: built for Windows on the runner (release, 4m27s). Built and ran on Linux under Xvfb (window opened, wrote SMOKE-OK). Not run on Windows or in an AppContainer.
 - **Avalonia spike**: first Windows publish FAILED (missing `System`/implicit usings in my code, my bug). Fix pushed, result not yet seen. Not run anywhere.
 - **egui under Xvfb on Linux with `--smoke`**: window opened, 31 frames, adapter was llvmpipe (software Vulkan), `cadence today` read from the mock.
-- **AppContainer window test**: my probe script (`ci/AppContainerUiProbe.ps1`) ran on the runner and created an AppContainer, but every variant (normal process control too) returned NO-RESULT because of a quoting bug in how it started `cmd /c` (fixed in 9c05013) and a later null-method error in the script. **No AppContainer result exists yet. The GPU question is still open.**
+- **AppContainer window test (run 47416955585, commit 20b0708, windows-latest): ran.** Each toolkit opened a window and wrote SMOKE-OK inside an AppContainer with no capabilities, and also as a normal process:
+  - egui: default backend PASS in the container (31 frames). Adapter reported: "Microsoft Basic Render Driver", Dx12, device type Cpu. `WGPU_BACKEND=dx12` PASS. `vulkan` and `gl` FAIL (no surface or no adapter), in the normal process too, so that is the runner, not the container.
+  - iced: default, dx12, vulkan, gl all PASS in the container (window opened, exit via timer).
+  - Avalonia (self-contained win-x64 publish): default, dx12, vulkan, gl all PASS in the container.
+  - **Caveat: the runner has no physical GPU.** egui ran on Microsoft's software renderer (WARP). So this shows windows open in an AppContainer and that the DX12 software path works. It does not show that a real GPU driver is usable from an AppContainer on a user's PC. iced and Avalonia adapter names were not recorded.
+  - **Bug found by the test (egui UI, fixed in code, not yet re-verified on Windows):** inside the container, starting the CLI child failed with "failed to open NUL device for child stdin: Access is denied (os error 5)". Cause: `Stdio::null()`. The code now uses `Stdio::piped()`. The next CI run starts `cmd.exe` as a stand-in CLI to check that spawning works; until that run is read, treat container-to-CLI spawn as unproven.
+  - Not tested: the container reading a real data folder through a real `cadence.exe`.
 - JSON field names: the port/core code for the day view, plan task, entry and day JSON is identical to upstream, which is what the UI parses. Not run against a built `cadence` binary.
 
 ## Not tested, and why it matters
@@ -45,7 +51,7 @@ Today panel (plan, log, seal day) and a capture bar. It reads and writes only th
 
 ## Decision (provisional)
 
-Build the first panel with **egui**, because it is the only candidate I could build and drive here, it has a small dependency set for one window, and it keeps the UI as a plain client of the CLI. This is a choice made on what I could run, not a finding that egui is best in an AppContainer. If the AppContainer test fails on the GPU path, the next steps in order are: try egui's glow (OpenGL) backend, then a software renderer; then re-run the same test for iced and Avalonia. SwiftCrossUI stays a candidate if a Swift Windows UI proves stable, but I have not tested it.
+Build the first panel with **egui** (provisional; iced and Avalonia passed the same window test, so the choice rests on the points below, not on AppContainer results), it has a small dependency set for one window, and it keeps the UI as a plain client of the CLI. This is a choice made on what I could run, not a finding that egui is best in an AppContainer. If the AppContainer test fails on the GPU path, the next steps in order are: try egui's glow (OpenGL) backend, then a software renderer; then re-run the same test for iced and Avalonia. SwiftCrossUI stays a candidate if a Swift Windows UI proves stable, but I have not tested it.
 
 ## Reproduce
 

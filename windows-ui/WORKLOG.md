@@ -10,3 +10,6 @@
 ## 2026-12-05 (second pass)
 - Workflow windows-ui-ci.yml, probe script, iced and Avalonia spikes added. Windows runner: cargo test and release build pass. AppContainer probe: no valid result yet (quoting bug fixed, a null-method error remains to find). Avalonia build fix pushed, unverified.
 - Next: read the latest run's logs, fix the probe, record results in DECISION.md.
+
+## 2026-12-05 (third pass)
+- Run 47416955585: AppContainer window test passed for egui (default and dx12), iced and Avalonia (all backends). Runner has no GPU (software WARP). Found: Stdio::null() fails inside the container; switched to piped stdin, local tests pass (4/4). Probe now uses cmd.exe as the stand-in CLI. Re-run pending.
