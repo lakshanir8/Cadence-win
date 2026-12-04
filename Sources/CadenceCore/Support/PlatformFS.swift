@@ -90,14 +90,23 @@ enum PlatformFS {
     /// Windows: removes inherited access and grants the current user full control, using the system `icacls`.
     static func restrictToUser(_ url: URL) {
         #if os(Windows)
-            guard let user = ProcessInfo.processInfo.environment["USERNAME"], !user.isEmpty else { return }
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\icacls.exe")
-            process.arguments = [url.path, "/inheritance:r", "/grant:r", "\(user):(OI)(CI)F"]
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            try? process.run()
-            process.waitUntilExit()
+            let environment = ProcessInfo.processInfo.environment
+            guard let user = environment["USERNAME"], !user.isEmpty else { return }
+            let account = environment["USERDOMAIN"].map { $0.isEmpty ? user : "\($0)\\\(user)" } ?? user
+            func icacls(_ arguments: [String]) -> Bool {
+                let process = Process()
+                process.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\icacls.exe")
+                process.arguments = [url.path] + arguments
+                process.standardOutput = FileHandle.nullDevice
+                process.standardError = FileHandle.nullDevice
+                guard (try? process.run()) != nil else { return false }
+                process.waitUntilExit()
+                return process.terminationStatus == 0
+            }
+            // Grant first and cut inheritance only once the grant worked. Cutting first and failing to grant
+            // would leave a folder nobody, including this user, can open.
+            guard icacls(["/grant:r", "\(account):(OI)(CI)F"]) || icacls(["/grant:r", "\(user):(OI)(CI)F"]) else { return }
+            _ = icacls(["/inheritance:r"])
         #endif
     }
 
