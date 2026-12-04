@@ -1,0 +1,51 @@
+# Build output
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+*.dSYM
+*.dSYM.zip
+
+# Work-log data must never enter git (docs/SPEC.md section 13.1)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.cadence-proof.json
+/maps/
+spool/
+jobs/
+inbox/
+# The Inbox screen's sources are code, not the store's inbox folder.
+!/Sources/CadenceUI/Inbox/
+exports/
+backups/
+
+# Local configuration
+config.json
+config.local.json
+forbidden.txt
+*.header
+.env
+.env.*
+
+# Claude Code local settings (model choices stay on the developer's machine)
+.claude/settings.local.json
+
+# OS noise
+.DS_Store
+
+# Python bytecode
+__pycache__/
+*.pyc
+
+# Agent worktrees
+.claude/worktrees/
+# Cadence data folders, wherever a home is created inside the tree
+maps/
+logs/
+state/
+!examples/maps/
