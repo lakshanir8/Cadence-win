@@ -18,7 +18,7 @@ $log = Join-Path $outDir "ui-appcontainer-log-$Name.txt"
 function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format o), $m; Write-Host $l; Add-Content -Path $log -Value $l }
 Set-Content -Path $log -Value "UI AppContainer probe log"
 Log ("OS: " + [System.Environment]::OSVersion.VersionString)
-function ReadTxt([string]$f) { if (Test-Path -LiteralPath $f) { (Get-Content -LiteralPath $f -Raw).Trim() } else { 'NO-RESULT' } }
+function ReadTxt([string]$f) { if (Test-Path -LiteralPath $f) { $c = Get-Content -LiteralPath $f -Raw; if ($null -eq $c) { '(empty file)' } else { $c.Trim() } } else { 'NO-RESULT' } }
 
 Add-Type -TypeDefinition @'
 using System;
