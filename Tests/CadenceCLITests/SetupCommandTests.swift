@@ -254,7 +254,7 @@ import Testing
 
     // MARK: links that lead nowhere
 
-    @Test func setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing() throws {
+    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing() throws {
         let cli = CLIHome()
         defer { cli.remove() }
         let settings = cli.userHome.appendingPathComponent(Self.settingsPath)

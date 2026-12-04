@@ -6,7 +6,7 @@ import Testing
 @Suite struct ProcessRunnerTests {
     let directory = FileManager.default.temporaryDirectory
 
-    @Test func stdinReachesTheChildAndStdoutComesBack() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func stdinReachesTheChildAndStdoutComesBack() throws {
         let request = ProcessRequest(
             executable: "/bin/cat", workingDirectory: directory, stdin: Data("Done\nNothing logged\n".utf8))
         #expect(request.stdin == Data("Done\nNothing logged\n".utf8))
@@ -15,13 +15,13 @@ import Testing
         #expect(String(decoding: result.stdout, as: UTF8.self) == "Done\nNothing logged\n")
     }
 
-    @Test func noStdinMeansNoInput() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func noStdinMeansNoInput() throws {
         #expect(ProcessRequest(executable: "/bin/cat", workingDirectory: directory).stdin == nil)
         let result = try SystemProcessRunner().run(ProcessRequest(executable: "/bin/cat", workingDirectory: directory))
         #expect(result.succeeded && result.stdout.isEmpty)
     }
 
-    @Test func limitsAndExitStatusAreReported() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func limitsAndExitStatusAreReported() throws {
         let big = Data(repeating: 0x61, count: 100_000)
         let capped = try SystemProcessRunner().run(
             ProcessRequest(executable: "/bin/cat", workingDirectory: directory, stdin: big, stdoutLimit: 1000))
@@ -31,7 +31,7 @@ import Testing
         #expect(failed.termination == .exited(3) && !failed.succeeded)
     }
 
-    @Test func aSlowChildIsStoppedAtTheTimeout() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func aSlowChildIsStoppedAtTheTimeout() throws {
         let result = try SystemProcessRunner().run(
             ProcessRequest(
                 executable: "/bin/sleep", arguments: ["30"], workingDirectory: directory, timeout: .milliseconds(200),
@@ -39,7 +39,7 @@ import Testing
         #expect(result.timedOut && !result.succeeded)
     }
 
-    @Test func aRelativeExecutableIsRefused() {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func aRelativeExecutableIsRefused() {
         #expect(throws: CadenceError.self) {
             try SystemProcessRunner().run(ProcessRequest(executable: "cat", workingDirectory: directory))
         }
@@ -70,7 +70,7 @@ import Testing
         #expect(String(decoding: result.stdout, as: UTF8.self) == "hi\n")
     }
 
-    @Test func theEnvironmentAndFolderAreExactlyAsGiven() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func theEnvironmentAndFolderAreExactlyAsGiven() throws {
         let result = try SystemProcessRunner().run(
             ProcessRequest(executable: "/bin/sh", arguments: ["-c", "env | sort; pwd -P"], environment: ["A_KEY": "one two", "PATH": "/usr/bin:/bin"],
                            workingDirectory: URL(fileURLWithPath: "/")))
@@ -79,7 +79,7 @@ import Testing
         #expect(!lines.contains { $0.hasPrefix("HOME=") })
     }
 
-    @Test func theStderrTailKeepsTheLastBytes() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func theStderrTailKeepsTheLastBytes() throws {
         let result = try SystemProcessRunner().run(
             ProcessRequest(executable: "/bin/sh", arguments: ["-c", "head -c 100000 /dev/zero | tr '\\0' e >&2; printf END >&2"],
                            workingDirectory: directory, stderrTailLimit: 64 * 1024))

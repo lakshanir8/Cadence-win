@@ -61,7 +61,7 @@ struct ClaudeHome {
     /// A folder with an executable called `claude`, for the PATH the code under test is given.
     func installFakeClaude() -> URL {
         let bin = TestStore.tempDirectory("bin")
-        let claude = bin.appendingPathComponent("claude")
+        let claude = bin.appendingPathComponent(PlatformInfo.claudeFileNames[0])
         _ = FileManager.default.createFile(
             atPath: claude.path, contents: Data("#!/bin/sh\nexit 0\n".utf8), attributes: [.posixPermissions: 0o755])
         return bin
@@ -69,7 +69,8 @@ struct ClaudeHome {
 
     func environment(path: URL? = nil, extra: [String: String] = [:]) -> [String: String] {
         var environment = ["HOME": "/nonexistent-real-home", "LANG": "C", "SECRET_TOKEN": "keep-out"]
-        environment["PATH"] = (path.map { $0.path + ":" } ?? "") + "/nonexistent-bin"
+        let separator = String(PlatformInfo.pathListSeparator)
+        environment["PATH"] = (path.map { $0.path + separator } ?? "") + (isWindowsPlatform ? "C:\\nonexistent-bin" : "/nonexistent-bin")
         for (key, value) in extra { environment[key] = value }
         return environment
     }

@@ -184,15 +184,17 @@ public struct ClaudeCodeSetup: Sendable {
     /// The absolute entries of PATH, in order. A relative entry depends on the folder the command runs in, so it is
     /// neither searched for `claude` nor handed on to it.
     var absolutePathEntries: [String] {
-        (environment["PATH"] ?? "").split(separator: ":", omittingEmptySubsequences: true)
-            .filter { $0.hasPrefix("/") }.map(String.init)
+        (environment["PATH"] ?? "").split(separator: PlatformInfo.pathListSeparator, omittingEmptySubsequences: true)
+            .filter { PlatformInfo.isAbsolutePath(String($0)) }.map(String.init)
     }
 
     /// The first executable file called `claude` in an absolute PATH entry.
     func findClaude() -> String? {
         for entry in absolutePathEntries {
-            let candidate = URL(fileURLWithPath: entry, isDirectory: true).appendingPathComponent("claude").path
-            if ClaudeFiles.isExecutableFile(candidate) { return candidate }
+            for name in PlatformInfo.claudeFileNames {
+                let candidate = URL(fileURLWithPath: entry, isDirectory: true).appendingPathComponent(name).path
+                if ClaudeFiles.isExecutableFile(candidate) { return candidate }
+            }
         }
         return nil
     }
@@ -253,7 +255,7 @@ public struct ClaudeCodeSetup: Sendable {
             guard let claude = mcp.claude else { return .skipped("claude is not on your PATH") }
             let entries = absolutePathEntries
             var childEnvironment: [String: String] = [
-                "HOME": paths.userHome.path, "PATH": entries.isEmpty ? "/usr/bin:/bin" : entries.joined(separator: ":"),
+                "HOME": paths.userHome.path, "PATH": entries.isEmpty ? PlatformInfo.defaultChildPath : entries.joined(separator: String(PlatformInfo.pathListSeparator)),
                 "LANG": environment["LANG"] ?? "en_US.UTF-8",
                 // `claude mcp add` only edits configuration; these ask it to stay offline anyway.
                 "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",

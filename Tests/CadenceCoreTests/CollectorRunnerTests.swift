@@ -159,7 +159,7 @@ import Testing
         #expect(throws: CadenceError.self) { try Config.parse(json) }
     }
 
-    @Test func aSymlinkedApprovalsFileIsNotTrusted() throws {
+    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aSymlinkedApprovalsFileIsNotTrusted() throws {
         let f = try Fixture(collectors: [Self.oncall])
         let runner = f.runner(FakeRunner(Self.output(Self.envelope())))
         try f.approveAll(runner)

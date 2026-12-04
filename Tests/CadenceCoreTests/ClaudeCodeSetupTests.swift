@@ -223,7 +223,7 @@ import Testing
         #expect(home.runner.requests.isEmpty)
     }
 
-    @Test func aSymlinkedSettingsFileStaysASymlink() throws {
+    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aSymlinkedSettingsFileStaysASymlink() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write(Self.userSettings, to: dotfiles.appendingPathComponent("settings.json"), mode: 0o644)
@@ -341,7 +341,7 @@ import Testing
         #expect(home.mode(home.paths.skillBackup) == 0o600)
     }
 
-    @Test func anIdenticalSkillIsLeftAlone() throws {
+    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func anIdenticalSkillIsLeftAlone() throws {
         let home = ClaudeHome()
         home.write(ClaudeCodeIntegration.skillMarkdown, to: home.paths.skillFile)
         #expect(try home.setup(path: nil).plan().skill.action == .none)
@@ -453,7 +453,7 @@ import Testing
         #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == target.path)
     }
 
-    @Test func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {
+    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {
         let folder = TestStore.tempDirectory("modes")
         let file = folder.appendingPathComponent("real.json")
         _ = FileManager.default.createFile(atPath: file.path, contents: Data("{}".utf8), attributes: [.posixPermissions: 0o640])

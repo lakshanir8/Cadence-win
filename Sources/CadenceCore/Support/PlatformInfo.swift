@@ -80,4 +80,42 @@ public enum PlatformInfo {
             return ("/usr/bin/pbcopy", Data(text.utf8), "pbcopy")
         #endif
     }
+
+    /// The separator between PATH entries.
+    public static var pathListSeparator: Character {
+        #if os(Windows)
+            return ";"
+        #else
+            return ":"
+        #endif
+    }
+
+    /// True for an absolute path: `/x` on POSIX, `C:\x`, `C:/x` or `\\server\share` on Windows.
+    public static func isAbsolutePath(_ path: String) -> Bool {
+        #if os(Windows)
+            let chars = Array(path.unicodeScalars)
+            if chars.count >= 3, chars[1] == ":", chars[2] == "\\" || chars[2] == "/" { return true }
+            return path.hasPrefix("\\\\")
+        #else
+            return path.hasPrefix("/")
+        #endif
+    }
+
+    /// File names to try for the `claude` program in each PATH folder.
+    public static var claudeFileNames: [String] {
+        #if os(Windows)
+            return ["claude.exe", "claude.cmd", "claude.bat"]
+        #else
+            return ["claude"]
+        #endif
+    }
+
+    /// PATH handed to a child when the user's has no absolute entry.
+    public static var defaultChildPath: String {
+        #if os(Windows)
+            return "C:\\Windows\\System32"
+        #else
+            return "/usr/bin:/bin"
+        #endif
+    }
 }
