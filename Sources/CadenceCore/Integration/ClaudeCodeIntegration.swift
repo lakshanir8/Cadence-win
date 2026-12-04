@@ -305,9 +305,16 @@ enum ClaudeFiles {
     /// Permission bits of the file a path leads to, read with `stat` so a symbolic link is followed and its own mode
     /// (always 0777) is never taken. Nil when the path does not lead to anything.
     static func mode(of url: URL) -> mode_t? {
-        var info = stat()
-        guard stat(url.path, &info) == 0 else { return nil }
-        return info.st_mode & 0o7777
+        #if os(Windows)
+            guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+                let bits = attributes[.posixPermissions] as? NSNumber
+            else { return nil }
+            return mode_t(truncating: bits) & 0o7777
+        #else
+            var info = stat()
+            guard stat(url.path, &info) == 0 else { return nil }
+            return info.st_mode & 0o7777
+        #endif
     }
 
     static func isExecutableFile(_ path: String) -> Bool {

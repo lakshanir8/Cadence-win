@@ -37,7 +37,7 @@ enum PlatformFS {
         #if os(Windows)
             return source.withCString(encodedAs: UTF16.self) { from in
                 target.withCString(encodedAs: UTF16.self) { to in
-                    MoveFileExW(from, to, DWORD(MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH))
+                    MoveFileExW(from, to, DWORD(MOVEFILE_REPLACE_EXISTING) | DWORD(MOVEFILE_WRITE_THROUGH))
                 }
             }
         #else
@@ -119,13 +119,13 @@ final class FileLock {
         #if os(Windows)
             let opened = url.path.withCString(encodedAs: UTF16.self) {
                 CreateFileW(
-                    $0, DWORD(GENERIC_READ | GENERIC_WRITE), DWORD(FILE_SHARE_READ | FILE_SHARE_WRITE), nil,
+                    $0, DWORD(GENERIC_READ) | DWORD(GENERIC_WRITE), DWORD(FILE_SHARE_READ) | DWORD(FILE_SHARE_WRITE), nil,
                     DWORD(OPEN_ALWAYS), DWORD(FILE_ATTRIBUTE_NORMAL), nil)
             }
             guard let opened, opened != INVALID_HANDLE_VALUE else { throw .io("cannot open \(url.lastPathComponent)") }
             var overlapped = OVERLAPPED()
             let locked = LockFileEx(
-                opened, DWORD(LOCKFILE_EXCLUSIVE_LOCK | LOCKFILE_FAIL_IMMEDIATELY), 0, 1, 0, &overlapped)
+                opened, DWORD(LOCKFILE_EXCLUSIVE_LOCK) | DWORD(LOCKFILE_FAIL_IMMEDIATELY), 0, 1, 0, &overlapped)
             if !locked {
                 CloseHandle(opened)
                 return nil
@@ -159,3 +159,8 @@ final class FileLock {
 
     deinit { release() }
 }
+
+#if os(Windows)
+    /// Windows has no `mode_t`. The permission bits are carried as a 16-bit number, as on macOS.
+    typealias mode_t = UInt16
+#endif

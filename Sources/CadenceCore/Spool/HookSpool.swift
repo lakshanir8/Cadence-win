@@ -78,19 +78,39 @@ public enum HookSpool {
     /// is created with mode 0700 if it is missing.
     public static func append(_ line: [UInt8], spool: URL, now: Date) throws(CadenceError) {
         makeFolder(spool)
+        #if os(Windows)
+            let path = fileURL(in: spool, now: now).path
+            if !FileManager.default.fileExists(atPath: path) {
+                guard FileManager.default.createFile(atPath: path, contents: nil) else { throw .io("cannot open the spool") }
+                PlatformFS.restrictToUser(URL(fileURLWithPath: path))
+            }
+            do {
+                let handle = try FileHandle(forWritingTo: URL(fileURLWithPath: path))
+                defer { try? handle.close() }
+                try handle.seekToEnd()
+                try handle.write(contentsOf: Data(line))
+            } catch {
+                throw .io("cannot write the spool")
+            }
+        #else
         let fd = open(fileURL(in: spool, now: now).path, O_WRONLY | O_APPEND | O_CREAT, 0o600)
         guard fd >= 0 else { throw .io("cannot open the spool") }
         let written = line.withUnsafeBytes { write(fd, $0.baseAddress, $0.count) }
         close(fd)
         guard written == line.count else { throw .io("cannot write the spool") }
+        #endif
     }
 
     private static func makeFolder(_ folder: URL) {
-        if mkdir(folder.path, 0o700) == 0 || errno == EEXIST { return }
-        if errno == ENOENT {
-            _ = mkdir(folder.deletingLastPathComponent().path, 0o700)
-            _ = mkdir(folder.path, 0o700)
-        }
+        #if os(Windows)
+            try? PlatformFS.createPrivateFolder(folder)
+        #else
+            if mkdir(folder.path, 0o700) == 0 || errno == EEXIST { return }
+            if errno == ENOENT {
+                _ = mkdir(folder.deletingLastPathComponent().path, 0o700)
+                _ = mkdir(folder.path, 0o700)
+            }
+        #endif
     }
 }
 

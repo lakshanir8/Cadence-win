@@ -9,3 +9,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - Backups: local git bundles in the build machine; GitHub branches are the offsite copy. Drive upload not done.
 - 01:35 IST Integration branch made: port/cli merged with ws/shell-helper (Rust shell and helper). README status table, PORTING.md, REPO-STRUCTURE.md updated with real Windows CI results (Swift install OK, CadenceCore build failed on the swift-crypto compiler-version check, AppContainer proof inconclusive).
 - Branches: main (docs), port/core, port/cli, integration, ws/ci-proofs, ws/shell-helper, ws/ui.
+- 01:46 IST Windows compile fixes round 2 (SQLite usleep/fchmod/lstat/umask, HookSpool POSIX calls) from CI error list; Linux build VERIFIED, Windows compile awaiting CI.
