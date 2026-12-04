@@ -1,0 +1,45 @@
+# Cadence for Windows
+
+An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Cadence) by Ashwin Gopalsamy (Apache-2.0). Cadence is a local work log that fills itself from what you already do, asks you only for judgment, and turns each workday into evidence a manager's agent can check.
+
+> **Status: early port, in progress.** Nothing here has run on Windows yet. The table below says what exists, what is only planned and what is not tested. The working name is a placeholder and will change; the repository name `Cadence-win` will be renamed later.
+
+## Goal
+
+Same workflow and same functions as upstream, on Windows, using free and open-source tools only. Parity is counted per function, not guessed: 33 items from the port change list (`docs/ARCHITECTURE.md`, section 6).
+
+## The three promises, and how Windows keeps them
+
+| Upstream promise (macOS) | Windows plan |
+|---|---|
+| Nothing leaves the Mac: the App Sandbox has no network entitlement | The app runs in an AppContainer without the `internetClient` capability. Windows blocks its network. |
+| Every claim carries its source | Unchanged. The proof format and verifier come from upstream. |
+| Under a minute a day | Same collectors (your own `gh`, Claude Code transcripts and hooks), run by a small helper outside the container. |
+
+The "no network" guarantee covers the app container only. The helper that runs `gh` has network access by design, as it does upstream.
+
+## What is in this repo
+
+| Part | State |
+|---|---|
+| CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift, from upstream) | Being ported. See `docs/PORTING.md` for what compiles where. |
+| Windows tray, hotkeys, startup, toasts | Planned |
+| Windows UI (panel, window) | Planned. SwiftUI does not exist on Windows, so this is a rewrite. |
+| AppContainer launcher and no-network proof | Planned |
+
+## Requirements (target)
+
+- Windows 10 1809 or later, 64-bit. Windows 11 recommended.
+- Swift 6.2 or later for Windows ([install](https://www.swift.org/install/windows/)).
+- GitHub CLI (`gh`), your own login. No admin rights for normal use.
+- No paid tools and no accounts beyond your own.
+
+## Not parity, stated up front
+
+- The look is rebuilt, not identical to the macOS SwiftUI app.
+- Installers are not notarized. See `docs/ARCHITECTURE.md`, section 7.
+- No-network is enforced by AppContainer, which is untested for this app. A test must pass before the claim is made.
+
+## Licence
+
+Apache License 2.0, see [LICENSE](LICENSE). Upstream credit and third-party notices are in [NOTICE](NOTICE). Example data is synthetic (ACME, example.com).
