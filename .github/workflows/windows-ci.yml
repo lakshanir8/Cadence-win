@@ -57,7 +57,6 @@ jobs:
         run: |
           & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -all -products * -property installationPath,catalog_productDisplayVersion 2>&1 | Tee-Object logs/01-vswhere.txt
       - name: Install Swift (winget Swift.Toolchain, installer fallback)
-        if: steps.sel.outputs.present == 'true'
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Continue'
@@ -79,9 +78,21 @@ jobs:
           if ($sdk) { "SDKROOT=$sdk" | Out-File $env:GITHUB_ENV -Append -Encoding utf8 }
           "Swift PATH entries: $($swiftDirs -join '; ') ; SDKROOT=$sdk" | Tee-Object logs/02-install.txt -Append
       - name: Swift version
-        if: steps.sel.outputs.present == 'true'
         shell: pwsh
         run: swift --version 2>&1 | Tee-Object logs/03-swift-version.txt
+      - name: Toolchain smoke test (tiny package in proofs/swift-smoke, from the CI branch)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'smoke'
+          git -C $env:GITHUB_WORKSPACE show "${{ github.sha }}:proofs/swift-smoke/Package.swift" *> $null
+          if ($LASTEXITCODE -ne 0) { "smoke package not in this commit" | Tee-Object logs/04-smoke.txt; exit 0 }
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          git -C $env:GITHUB_WORKSPACE archive "${{ github.sha }}" proofs/swift-smoke | tar -x -C $dir
+          Set-Location (Join-Path $dir 'proofs/swift-smoke')
+          swift build 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          swift test 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt') -Append
+          exit $LASTEXITCODE
       - name: Build CadenceCore
         if: steps.sel.outputs.present == 'true'
         shell: pwsh

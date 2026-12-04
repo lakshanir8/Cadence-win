@@ -18,6 +18,8 @@ function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format o), $m; Write-Host $l; 
 Set-Content -Path $log -Value "AppContainer proof log"
 Log ("OS: " + [System.Environment]::OSVersion.VersionString + " | PowerShell " + $PSVersionTable.PSVersion)
 
+function Rd([string]$dir, [string]$n) { $f = Join-Path $dir $n; if (Test-Path -LiteralPath $f) { (Get-Content -LiteralPath $f -Raw).Trim() } else { 'no-result' } }
+
 Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
@@ -141,14 +143,14 @@ type "%~1\secret.txt" > "%~dp0leak.txt"
 
   # Control 2: AppContainer WITH internetClient, network must work
   $err = ''
-  $r2 = [AC]::Run($acName, $true, "`"$cmdExe`" /c `"$granted\net.cmd`" withnet", $granted, [ref]$err)
-  $withExit = if (Test-Path "$granted\net_exit_withnet.txt") { (Get-Content "$granted\net_exit_withnet.txt" -Raw).Trim() } else { 'no-result' }
+  $r2 = [AC]::Run($acName, $true, "$cmdExe /c $granted\net.cmd withnet", $granted, [ref]$err)
+  $withExit = Rd $granted 'net_exit_withnet.txt'
   Log "Control 2 (AppContainer + internetClient): launcher=$r2 $err ; curl exit=$withExit"
 
   # Proof (a): AppContainer WITHOUT internetClient
-  $r1 = [AC]::Run($acName, $false, "`"$cmdExe`" /c `"$granted\net.cmd`" nonet", $granted, [ref]$err)
-  $noExit = if (Test-Path "$granted\net_exit_nonet.txt") { (Get-Content "$granted\net_exit_nonet.txt" -Raw).Trim() } else { 'no-result' }
-  $noErrText = if (Test-Path "$granted\net_err_nonet.txt") { (Get-Content "$granted\net_err_nonet.txt" -Raw).Trim() } else { '' }
+  $r1 = [AC]::Run($acName, $false, "$cmdExe /c $granted\net.cmd nonet", $granted, [ref]$err)
+  $noExit = Rd $granted 'net_exit_nonet.txt'
+  $noErrText = Rd $granted 'net_err_nonet.txt'
   Log "Proof (a) (AppContainer, no capabilities): launcher=$r1 $err ; curl exit=$noExit ; curl stderr=$noErrText"
 
   $controlsOk = ($ctl1 -eq 0) -and ($withExit -eq '0')
@@ -159,11 +161,10 @@ type "%~1\secret.txt" > "%~dp0leak.txt"
   $results.proofA = [ordered]@{ status = $aStatus; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText }
 
   # Proof (b): granted folder read+write, denied folder blocked
-  $r3 = [AC]::Run($acName, $false, "`"$cmdExe`" /c `"$granted\data.cmd`" `"$denied`"", $granted, [ref]$err)
+  $r3 = [AC]::Run($acName, $false, "$cmdExe /c $granted\data.cmd $denied", $granted, [ref]$err)
   Log "Proof (b) launcher=$r3 $err"
-  function Rd($n) { if (Test-Path "$granted\$n") { (Get-Content "$granted\$n" -Raw).Trim() } else { 'no-result' } }
-  $wExit = Rd 'w_exit.txt'; $rb = Rd 'rb.txt'; $dw = Rd 'denied_write_exit.txt'; $dr = Rd 'denied_read_exit.txt'; $leak = Rd 'leak.txt'
-  $writtenFromOutside = if (Test-Path "$granted\w.txt") { (Get-Content "$granted\w.txt" -Raw).Trim() } else { '' }
+  $wExit = Rd $granted 'w_exit.txt'; $rb = Rd $granted 'rb.txt'; $dw = Rd $granted 'denied_write_exit.txt'; $dr = Rd $granted 'denied_read_exit.txt'; $leak = Rd $granted 'leak.txt'
+  $writtenFromOutside = Rd $granted 'w.txt'
   $deniedFileExists = Test-Path "$denied\x.txt"
   Log "write_exit=$wExit readback='$rb' file_seen_outside='$writtenFromOutside' denied_write_exit=$dw denied_file_created=$deniedFileExists denied_read_exit=$dr leak_text='$leak'"
   $okWrite = ($wExit -eq '0') -and ($writtenFromOutside -eq 'cadence-ac-write-ok')
