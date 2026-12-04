@@ -1,0 +1,41 @@
+name: windows-ui-ci
+
+on:
+  push:
+    branches: [ws/ui]
+    paths: ['windows-ui/**', '.github/workflows/windows-ui-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ui-build-and-appcontainer:
+    name: egui UI build, tests, AppContainer window test (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain versions
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows-ui/out | Out-Null
+          (rustc --version; cargo --version; python --version) 2>&1 | Tee-Object windows-ui/out/00-versions.txt
+      - name: cargo test (unix-only mock tests are skipped on Windows)
+        shell: pwsh
+        working-directory: windows-ui
+        run: cargo test 2>&1 | Tee-Object out/10-cargo-test.txt
+      - name: cargo build --release
+        shell: pwsh
+        working-directory: windows-ui
+        run: cargo build --release 2>&1 | Tee-Object out/11-cargo-build.txt
+      - name: AppContainer window and GPU test
+        shell: pwsh
+        run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Exe "$PWD/windows-ui/target/release/cadence-ui.exe"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-appcontainer-logs
+          path: windows-ui/out/
+          if-no-files-found: warn

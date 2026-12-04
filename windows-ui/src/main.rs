@@ -17,7 +17,12 @@ struct App {
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
     last_refresh: std::time::Instant,
+    smoke: Option<Smoke>,
 }
+
+/// `--smoke FILE`: open the window, draw some frames, write what happened to FILE, close.
+/// Used by the AppContainer test. Reports the GPU adapter eframe got.
+struct Smoke { file: String, started: std::time::Instant, frames: u32 }
 
 fn fetch(cli: &Cli) -> Result<DayView, String> {
     let v = cli.today().map_err(|e: CliError| e.message)?;
@@ -29,7 +34,7 @@ impl App {
         let (tx, rx) = channel();
         let mut a = App { cli: Cli::from_env(), day: None, error: None, status: String::new(), capture: String::new(),
             plan_new: String::new(), slip_reason: "reprioritised".into(), confirm_seal: false, busy: false, tx, rx,
-            last_refresh: std::time::Instant::now() };
+            last_refresh: std::time::Instant::now(), smoke: None };
         a.refresh();
         a
     }
@@ -50,8 +55,17 @@ impl App {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        if let Some(sm) = &mut self.smoke {
+            sm.frames += 1;
+            if sm.frames >= 30 && sm.started.elapsed().as_secs() >= 3 {
+                let adapter = frame.wgpu_render_state().map(|r| format!("{:?}", r.adapter.get_info())).unwrap_or_else(|| "no wgpu render state".into());
+                let today = match &self.day { Some(d) => format!("ok date={} tasks={} entries={}", d.date, d.tasks.len(), d.entries.len()), None => format!("no day loaded; error={:?}", self.error) };
+                let _ = std::fs::write(&sm.file, format!("SMOKE-OK frames={}\nadapter={}\ncli_today={}\n", sm.frames, adapter, today));
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        }
         while let Ok(m) = self.rx.try_recv() {
             match m {
                 Msg::Day(Ok(d)) => { self.day = Some(d); self.error = None; }
@@ -134,10 +148,22 @@ impl eframe::App for App {
     }
 }
 
-fn main() -> eframe::Result<()> {
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let smoke_file = args.iter().position(|a| a == "--smoke").and_then(|i| args.get(i + 1)).cloned();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default().with_inner_size([460.0, 640.0]).with_title("Cadence"),
         ..Default::default()
     };
-    eframe::run_native("Cadence", opts, Box::new(|_| Ok(Box::new(App::new()))))
+    let sf = smoke_file.clone();
+    let r = eframe::run_native("Cadence", opts, Box::new(move |_| {
+        let mut a = App::new();
+        a.smoke = sf.map(|file| Smoke { file, started: std::time::Instant::now(), frames: 0 });
+        Ok(Box::new(a))
+    }));
+    if let Err(e) = r {
+        if let Some(f) = smoke_file { let _ = std::fs::write(f, format!("SMOKE-FAIL window did not start: {e}\n")); }
+        eprintln!("cadence-ui: {e}");
+        std::process::exit(1);
+    }
 }
