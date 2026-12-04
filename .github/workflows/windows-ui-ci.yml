@@ -20,7 +20,8 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path windows-ui/out | Out-Null
-          (rustc --version; cargo --version; python --version) 2>&1 | Tee-Object windows-ui/out/00-versions.txt
+          rustc --version | Tee-Object windows-ui/out/00-versions.txt
+          cargo --version | Tee-Object windows-ui/out/00-versions.txt -Append
       - name: cargo test (unix-only mock tests are skipped on Windows)
         shell: pwsh
         working-directory: windows-ui
