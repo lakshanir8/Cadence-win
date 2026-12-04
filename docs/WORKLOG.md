@@ -7,3 +7,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - 01:21 port/core pushed (353 files). Linux `swift build --product cadence` VERIFIED. Linux tests 1,166 ran, 1 failed (reads a removed macOS launchd template). Windows: nothing run.
 - 01:29 CLI platform seams added in `PlatformInfo` (user id, tty check, SIGPIPE, home folder, private folder, clipboard). Linux `swift build --product cadence` VERIFIED. Windows branches WRITTEN, not compiled.
 - Backups: local git bundles in the build machine; GitHub branches are the offsite copy. Drive upload not done.
+- 01:46 IST Windows compile fixes round 2 (SQLite usleep/fchmod/lstat/umask, HookSpool POSIX calls) from CI error list; Linux build VERIFIED, Windows compile awaiting CI.

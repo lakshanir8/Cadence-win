@@ -136,7 +136,7 @@ public final class SQLiteDatabase {
                 mode = try first("PRAGMA journal_mode = WAL")?.text("journal_mode")
             } catch {
                 guard error.isBusy && waited < timeoutMilliseconds else { throw error }
-                usleep(10_000)
+                Thread.sleep(forTimeInterval: 0.01)
                 waited += 10
                 continue
             }
@@ -150,11 +150,18 @@ public final class SQLiteDatabase {
     /// Creates the file with mode 0600 if it does not exist and tightens an existing one, so the store
     /// is private from the start. SQLite gives the -wal and -shm files the database file's mode.
     static func makePrivateFile(_ path: String) {
-        let fd = open(path, O_RDWR | O_CREAT, 0o600)
-        if fd >= 0 {
-            fchmod(fd, 0o600)
-            close(fd)
-        }
+        #if os(Windows)
+            if !FileManager.default.fileExists(atPath: path) {
+                _ = FileManager.default.createFile(atPath: path, contents: nil)
+            }
+            PlatformFS.restrictToUser(URL(fileURLWithPath: path))
+        #else
+            let fd = open(path, O_RDWR | O_CREAT, 0o600)
+            if fd >= 0 {
+                fchmod(fd, 0o600)
+                close(fd)
+            }
+        #endif
     }
 
     private func error(_ rc: Int32) -> SQLiteError {
@@ -305,17 +312,27 @@ public final class SQLiteDatabase {
     /// SQLite creates it, so the umask is narrowed to 077 for the copy, which makes it mode 0600 from its first
     /// byte. The umask is process-wide; a file another thread creates meanwhile only comes out stricter.
     public func vacuum(into destination: String) throws(SQLiteError) {
-        var existing = stat()
-        guard lstat(destination, &existing) != 0 else {
-            throw SQLiteError(code: SQLITE_CANTOPEN, message: "cannot create \(destination): it already exists")
-        }
-        let previous = umask(0o077)
-        defer { umask(previous) }
+        #if os(Windows)
+            guard (try? FileManager.default.attributesOfItem(atPath: destination)) == nil else {
+                throw SQLiteError(code: SQLITE_CANTOPEN, message: "cannot create \(destination): it already exists")
+            }
+        #else
+            var existing = stat()
+            guard lstat(destination, &existing) != 0 else {
+                throw SQLiteError(code: SQLITE_CANTOPEN, message: "cannot create \(destination): it already exists")
+            }
+            let previous = umask(0o077)
+            defer { umask(previous) }
+        #endif
         do throws(SQLiteError) {
             try run("VACUUM INTO ?", [.text(destination)])
-            guard chmod(destination, 0o600) == 0 else {
-                throw SQLiteError(code: SQLITE_CANTOPEN, message: "cannot make \(destination) private")
-            }
+            #if os(Windows)
+                PlatformFS.restrictToUser(URL(fileURLWithPath: destination))
+            #else
+                guard chmod(destination, 0o600) == 0 else {
+                    throw SQLiteError(code: SQLITE_CANTOPEN, message: "cannot make \(destination) private")
+                }
+            #endif
         } catch {
             unlink(destination)
             throw error
