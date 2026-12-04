@@ -18,7 +18,7 @@ function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format o), $m; Write-Host $l; 
 Set-Content -Path $log -Value "AppContainer proof log"
 Log ("OS: " + [System.Environment]::OSVersion.VersionString + " | PowerShell " + $PSVersionTable.PSVersion)
 
-function ReadTxt([string]$dir, [string]$n) { $f = Join-Path $dir $n; if (Test-Path -LiteralPath $f) { (Get-Content -LiteralPath $f -Raw).Trim() } else { 'no-result' } }
+function ReadTxt([string]$dir, [string]$n) { $f = Join-Path $dir $n; if (Test-Path -LiteralPath $f) { ("$(Get-Content -LiteralPath $f -Raw)").Trim() } else { 'no-result' } }
 
 Add-Type -TypeDefinition @'
 using System;
@@ -123,11 +123,11 @@ try {
   $sanity = Run-AC $false "$cmdExe /c exit 7"
   $sanityOk = ($sanity -eq 7)
 
-  & curl.exe -sS -m 12 -o NUL https://example.com 2>$null
+  & curl.exe -sS -m 12 -o (Join-Path $outDir 'control1-body.txt') https://example.com 2>$null
   $ctl1 = $LASTEXITCODE
   Log "Control 1 (normal process, curl exit): $ctl1"
 
-  $curlLine = "$cmdExe /c curl.exe -sS -m 12 -o NUL https://example.com"
+  $curlLine = "$cmdExe /c curl.exe -sS -m 12 -o $granted\body.txt https://example.com"
   $withExit = Run-AC $true "$curlLine 2>$granted\net_err_withnet.txt"
   Log ("  stderr: " + (ReadTxt $granted 'net_err_withnet.txt'))
 
