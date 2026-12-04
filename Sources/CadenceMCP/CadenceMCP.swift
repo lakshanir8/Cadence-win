@@ -161,7 +161,7 @@ public final class MCPServer: @unchecked Sendable {
     /// It stops when the client closes either stream.
     public func serve(input: FileHandle, output: FileHandle) {
         // A client that goes away must end the loop through a failed write, not kill the process with SIGPIPE.
-        signal(SIGPIPE, SIG_IGN)
+        PlatformInfo.ignoreBrokenPipe()
         let tooLarge = Self.errorLine(id: .null, code: RPCError.invalidRequest, message: "the message is larger than 1 MB")
         var pending: [UInt8] = []
         var discarding = false

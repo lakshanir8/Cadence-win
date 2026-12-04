@@ -20,10 +20,7 @@ struct CLIContext {
     }
 
     static func userHomeFolder(_ environment: [String: String]) -> URL {
-        if let explicit = environment["HOME"], explicit.hasPrefix("/") {
-            return URL(fileURLWithPath: explicit, isDirectory: true)
-        }
-        return URL(fileURLWithPath: NSHomeDirectory(), isDirectory: true)
+        PlatformInfo.userHomeFolder(environment)
     }
 
     /// How long a write waits for another process. The hidden `CADENCE_BUSY_TIMEOUT_MS` shortens it for tests.
@@ -35,16 +32,9 @@ struct CLIContext {
     /// Creates the Cadence folders with mode 0700. With `repair`, a folder that already exists and belongs to
     /// this user is tightened to 0700 too; a folder owned by someone else is left alone and `doctor` reports it.
     func prepareFolders(repair: Bool = true) throws(CadenceError) {
-        let manager = FileManager.default
         for folder in roots.folders {
             do {
-                try manager.createDirectory(
-                    at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-                guard repair, let attributes = try? manager.attributesOfItem(atPath: folder.path),
-                    let owner = attributes[.ownerAccountID] as? NSNumber, owner.uint32Value == geteuid(),
-                    let mode = attributes[.posixPermissions] as? NSNumber, mode.intValue & 0o7777 != 0o700
-                else { continue }
-                try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path)
+                try PlatformInfo.preparePrivateFolder(folder, repair: repair)
             } catch {
                 throw .io("cannot prepare \(folder.path): \(error.localizedDescription)")
             }

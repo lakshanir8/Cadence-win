@@ -190,7 +190,7 @@ struct DoctorCommand: ParsableCommand {
         AgentChecks(
             paths: ClaudeCodePaths(userHome: context.userHome, environment: context.environment), roots: context.roots,
             clock: context.clock,
-            environment: context.environment, runner: SystemProcessRunner(), platform: .current, uid: UInt32(geteuid())
+            environment: context.environment, runner: SystemProcessRunner(), platform: .current, uid: PlatformInfo.userID
         ).run().map { Check(name: $0.name, status: $0.level == .ok ? .ok : .warn, detail: $0.detail) }
     }
 

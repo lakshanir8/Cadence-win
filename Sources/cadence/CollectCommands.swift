@@ -196,7 +196,7 @@ struct CollectApproveCommand: ParsableCommand {
             let plan = try CollectorRunner.plan(for: collector, selfExecutable: currentExecutablePath())
             writeLine(plan.approvalText, to: FileHandle.standardOutput)
             if !yes {
-                guard isatty(STDIN_FILENO) != 0 else {
+                guard PlatformInfo.stdinIsTerminal else {
                     throw CadenceError.validation("cannot ask without a terminal; check the command above and pass --yes to approve it")
                 }
                 FileHandle.standardOutput.write(Data("Approve this command? [y/N] ".utf8))

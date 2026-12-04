@@ -128,17 +128,18 @@ struct StandupCommand: ParsableCommand {
         }
     }
 
-    /// Hands the text to `pbcopy` on its standard input. Argv only, no shell.
+    /// Hands the text to the system clipboard program on its standard input (pbcopy, or clip on Windows). Argv only, no shell.
     static func copyToClipboard(_ text: String, in context: CLIContext) throws(CadenceError) {
+        let command = PlatformInfo.clipboardCommand(for: text)
         let request = ProcessRequest(
-            executable: "/usr/bin/pbcopy", environment: ["LANG": "en_US.UTF-8"], workingDirectory: context.roots.home,
-            stdin: Data(text.utf8), timeout: .seconds(5))
+            executable: command.executable, environment: ["LANG": "en_US.UTF-8"], workingDirectory: context.roots.home,
+            stdin: command.input, timeout: .seconds(5))
         let result: ProcessResult
         do {
             result = try SystemProcessRunner().run(request)
         } catch {
-            throw (error as? CadenceError) ?? .io("pbcopy failed: \(error)")
+            throw (error as? CadenceError) ?? .io("\(command.name) failed: \(error)")
         }
-        guard result.succeeded else { throw .io("pbcopy did not copy the stand-up text") }
+        guard result.succeeded else { throw .io("\(command.name) did not copy the stand-up text") }
     }
 }
