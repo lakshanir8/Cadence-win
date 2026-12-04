@@ -170,7 +170,7 @@ public final class MCPServer: @unchecked Sendable {
             pending.removeAll(keepingCapacity: true)
             discarding = false
             guard let reply else { return true }
-            return Self.write(reply + [0x0A], to: output.fileDescriptor)
+            return Self.write(reply + [0x0A], to: output)
         }
         reading: while true {
             let chunk = input.availableData
@@ -190,17 +190,27 @@ public final class MCPServer: @unchecked Sendable {
         if !pending.isEmpty || discarding { _ = finish() }
     }
 
-    private static func write(_ bytes: [UInt8], to fd: Int32) -> Bool {
-        bytes.withUnsafeBytes { raw in
-            var offset = 0
-            while offset < raw.count {
-                let n = Foundation.write(fd, raw.baseAddress! + offset, raw.count - offset)
-                if n < 0, errno == EINTR { continue }
-                if n <= 0 { return false }
-                offset += n
+    private static func write(_ bytes: [UInt8], to output: FileHandle) -> Bool {
+        #if os(Windows)
+            do {
+                try output.write(contentsOf: Data(bytes))
+                return true
+            } catch {
+                return false
             }
-            return true
-        }
+        #else
+            let fd = output.fileDescriptor
+            return bytes.withUnsafeBytes { raw in
+                var offset = 0
+                while offset < raw.count {
+                    let n = Foundation.write(fd, raw.baseAddress! + offset, raw.count - offset)
+                    if n < 0, errno == EINTR { continue }
+                    if n <= 0 { return false }
+                    offset += n
+                }
+                return true
+            }
+        #endif
     }
 
     // MARK: - Messages

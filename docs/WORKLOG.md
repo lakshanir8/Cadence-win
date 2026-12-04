@@ -9,3 +9,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - Backups: local git bundles in the build machine; GitHub branches are the offsite copy. Drive upload not done.
 - 01:46 IST Windows compile fixes round 2 (SQLite usleep/fchmod/lstat/umask, HookSpool POSIX calls) from CI error list; Linux build VERIFIED, Windows compile awaiting CI.
 - 01:54 IST Windows compile fixes round 3 (ClaudeCodeIntegration: lstat, fchmod, fsync; Windows atomic write via PlatformFS). Linux build VERIFIED; Windows compile awaiting CI.
+- 02:02 IST Windows CI: CadenceCore BUILDS on Windows (run 47418397095, sha 2f5d661). Round 4 fix: CadenceMCP stdout write without fileDescriptor. Windows CLI build awaiting CI.
