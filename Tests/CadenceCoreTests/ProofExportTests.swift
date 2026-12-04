@@ -87,6 +87,8 @@ import Testing
         let process = Process()
         let launcher = pythonLauncher()
         process.executableURL = launcher.executable
+        // Python on Windows writes CRLF and the console code page unless told otherwise.
+        process.environment = ProcessInfo.processInfo.environment.merging(["PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"]) { _, new in new }
         process.arguments = launcher.leading + ["-I", repo.appendingPathComponent("tools/verify_proof.py").path, file.path]
         let pipe = Pipe()
         process.standardOutput = pipe
@@ -94,7 +96,7 @@ import Testing
         try process.run()
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+        return (process.terminationStatus, String(decoding: data, as: UTF8.self).replacingOccurrences(of: "\r\n", with: "\n"))
     }
 
     static func write(_ bytes: [UInt8]) throws -> URL {

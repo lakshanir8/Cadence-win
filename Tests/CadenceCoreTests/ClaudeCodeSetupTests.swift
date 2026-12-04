@@ -236,7 +236,7 @@ import Testing
         #expect(home.read(home.paths.settingsBackup) == Self.userSettings)
     }
 
-    @Test func theFileKeepsItsOwnMode() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func theFileKeepsItsOwnMode() throws {
         let home = ClaudeHome()
         home.writeSettings("{}", mode: 0o640)
         _ = try home.setup(path: nil).apply()
@@ -385,7 +385,7 @@ import Testing
         #expect(home.runner.requests.isEmpty)
     }
 
-    @Test func aDanglingSettingsLinkIsRefusedAndNothingIsWritten() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aDanglingSettingsLinkIsRefusedAndNothingIsWritten() throws {
         let home = ClaudeHome()
         let bin = home.installFakeClaude()
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("settings.json")
@@ -398,7 +398,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: home.paths.skillFile.path))
     }
 
-    @Test func aLoopingSettingsLinkIsRefusedAndNothingIsWritten() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aLoopingSettingsLinkIsRefusedAndNothingIsWritten() throws {
         let home = ClaudeHome()
         try Self.link(home.paths.settings, to: home.paths.settings.path)
         Self.expectRefusal(home, path: nil, contains: "that loops", file: "~/.claude/settings.json")
@@ -410,7 +410,7 @@ import Testing
         Self.expectRefusal(home2, path: nil, contains: "that loops", file: "~/.claude/settings.json")
     }
 
-    @Test func aDanglingSkillLinkIsRefusedBeforeAnythingElseIsWritten() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aDanglingSkillLinkIsRefusedBeforeAnythingElseIsWritten() throws {
         let home = ClaudeHome()
         let bin = home.installFakeClaude()
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("SKILL.md")
@@ -422,13 +422,13 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: missing.path))
     }
 
-    @Test func aLoopingSkillLinkIsRefused() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aLoopingSkillLinkIsRefused() throws {
         let home = ClaudeHome()
         try Self.link(home.paths.skillFile, to: home.paths.skillFile.path)
         Self.expectRefusal(home, path: nil, contains: "that loops", file: "~/.claude/skills/cadence/SKILL.md")
     }
 
-    @Test func aWorkingSkillLinkIsFollowedAndStaysALink() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aWorkingSkillLinkIsFollowedAndStaysALink() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write("my own notes\n", to: dotfiles.appendingPathComponent("SKILL.md"), mode: 0o644)
@@ -443,7 +443,7 @@ import Testing
         #expect(try home.setup(path: nil).plan().skill.action == .none)
     }
 
-    @Test func aWorkingSettingsLinkKeepsTheTargetsModeNotTheLinks() throws {
+    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aWorkingSettingsLinkKeepsTheTargetsModeNotTheLinks() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write("{}", to: dotfiles.appendingPathComponent("settings.json"), mode: 0o640)
