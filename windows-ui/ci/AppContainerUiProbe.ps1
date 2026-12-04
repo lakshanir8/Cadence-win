@@ -123,7 +123,7 @@ try {
       Remove-Item -ErrorAction SilentlyContinue $res, $errf
       if ($v) { $env:WGPU_BACKEND = $v } else { Remove-Item Env:WGPU_BACKEND -ErrorAction SilentlyContinue }
       $env:CADENCE_CLI = Join-Path $granted 'cadence-not-installed.exe'   # smoke only needs the window; the CLI error is expected
-      $line = "`"$exeIn`" --smoke `"$res`" 2> `"$errf`""
+      $line = "`"`"$exeIn`" --smoke `"$res`" 2> `"$errf`"`""
       $launcher = ''
       if ($where -eq 'normal') {
         $p = Start-Process -FilePath $cmdExe -ArgumentList "/c $line" -PassThru -WindowStyle Hidden
