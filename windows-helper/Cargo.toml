@@ -1,0 +1,19 @@
+[package]
+name = "cadencewin-helper"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Runs the GitHub CLI (gh) and writes results into the CadenceWin data folder. No network code of its own."
+
+[lib]
+name = "cadencewin_helper"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cadencewin-helper"
+path = "src/main.rs"
+
+[profile.release]
+opt-level = "s"
+lto = true
+strip = true
