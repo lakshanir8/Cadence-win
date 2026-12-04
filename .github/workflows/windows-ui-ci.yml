@@ -62,6 +62,7 @@ jobs:
         working-directory: windows-ui/spikes/avalonia-spike
         run: dotnet publish -c Release -r win-x64 --self-contained true -o publish 2>&1 | Tee-Object ../../out/21-avalonia-build.txt
       - name: iced in AppContainer
+        if: always()
         shell: pwsh
         run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Name iced -Exe "$PWD/windows-ui/spikes/iced-spike/target/release/iced-spike.exe"
       - name: Avalonia in AppContainer
