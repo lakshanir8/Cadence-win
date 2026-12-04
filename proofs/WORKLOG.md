@@ -11,3 +11,4 @@
 - 02:3x IST: port/cli f4753c5: build core+CLI OK, swift test FAIL (274 distinct failing tests, causes in RESULTS.md).
 - 02:4x IST: port/cli 42d5937 fails to build (PlatformFS.swift boolValue). No test summary.
 - 02:5x IST: port/cli d739761: build ok, tests: 949-run 218 issues, CLI test run crashed (ReopenCommandTests:83 index out of range).
+- 03:2x IST: port/cli c28e6d4: build ok, 949-run 236 issues (128 tests), CLI run crashed again.
