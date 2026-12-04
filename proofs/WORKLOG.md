@@ -3,3 +3,4 @@
 ## 5 December 2026
 - 01:2x IST: branch ws/ci-proofs created from main. Wrote workflow and AppContainer proof script. Nothing has run yet.
 - 01:2x IST: run 1 (first real Windows run): AppContainer script reached the child but cmd got no result (quoting of cmd /c). Fixed quoting, added Swift smoke package.
+- 01:2x IST: run 2: Swift 6.4.3 installed via winget and tiny package built+tested on windows-latest. AppContainer script crashed: my helper named Rd is a PowerShell alias for Remove-Item; renamed. port/core was not yet pushed at run 2 start.
