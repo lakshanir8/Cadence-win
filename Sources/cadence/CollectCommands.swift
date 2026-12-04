@@ -13,7 +13,7 @@ struct CollectCommand: ParsableCommand {
 func currentExecutablePath() -> String {
     if let url = Bundle.main.executableURL { return url.resolvingSymlinksInPath().path }
     let first = CommandLine.arguments.first ?? "cadence"
-    if first.hasPrefix("/") { return URL(fileURLWithPath: first).resolvingSymlinksInPath().path }
+    if PlatformInfo.isAbsolutePath(first) { return URL(fileURLWithPath: first).resolvingSymlinksInPath().path }
     return URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent(first)
         .resolvingSymlinksInPath().path
 }

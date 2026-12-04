@@ -85,8 +85,9 @@ import Testing
 
     static func python(_ file: URL) throws -> (status: Int32, output: String) {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["python3", "-I", repo.appendingPathComponent("tools/verify_proof.py").path, file.path]
+        let launcher = pythonLauncher()
+        process.executableURL = launcher.executable
+        process.arguments = launcher.leading + ["-I", repo.appendingPathComponent("tools/verify_proof.py").path, file.path]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

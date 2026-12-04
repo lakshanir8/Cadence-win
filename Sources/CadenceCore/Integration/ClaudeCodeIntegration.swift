@@ -70,14 +70,14 @@ public struct ClaudeCodePaths: Sendable, Equatable {
 
     /// The folder `CLAUDE_CONFIG_DIR` names, when it is an absolute path. Empty, relative and `~` values are not used.
     public static func configDir(from environment: [String: String]) -> URL? {
-        guard let value = environment["CLAUDE_CONFIG_DIR"], value.hasPrefix("/") else { return nil }
+        guard let value = environment["CLAUDE_CONFIG_DIR"], PlatformInfo.isAbsolutePath(value) else { return nil }
         return URL(fileURLWithPath: value, isDirectory: true).standardizedFileURL
     }
 
     /// True when `CLAUDE_CONFIG_DIR` is set to something that is not an absolute path, so it is not followed.
     public static func ignoresConfigDir(in environment: [String: String]) -> Bool {
         guard let value = environment["CLAUDE_CONFIG_DIR"], !value.isEmpty else { return false }
-        return !value.hasPrefix("/")
+        return !PlatformInfo.isAbsolutePath(value)
     }
 
     public var claudeFolder: URL { configDir ?? userHome.appendingPathComponent(".claude", isDirectory: true) }
@@ -131,7 +131,7 @@ public struct HookCommandLine: Sendable, Equatable {
         if path.hasPrefix("~/") { path = userHome.path + String(path.dropFirst(1)) }
         path = path.replacingOccurrences(of: "${HOME}", with: userHome.path)
         path = path.replacingOccurrences(of: "$HOME", with: userHome.path)
-        guard path.hasPrefix("/"), !path.contains("$") else { return nil }
+        guard PlatformInfo.isAbsolutePath(path), !path.contains("$") else { return nil }
         return path
     }
 }

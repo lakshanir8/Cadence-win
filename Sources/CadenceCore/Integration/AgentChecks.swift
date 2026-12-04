@@ -89,8 +89,8 @@ public struct AgentChecks: Sendable {
             guard registration.runsCadenceMCP else {
                 return warn(name, "registered, but it runs \"\(registration.commandLine ?? command)\" and not cadence mcp; \(unregister)")
             }
-            let shown = command.hasPrefix("/") ? paths.display(URL(fileURLWithPath: command)) : command
-            if command.hasPrefix("/"), !ClaudeFiles.isExecutableFile(command) {
+            let shown = PlatformInfo.isAbsolutePath(command) ? paths.display(URL(fileURLWithPath: command)) : command
+            if PlatformInfo.isAbsolutePath(command), !ClaudeFiles.isExecutableFile(command) {
                 return warn(name, "registered, but \(shown) is missing or not executable")
             }
             return ok(name, "registered for your user in \(file) and runs \(shown) mcp")

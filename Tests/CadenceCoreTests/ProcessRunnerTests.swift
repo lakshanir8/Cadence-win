@@ -53,18 +53,18 @@ import Testing
         return (result, Date().timeIntervalSince(start))
     }
 
-    @Test func theTimeoutReachesEverythingTheCommandStarted() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func theTimeoutReachesEverythingTheCommandStarted() throws {
         let (result, elapsed) = try timed("sleep 8; echo late")
         #expect(result.timedOut && elapsed < 4, "took \(elapsed) s")
         #expect(result.stdout.isEmpty)
     }
 
-    @Test func aCommandThatIgnoresSIGTERMIsKilled() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func aCommandThatIgnoresSIGTERMIsKilled() throws {
         let (result, elapsed) = try timed("trap '' TERM; sleep 8")
         #expect(result.timedOut && elapsed < 4, "took \(elapsed) s")
     }
 
-    @Test func aBackgroundChildCannotHoldTheRunOpen() throws {
+    @Test(.disabled(if: isWindowsPlatform, "drives POSIX tools; Windows version not written yet (issue #21)")) func aBackgroundChildCannotHoldTheRunOpen() throws {
         let (result, elapsed) = try timed("sleep 8 & echo hi", timeout: .seconds(30))
         #expect(!result.timedOut && result.termination == .exited(0) && elapsed < 4, "took \(elapsed) s")
         #expect(String(decoding: result.stdout, as: UTF8.self) == "hi\n")

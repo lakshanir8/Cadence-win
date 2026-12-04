@@ -45,7 +45,7 @@ public enum PlatformInfo {
                 return URL(fileURLWithPath: explicit, isDirectory: true)
             }
         #else
-            if let explicit = environment["HOME"], explicit.hasPrefix("/") {
+            if let explicit = environment["HOME"], PlatformInfo.isAbsolutePath(explicit) {
                 return URL(fileURLWithPath: explicit, isDirectory: true)
             }
         #endif

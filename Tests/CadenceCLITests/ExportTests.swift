@@ -11,8 +11,9 @@ import Testing
 
     func python(_ path: String) throws -> (Int32, String) {
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
-        process.arguments = ["python3", "-I", Self.verifier.path, path]
+        let launcher = pythonLauncher()
+        process.executableURL = launcher.executable
+        process.arguments = launcher.leading + ["-I", Self.verifier.path, path]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = pipe

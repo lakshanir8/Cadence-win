@@ -266,7 +266,7 @@ extension Config {
         } else if let commandValue = m["command"] {
             let argv = try strings(commandValue, "\(path).command")
             guard let first = argv.first else { throw fail("\(path).command", "must not be empty") }
-            guard first.hasPrefix("/") else { throw fail("\(path).command[0]", "must be an absolute path") }
+            guard PlatformInfo.isAbsolutePath(first) else { throw fail("\(path).command[0]", "must be an absolute path") }
             for (i, element) in argv.enumerated() where !CollectorPlan.isPlain(element) {
                 throw fail("\(path).command[\(i)]", "must not hold control or bidi characters")
             }
@@ -274,7 +274,7 @@ extension Config {
         }
         if let gh = try optionalString(m, "gh", path) {
             guard c.builtin == "github" else { throw fail("\(path).gh", "only allowed on the github builtin") }
-            guard gh.hasPrefix("/") else { throw fail("\(path).gh", "must be an absolute path") }
+            guard PlatformInfo.isAbsolutePath(gh) else { throw fail("\(path).gh", "must be an absolute path") }
             guard CollectorPlan.isPlain(gh) else { throw fail("\(path).gh", "must not hold control or bidi characters") }
             c.gh = gh
         }

@@ -12,7 +12,7 @@ struct GitHubGraphQL: Sendable {
     let workingDirectory: URL
 
     func call(_ query: String, variables: [(String, String)]) throws(CadenceError) -> JSONValue {
-        guard gh.hasPrefix("/") else { throw .validation("gh must be an absolute path, not '\(gh)'") }
+        guard PlatformInfo.isAbsolutePath(gh) else { throw .validation("gh must be an absolute path, not '\(gh)'") }
         var env: [String: String] = [:]
         for key in Self.passthrough { if let value = environment[key] { env[key] = value } }
         var argv = ["api", "graphql", "-f", "query=\(query)"]
