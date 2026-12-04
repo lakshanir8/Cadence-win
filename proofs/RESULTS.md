@@ -37,6 +37,10 @@ Newer builds are listed in `WORKLOG.md` and appended below.
 
 ## Build of `port/cli` (newest first)
 
+- f4753c58 (run 47419492933, https://github.com/lakshanir8/Cadence-win/actions/runs/47419492933; log line "HEAD is now at f4753c5 Windows compile fix round 4"; the ref-select step prints `Building: f4753c58cb14f126457dcd61fe845eb8276ce214`):
+  - `swift build --target CadenceCore`: SUCCESS. `swift build --product cadence`: SUCCESS. VERIFIED on Windows.
+  - `swift test`: FAIL. Four test runs: 107 tests passed, 1 test passed, 949 tests failed-run (279 issues), 109 tests failed-run (110 issues). 274 distinct test functions recorded a failure (list in the run artifact `swift-build-test-logs-*`, `12-swift-test.txt`). Counted from the log, not from a summary line the runner printed for the whole package.
+  - Most frequent causes seen in the log: (1) 109 CLI tests: `the cadence binary was not found` (the tests look for `.build/.../cadence`, the Windows file is `cadence.exe`); (2) `.io("cannot write approvals.json")` 50, `spool-drain.json` 19, `claude-code-transcripts.json` 10, `cannot create a temporary file beside ...` 11 (atomic file write on Windows); (3) `NSCocoaErrorDomain Code=260 file doesn't exist` 25; (4) `process: the executable must be an absolute path` 9; (5) HookTests `result.warning == nil` 54; (6) symlink tests (ClaudeCodeSetupTests, AgentChecksTests). Many tests wait about 151 s before failing.
 - 2f5d661 (run 47418397095, https://github.com/lakshanir8/Cadence-win/actions/runs/47418397095): `swift build --target CadenceCore` SUCCEEDS on Windows. `swift build --product cadence` FAILS and `swift test` FAILS because `Sources/CadenceMCP/CadenceMCP.swift` does not compile: line 173 `'fileDescriptor' is unavailable in Windows`, line 197 `cannot convert 'Int' to 'UInt32'`. No test was executed.
 - 6b02b22 (run 47416826759): CadenceCore failed in `Integration/ClaudeCodeIntegration.swift` (lstat, S_IFLNK, fchmod, fsync, Int to UInt32).
 - c9f65f2 (run 47415436088): CadenceCore failed in `Spool/HookSpool.swift` and `Store/SQLite.swift` (usleep, fchmod, lstat, argument errors).
