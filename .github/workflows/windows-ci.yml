@@ -91,25 +91,25 @@ jobs:
           Set-Location (Join-Path $dir 'proofs/swift-smoke')
           swift build 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt')
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          swift test 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt') -Append
+          swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt') -Append
           exit $LASTEXITCODE
       - name: Build CadenceCore
         if: steps.sel.outputs.present == 'true'
         shell: pwsh
         run: |
-          swift build --target CadenceCore 2>&1 | Tee-Object logs/10-build-core.txt
+          swift build --target CadenceCore -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/10-build-core.txt
           exit $LASTEXITCODE
       - name: Build cadence CLI
         if: always() && steps.sel.outputs.present == 'true'
         shell: pwsh
         run: |
-          swift build --product cadence 2>&1 | Tee-Object logs/11-build-cli.txt
+          swift build --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/11-build-cli.txt
           exit $LASTEXITCODE
       - name: swift test
         if: always() && steps.sel.outputs.present == 'true'
         shell: pwsh
         run: |
-          swift test 2>&1 | Tee-Object logs/12-swift-test.txt
+          swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-swift-test.txt
           exit $LASTEXITCODE
       - name: Note when nothing was built
         if: steps.sel.outputs.present != 'true'
