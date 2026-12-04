@@ -30,7 +30,7 @@ import Testing
         #expect(roots.spool.lastPathComponent == "spool")
     }
 
-    @Test func fileRootsDefault() {
+    @Test(.disabled(if: isWindowsPlatform, "expects POSIX data-folder paths; Windows default folders are checked by the Windows root tests instead")) func fileRootsDefault() {
         let home = URL(fileURLWithPath: "/home/someone", isDirectory: true)
         let roots = FileRoots.resolve(environment: [:], userHome: home)
         #if os(macOS)

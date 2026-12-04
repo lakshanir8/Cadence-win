@@ -460,7 +460,7 @@ import Testing
         #expect(f.fake.requests.isEmpty)
     }
 
-    @Test func invalidJobsAreRejectedWithoutRunningAnything() throws {
+    @Test(.disabled(if: isWindowsPlatform, "builds a job file with POSIX mode 0644 and expects it refused; no mode bits on Windows (issue #19)")) func invalidJobsAreRejectedWithoutRunningAnything() throws {
         let f = try Fixture([Self.collector("a")])
         let bad = [
             "garbage", #"{"job":"shell","name":"a"}"#, #"{"job":"run"}"#, #"{"job":"run","name":"a","extra":1}"#,
@@ -492,7 +492,7 @@ import Testing
 
     // MARK: - launchd template
 
-    @Test func theLaunchAgentTemplateIsAPlistWithTheSpecKeys() throws {
+    @Test(.disabled(if: isWindowsPlatform, "macOS launchd template; there is no such file in the Windows port")) func theLaunchAgentTemplateIsAPlistWithTheSpecKeys() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         let url = root.appendingPathComponent("App/Agent.plist.in")
         let data = try Data(contentsOf: url)
