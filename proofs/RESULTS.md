@@ -24,7 +24,7 @@ How: a throwaway AppContainer profile made with `CreateAppContainerProfile` (P/I
 
 Swift 6.4.3 installs through `winget install Swift.Toolchain` and a tiny package builds and its XCTest passes (run 47412931217 and later, log `04-smoke.txt`).
 
-## Build of `port/core` (32279443): FAIL, in progress
+## Build of `port/core` (32279443): FAIL
 
 - Run 47412931217: `swift build` stops in swift-crypto (`CCryptoBoringSSL`): `STL1000: Unexpected compiler version, expected Clang 22 or newer`. The runner has Visual Studio 18 with MSVC 14.52 and Swift 6.4.3's clang is older.
 - Workaround in the workflow: `-Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH`.
@@ -34,3 +34,11 @@ Swift 6.4.3 installs through `winget install Swift.Toolchain` and a tiny package
 - `cadence` CLI build and `swift test`: not reached, no result.
 
 Newer builds are listed in `WORKLOG.md` and appended below.
+
+## Build of `port/cli` (newest first)
+
+- 2f5d661 (run 47418397095, https://github.com/lakshanir8/Cadence-win/actions/runs/47418397095): `swift build --target CadenceCore` SUCCEEDS on Windows. `swift build --product cadence` FAILS and `swift test` FAILS because `Sources/CadenceMCP/CadenceMCP.swift` does not compile: line 173 `'fileDescriptor' is unavailable in Windows`, line 197 `cannot convert 'Int' to 'UInt32'`. No test was executed.
+- 6b02b22 (run 47416826759): CadenceCore failed in `Integration/ClaudeCodeIntegration.swift` (lstat, S_IFLNK, fchmod, fsync, Int to UInt32).
+- c9f65f2 (run 47415436088): CadenceCore failed in `Spool/HookSpool.swift` and `Store/SQLite.swift` (usleep, fchmod, lstat, argument errors).
+
+All compile errors came from the Windows runner logs. Tests run on Windows so far: 0 of the package (only the 1-test smoke package).
