@@ -1,0 +1,115 @@
+name: windows-ci
+
+on:
+  push:
+    branches: [ws/ci-proofs, port/core]
+  workflow_dispatch:
+    inputs:
+      build_ref:
+        description: "Branch to build and test (default port/core, falls back to this commit)"
+        required: false
+        default: "port/core"
+
+permissions:
+  contents: read
+
+jobs:
+  appcontainer-proofs:
+    name: AppContainer proofs (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run AppContainer proofs
+        shell: pwsh
+        run: ./proofs/appcontainer/AppContainerProof.ps1
+      - name: Upload proof logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: appcontainer-proof-logs
+          path: proofs/out/
+          if-no-files-found: warn
+
+  swift-build-test:
+    name: Swift build and test (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Select the ref to build
+        id: sel
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path logs | Out-Null
+          $want = "${{ github.event.inputs.build_ref }}"
+          if (-not $want) { $want = 'port/core' }
+          git fetch origin $want 2>$null
+          if ($LASTEXITCODE -eq 0) { git checkout --force FETCH_HEAD; "ref=$want" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8 }
+          else { "ref=(this commit; $want not found)" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8 }
+          $hasPkg = Test-Path Package.swift
+          "present=$($hasPkg.ToString().ToLower())" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "Building: $(git rev-parse HEAD)  Package.swift present: $hasPkg" | Tee-Object logs/00-selected-ref.txt
+      - name: Show Visual Studio tools
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -all -products * -property installationPath,catalog_productDisplayVersion 2>&1 | Tee-Object logs/01-vswhere.txt
+      - name: Install Swift (winget Swift.Toolchain, installer fallback)
+        if: steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          winget --version 2>&1 | Tee-Object logs/02-install.txt -Append
+          winget install --id Swift.Toolchain -e --source winget --accept-package-agreements --accept-source-agreements --silent 2>&1 | Tee-Object logs/02-install.txt -Append
+          "winget exit: $LASTEXITCODE" | Tee-Object logs/02-install.txt -Append
+          $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+          $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          if (-not $swiftDirs) {
+            "winget did not leave Swift on PATH, trying the swift.org installer" | Tee-Object logs/02-install.txt -Append
+            $url = 'https://download.swift.org/swift-6.4.3-release/windows10/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10.exe'
+            Invoke-WebRequest -Uri $url -OutFile swift-installer.exe 2>&1 | Tee-Object logs/02-install.txt -Append
+            Start-Process -FilePath .\swift-installer.exe -ArgumentList '/install','/passive','/norestart' -Wait
+            $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+            $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          }
+          foreach ($d in $swiftDirs) { $d | Out-File $env:GITHUB_PATH -Append -Encoding utf8 }
+          $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','User'); if (-not $sdk) { $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','Machine') }
+          if ($sdk) { "SDKROOT=$sdk" | Out-File $env:GITHUB_ENV -Append -Encoding utf8 }
+          "Swift PATH entries: $($swiftDirs -join '; ') ; SDKROOT=$sdk" | Tee-Object logs/02-install.txt -Append
+      - name: Swift version
+        if: steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: swift --version 2>&1 | Tee-Object logs/03-swift-version.txt
+      - name: Build CadenceCore
+        if: steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          swift build --target CadenceCore 2>&1 | Tee-Object logs/10-build-core.txt
+          exit $LASTEXITCODE
+      - name: Build cadence CLI
+        if: always() && steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          swift build --product cadence 2>&1 | Tee-Object logs/11-build-cli.txt
+          exit $LASTEXITCODE
+      - name: swift test
+        if: always() && steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          swift test 2>&1 | Tee-Object logs/12-swift-test.txt
+          exit $LASTEXITCODE
+      - name: Note when nothing was built
+        if: steps.sel.outputs.present != 'true'
+        shell: pwsh
+        run: |
+          "No Package.swift at the selected ref, so Swift build and test were NOT run." | Tee-Object logs/10-not-run.txt
+          Write-Host "::warning::Swift build and test not run: no Package.swift at the selected ref"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swift-build-test-logs
+          path: logs/
+          if-no-files-found: warn
