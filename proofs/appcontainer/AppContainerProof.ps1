@@ -135,11 +135,18 @@ try {
   $noErrText = ReadTxt $granted 'net_err_nonet.txt'
   Log "Proof (a): no-capability curl exit=$noExit stderr=$noErrText"
 
+  # Extra evidence without DNS: connect to a raw IP address
+  $ipLine = "$cmdExe /c curl.exe -sS -m 8 -o $granted\ipbody.txt https://1.1.1.1"
+  $ipWith = Run-AC $true "$ipLine 2>$granted\ip_err_with.txt"
+  $ipNo = Run-AC $false "$ipLine 2>$granted\ip_err_no.txt"
+  $ipNoErr = ReadTxt $granted 'ip_err_no.txt'
+  Log "Raw IP: with internetClient exit=$ipWith ; without exit=$ipNo stderr=$ipNoErr"
+
   $controlsOk = $sanityOk -and ($ctl1 -eq 0) -and ($withExit -eq 0)
   if (-not $controlsOk) { $aStatus = 'INCONCLUSIVE (a control failed, so a failure here proves nothing)' }
   elseif ($noExit -ne 0) { $aStatus = 'PASS' }
   else { $aStatus = 'FAIL (connection succeeded without internetClient)' }
-  $results.proofA = [ordered]@{ status = $aStatus; sanity_cmd_exit = $sanity; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText }
+  $results.proofA = [ordered]@{ status = $aStatus; sanity_cmd_exit = $sanity; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText; raw_ip_with_internetClient_exit = $ipWith; raw_ip_no_capability_exit = $ipNo; raw_ip_no_capability_stderr = $ipNoErr }
 
   $w = Run-AC $false "$cmdExe /c echo cadence-ac-write-ok>$granted\w.txt"
   $r = Run-AC $false "$cmdExe /c type $granted\w.txt>$granted\rb.txt"
