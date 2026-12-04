@@ -136,6 +136,20 @@ type "%~1\secret.txt" > "%~dp0leak.txt"
   Set-Content -Path (Join-Path $granted 'data.cmd') -Value $dataCmd -Encoding ASCII
   $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
 
+  # Diagnostics: which basic operations work inside the container (exit codes only)
+  $diag = [ordered]@{}
+  $diagCmds = [ordered]@{
+    'cmd_exit7'      = "$cmdExe /c exit 7"
+    'dir_granted'    = "$cmdExe /c dir $granted"
+    'type_batch'     = "$cmdExe /c type $granted\net.cmd"
+    'echo_to_file'   = "$cmdExe /c echo hi>$granted\diag_echo.txt"
+    'run_batch_echo' = "$cmdExe /c $granted\data.cmd $denied"
+  }
+  foreach ($k in $diagCmds.Keys) { $e2 = ''; $c = [AC]::Run($acName, $false, $diagCmds[$k], $granted, [ref]$e2); $diag[$k] = "exit=$c $e2"; Log "diag $k : exit=$c $e2" }
+  Log ("ACL of net.cmd: " + ((& icacls (Join-Path $granted 'net.cmd')) -join ' | '))
+  Log ("granted dir listing: " + ((Get-ChildItem $granted | ForEach-Object Name) -join ', '))
+  $results.diagnostics = $diag
+
   # Control 1: normal process, network must work
   & curl.exe -sS -m 12 -o NUL https://example.com 2>$null
   $ctl1 = $LASTEXITCODE
