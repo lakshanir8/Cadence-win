@@ -79,7 +79,7 @@ import Testing
         let history = try cli.run(["day", "history"])
         #expect(history.status == 0)
         let lines = history.stdout.split(separator: "\n").map(String.init)
-        #expect(lines.count == 4)
+        try #require(lines.count == 4, "history was: \(history.stdout) / \(history.stderr)")
         #expect(lines[1].hasPrefix("Sealed ") && lines[2].hasPrefix("Reopened ") && lines[3].hasPrefix("Sealed again "))
         for text in [reopened.stdout, history.stdout] {
             #expect(!text.contains("\u{2013}") && !text.contains("\u{2014}"))

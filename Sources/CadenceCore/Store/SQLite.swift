@@ -110,7 +110,13 @@ public final class SQLiteDatabase {
         guard rc == SQLITE_OK, let db else {
             let message = db.map { String(cString: sqlite3_errmsg($0)) } ?? "cannot open database"
             sqlite3_close(db)
-            throw SQLiteError(code: rc, message: message)
+            #if os(Windows)
+                let folder = URL(fileURLWithPath: path).deletingLastPathComponent().path
+                let folderExists = FileManager.default.fileExists(atPath: folder)
+                throw SQLiteError(code: rc, message: "\(message) (path \(path), folder exists: \(folderExists))")
+            #else
+                throw SQLiteError(code: rc, message: message)
+            #endif
         }
         handle = db
         sqlite3_extended_result_codes(db, 0)

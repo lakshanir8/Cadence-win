@@ -18,8 +18,10 @@ public enum PrivateFile {
             throw .io("cannot create \(folder.lastPathComponent)")
         }
         let temp = folder.appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString).tmp")
-        guard FileManager.default.createFile(atPath: temp.path, contents: Data(bytes)) else {
-            throw .io("cannot create a temporary file beside \(url.lastPathComponent)")
+        do {
+            try Data(bytes).write(to: temp)
+        } catch {
+            throw .io("cannot create a temporary file beside \(url.lastPathComponent) at \(temp.path): \(error)")
         }
                 _ = PlatformFS.syncFile(temp)  // best effort: replaceFile writes through
             guard PlatformFS.replaceFile(temp.path, with: url.path) else {

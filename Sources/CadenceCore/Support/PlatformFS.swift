@@ -91,6 +91,10 @@ enum PlatformFS {
     static func restrictToUser(_ url: URL) {
         #if os(Windows)
             let environment = ProcessInfo.processInfo.environment
+            // The data folder is under %LOCALAPPDATA%, whose default ACL already limits it to the user (plus SYSTEM and
+            // Administrators). Rewriting ACLs is off unless asked for: it spawned a process per file and, in the first
+            // Windows test runs, was a suspect for unopenable files (not confirmed, issue #17).
+            guard environment["CADENCE_RESTRICT_ACL"] == "1" else { return }
             guard let user = environment["USERNAME"], !user.isEmpty else { return }
             let account = environment["USERDOMAIN"].map { $0.isEmpty ? user : "\($0)\\\(user)" } ?? user
             func icacls(_ arguments: [String]) -> Bool {
