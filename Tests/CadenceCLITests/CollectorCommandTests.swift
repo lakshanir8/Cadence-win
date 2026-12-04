@@ -53,14 +53,47 @@ import Testing
     }
 
     /// A collector that really runs: a script that prints an envelope for the window it was asked for.
+    /// POSIX drives /bin/sh; Windows has no POSIX shell, so the script is Python there (binary stdout, no CRLF).
     private func writeRunnableCollector(_ home: CLIHome, name: String = "oncall") throws {
         try FileManager.default.createDirectory(at: home.home, withIntermediateDirectories: true)
-        let script = home.home.appendingPathComponent("\(name).sh")
-        let line = #"{"cadence":"envelope/1","collector":"\#(name)","run":"r1","generated_at":"2026-10-01T10:00:00+00:00","window":{"since":"'"$1"'","until":"'"$2"'"}}"#
-        try Data("#!/bin/sh\nprintf '%s\\n' '\(line)'\n".utf8).write(to: script)
-        let command = #"["/bin/sh","\#(script.path)","{since}","{until}"]"#
+        let command: String
+        if isWindowsPlatform {
+            let launcher = pythonLauncher()
+            let script = home.home.appendingPathComponent("\(name).py")
+            let line = #"{"cadence":"envelope/1","collector":"\#(name)","run":"r1","generated_at":"2026-10-01T10:00:00+00:00","window":{"since":"%s","until":"%s"}}"#
+            let source = """
+                import sys
+                sys.stdout.buffer.write(("\(line)" % (sys.argv[1], sys.argv[2])).encode() + b"\\n")
+
+                """
+            try Data(source.utf8).write(to: script)
+            command = "[" + ([launcher.executable.path] + launcher.leading + [script.path, "{since}", "{until}"]).map(Self.jsonString).joined(separator: ",") + "]"
+        } else {
+            let script = home.home.appendingPathComponent("\(name).sh")
+            let line = #"{"cadence":"envelope/1","collector":"\#(name)","run":"r1","generated_at":"2026-10-01T10:00:00+00:00","window":{"since":"'"$1"'","until":"'"$2"'"}}"#
+            try Data("#!/bin/sh\nprintf '%s\\n' '\(line)'\n".utf8).write(to: script)
+            command = #"["/bin/sh","\#(script.path)","{since}","{until}"]"#
+        }
         try writeConfig(home, collectors: #""\#(name)":{"command":\#(command)}"#)
         #expect(try home.run(["collect", "approve", "--name", name, "--yes"]).status == 0)
+    }
+
+    /// A JSON string literal for a path or argument: quotes, backslashes and control characters escaped.
+    private static func jsonString(_ value: String) -> String {
+        var out = "\""
+        for scalar in value.unicodeScalars {
+            switch scalar {
+            case "\"": out += "\\\""
+            case "\\": out += "\\\\"
+            default:
+                if scalar.value < 0x20 {
+                    out += String(format: "\\u%04x", scalar.value)
+                } else {
+                    out.unicodeScalars.append(scalar)
+                }
+            }
+        }
+        return out + "\""
     }
 
     private func sessionEvents(_ home: CLIHome) throws -> [Event] {

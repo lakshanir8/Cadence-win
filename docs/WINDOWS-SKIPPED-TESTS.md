@@ -1,0 +1,32 @@
+# Tests skipped on Windows
+
+Skipped is not passing. Each is a parity gap with a stated reason (issues #19 and #21). Generated from the sources at the commit that adds this file.
+
+- `Tests/CadenceCoreTests/CollectorRunnerTests.swift` approvalsInAFileOthersCanWriteAreNotTrusted: POSIX file modes; on Windows the approvals file is protected by the data-folder ACL, not mode bits (issue #19)
+- `Tests/CadenceCoreTests/CollectorRunnerTests.swift` aSymlinkedApprovalsFileIsNotTrusted: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
+- `Tests/CadenceCoreTests/CollectorRunnerTests.swift` aConfigOthersCanReadTurnsCollectorsOff: POSIX file modes; on Windows the config is protected by the data-folder ACL, not mode bits (issue #19)
+- `Tests/CadenceCoreTests/ConfigTests.swift` : Windows has no group or other permission bits to set with chmod; the check reports 0o600 or 0o666 from the ACL, so the 0644 and 0640 cases cannot be built there
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aSymlinkedSettingsFileStaysASymlink: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` theFileKeepsItsOwnMode: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` anIdenticalSkillIsLeftAlone: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aDanglingSettingsLinkIsRefusedAndNothingIsWritten: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aLoopingSettingsLinkIsRefusedAndNothingIsWritten: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aDanglingSkillLinkIsRefusedBeforeAnythingElseIsWritten: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aLoopingSkillLinkIsRefused: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aWorkingSkillLinkIsFollowedAndStaysALink: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aWorkingSettingsLinkKeepsTheTargetsModeNotTheLinks: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCoreTests/ClaudeCodeSetupTests.swift` aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` stdinReachesTheChildAndStdoutComesBack: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` noStdinMeansNoInput: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` limitsAndExitStatusAreReported: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` aSlowChildIsStoppedAtTheTimeout: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` aRelativeExecutableIsRefused: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` theTimeoutReachesEverythingTheCommandStarted: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` aCommandThatIgnoresSIGTERMIsKilled: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` aBackgroundChildCannotHoldTheRunOpen: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` theEnvironmentAndFolderAreExactlyAsGiven: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/ProcessRunnerTests.swift` theStderrTailKeepsTheLastBytes: drives POSIX tools; Windows version not written yet (issue #21)
+- `Tests/CadenceCoreTests/AgentChecksTests.swift` aLinkThatLeadsNowhereIsUnknownNotMissing: needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)
+- `Tests/CadenceCLITests/SetupCommandTests.swift` setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
+- `Tests/CadenceCLITests/AuditTests.swift` : sets POSIX mode 0755 on folders and expects 0700 back; Windows folders have ACLs, not mode bits
+- `Tests/CadenceCLITests/AuditTests.swift` : makes files mode 0644 and expects the doctor to warn; Windows cannot hold those mode bits

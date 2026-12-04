@@ -115,7 +115,7 @@ import Testing
         #expect(runner.isApproved(approved))
     }
 
-    @Test func approvalsInAFileOthersCanWriteAreNotTrusted() throws {
+    @Test(.disabled(if: isWindowsPlatform, "POSIX file modes; on Windows the approvals file is protected by the data-folder ACL, not mode bits (issue #19)")) func approvalsInAFileOthersCanWriteAreNotTrusted() throws {
         let f = try Fixture(collectors: [Self.oncall])
         let runner = f.runner(FakeRunner(Self.output(Self.envelope())))
         try f.approveAll(runner)
@@ -191,16 +191,20 @@ import Testing
 
     // MARK: - Config safety and state
 
-    @Test func aConfigOthersCanReadTurnsCollectorsOff() throws {
+    @Test(.disabled(if: isWindowsPlatform, "POSIX file modes; on Windows the config is protected by the data-folder ACL, not mode bits (issue #19)")) func aConfigOthersCanReadTurnsCollectorsOff() throws {
         let open = try Fixture(collectors: [Self.oncall], configMode: 0o644)
         let fake = FakeRunner(Self.output(Self.envelope()))
         let runner = open.runner(fake)
         try open.approveAll(runner)
         #expect(try runner.run(name: "oncall", window: Self.window) == .refused(.unsafeConfig("config.json has mode 644; only you may read or write it (600)")))
         #expect(fake.requests.isEmpty)
+    }
 
+    @Test func aMissingConfigTurnsCollectorsOff() throws {
+        let fake = FakeRunner(Self.output(Self.envelope()))
         let missing = try Fixture(collectors: [Self.oncall], configMode: nil)
         #expect(try missing.runner(fake).run(name: "oncall", window: Self.window) == .refused(.unsafeConfig("config.json does not exist")))
+        #expect(fake.requests.isEmpty)
     }
 
     @Test func unknownAndDisabledCollectorsAreRefused() throws {
@@ -248,7 +252,13 @@ import Testing
     @Test func shellMetacharactersStayInert() throws {
         let marker = TestStore.tempDirectory().appendingPathComponent("pwned")
         let hostile = "$(touch \(marker.path)); `touch \(marker.path)` | touch \(marker.path) && echo {since}"
-        let f = try Fixture(collectors: [Config.Collector(name: "echo", command: ["/usr/bin/printf", "%s", hostile])])
+        // No shell anywhere in the chain, so the metacharacters are one plain argument and must come back
+        // untouched. POSIX drives /usr/bin/printf; Windows has no printf, so it drives Python instead.
+        let launcher = pythonLauncher()
+        let command = isWindowsPlatform
+            ? [launcher.executable.path] + launcher.leading + ["-c", "import sys;sys.stdout.buffer.write(sys.argv[1].encode())", hostile]
+            : ["/usr/bin/printf", "%s", hostile]
+        let f = try Fixture(collectors: [Config.Collector(name: "echo", command: command)])
         let runner = f.runner(SystemProcessRunner())
         try f.approveAll(runner)
         let report = try f.report(try runner.run(name: "echo", window: Self.window))
@@ -261,14 +271,31 @@ import Testing
     }
 
     @Test func aRealScriptRunsEndToEnd() throws {
-        let script = TestStore.tempDirectory().appendingPathComponent("oncall.sh")
-        try Data("""
-            printf '{"cadence":"envelope/1","collector":"oncall","run":"r1","generated_at":"2026-09-21T16:10:02+05:30","window":{"since":"%s","until":"%s"}}\\n' "$1" "$2"
-            printf '{"type":"item","source_ref":"oncall:%s","kind":"oncall.shift","day":"%s","title":"On call (%s)"}\\n' "$2" "$2" "$ROTA"
-            echo "done" >&2
+        // The script prints a valid envelope plus one item for the window it is handed, and one line on stderr.
+        // POSIX runs it with /bin/sh; Windows has no POSIX shell, so the Windows version is Python (binary stdout
+        // and stderr, so no CRLF translation).
+        let script = TestStore.tempDirectory().appendingPathComponent(isWindowsPlatform ? "oncall.py" : "oncall.sh")
+        let launcher = pythonLauncher()
+        let command = isWindowsPlatform
+            ? [launcher.executable.path] + launcher.leading + [script.path, "{since}", "{until}"]
+            : ["/bin/sh", script.path, "{since}", "{until}"]
+        if isWindowsPlatform {
+            try Data("""
+                import os, sys
+                sys.stdout.buffer.write(('{"cadence":"envelope/1","collector":"oncall","run":"r1","generated_at":"2026-09-21T16:10:02+05:30","window":{"since":"%s","until":"%s"}}\\n' % (sys.argv[1], sys.argv[2])).encode())
+                sys.stdout.buffer.write(('{"type":"item","source_ref":"oncall:%s","kind":"oncall.shift","day":"%s","title":"On call (%s)"}\\n' % (sys.argv[2], sys.argv[2], os.environ["ROTA"])).encode())
+                sys.stderr.buffer.write(b"done\\n")
 
-            """.utf8).write(to: script)
-        let f = try Fixture(collectors: [Config.Collector(name: "oncall", command: ["/bin/sh", script.path, "{since}", "{until}"], env: ["ROTA": "primary"])])
+                """.utf8).write(to: script)
+        } else {
+            try Data("""
+                printf '{"cadence":"envelope/1","collector":"oncall","run":"r1","generated_at":"2026-09-21T16:10:02+05:30","window":{"since":"%s","until":"%s"}}\\n' "$1" "$2"
+                printf '{"type":"item","source_ref":"oncall:%s","kind":"oncall.shift","day":"%s","title":"On call (%s)"}\\n' "$2" "$2" "$ROTA"
+                echo "done" >&2
+
+                """.utf8).write(to: script)
+        }
+        let f = try Fixture(collectors: [Config.Collector(name: "oncall", command: command, env: ["ROTA": "primary"])])
         let runner = f.runner(SystemProcessRunner())
         try f.approveAll(runner)
         let report = try f.report(try runner.run(name: "oncall", window: Self.window))
