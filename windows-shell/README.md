@@ -7,8 +7,8 @@ Tray icon, global hotkey, startup entry, balloon notification and sound for the 
 | Item | State |
 |---|---|
 | Portable logic (hotkey parser, config, notice files, data folder) | Unit tests pass on Linux (7 tests) |
-| Win32 code (tray, hotkey, registry startup, balloon, beep) | Type-checks with `cargo check --target x86_64-pc-windows-gnu` on Linux. **Never run on Windows. Untested.** |
-| Windows CI job | `.github/workflows/shell-helper.yml`, result recorded in `WORKLOG.md` |
+| Win32 code (tray, hotkey, registry startup, balloon, beep) | Type-checks with `cargo check --target x86_64-pc-windows-gnu` on Linux. **Compiles and builds on a Windows runner; behaviour never seen on a desktop.** |
+| Windows CI (windows-latest) | Run 47411931320: unit tests, release build and `cadencewin-shell.exe --help` succeeded. The tray, hotkey, startup entry and toast were **not exercised** (no interactive desktop in CI). Untested by hand. |
 
 ## Behaviour
 

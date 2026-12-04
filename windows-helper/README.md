@@ -19,7 +19,7 @@ Env: `CADENCEWIN_DATA` (data folder, default `%LOCALAPPDATA%\CadenceWin`), `CADE
 |---|---|
 | Unit tests (dates, JSON escape, job list, missing gh) | Pass on Linux (4 tests) |
 | `collect` against the real GitHub CLI | Ran on Linux with a real token in `GH_TOKEN`: 3 of 3 jobs ok. |
-| Windows | Type-checks for `x86_64-pc-windows-gnu`. **Never run on Windows. Untested.** |
+| Windows | Type-checks for `x86_64-pc-windows-gnu`. Windows CI run 47411931320: unit tests and release build succeeded on windows-latest. `collect` on Windows was run only as a non-blocking smoke step whose output was not inspected: untested. |
 
 ## Not done
 
