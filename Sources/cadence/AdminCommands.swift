@@ -216,7 +216,7 @@ struct DoctorCommand: ParsableCommand {
             return Check(name: "config", status: .warn, detail: "no config file; defaults are in use (cadence config set creates one)")
         }
         do {
-            _ = try ConfigStore.load(from: context.roots.config, fallbackZone: TimeZone.current.identifier)
+            _ = try ConfigStore.load(from: context.roots.config, fallbackZone: PlatformInfo.systemZoneIdentifier())
         } catch {
             return Check(name: "config", status: .fail, detail: error.message)
         }

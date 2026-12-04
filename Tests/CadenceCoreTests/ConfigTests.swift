@@ -272,7 +272,8 @@ import Testing
         #expect(check.problem == nil)
     }
 
-    @Test func ownerAndModeCheck() throws {
+    @Test(.disabled(if: isWindowsPlatform, "Windows has no group or other permission bits to set with chmod; the check reports 0o600 or 0o666 from the ACL, so the 0644 and 0640 cases cannot be built there"))
+    func ownerAndModeCheck() throws {
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("config.json")

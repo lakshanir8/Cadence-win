@@ -117,6 +117,23 @@ public enum PlatformInfo {
         #endif
     }
 
+    /// The computer's time zone as an IANA name (`Asia/Kolkata`, `UTC`). Windows reports its own names
+    /// (`India Standard Time`, `Coordinated Universal Time`), which Cadence does not accept, so those are mapped;
+    /// a Windows name that is not in the table falls back to `UTC`.
+    public static func systemZoneIdentifier() -> String {
+        let id = TimeZone.current.identifier
+        if id == "UTC" || (id.contains("/") && TimeZone(identifier: id) != nil) { return id }
+        let windowsNames: [String: String] = [
+            "Coordinated Universal Time": "UTC", "UTC": "UTC", "GMT": "UTC", "GMT Standard Time": "Europe/London",
+            "India Standard Time": "Asia/Kolkata", "Pacific Standard Time": "America/Los_Angeles",
+            "Mountain Standard Time": "America/Denver", "Central Standard Time": "America/Chicago",
+            "Eastern Standard Time": "America/New_York", "W. Europe Standard Time": "Europe/Berlin",
+            "Central Europe Standard Time": "Europe/Budapest", "Tokyo Standard Time": "Asia/Tokyo",
+            "China Standard Time": "Asia/Shanghai", "AUS Eastern Standard Time": "Australia/Sydney",
+        ]
+        return windowsNames[id] ?? "UTC"
+    }
+
     /// File names to try for the `claude` program in each PATH folder.
     public static var claudeFileNames: [String] {
         #if os(Windows)

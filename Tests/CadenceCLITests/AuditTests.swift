@@ -47,7 +47,8 @@ import Testing
 
     // MARK: folders
 
-    @Test func existingFoldersAreTightenedToOwnerOnly() throws {
+    @Test(.disabled(if: isWindowsPlatform, "sets POSIX mode 0755 on folders and expects 0700 back; Windows folders have ACLs, not mode bits"))
+    func existingFoldersAreTightenedToOwnerOnly() throws {
         defer { cli.remove() }
         try FileManager.default.createDirectory(
             at: cli.home.appendingPathComponent("exports"), withIntermediateDirectories: true,
@@ -74,7 +75,8 @@ import Testing
 
     // MARK: doctor modes
 
-    @Test func doctorWarnsOnLooseSidecarsBackupsAndExports() throws {
+    @Test(.disabled(if: isWindowsPlatform, "makes files mode 0644 and expects the doctor to warn; Windows cannot hold those mode bits"))
+    func doctorWarnsOnLooseSidecarsBackupsAndExports() throws {
         defer { cli.remove() }
         try cli.run(["rebuild"])
         let files = [

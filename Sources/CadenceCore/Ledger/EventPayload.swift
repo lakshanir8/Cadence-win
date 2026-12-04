@@ -61,7 +61,7 @@ struct PayloadReader {
     /// An IANA zone name such as "Asia/Kolkata" that this system knows.
     func zone(_ key: String) throws(CadenceError) -> String {
         let s = try string(key)
-        guard EventPayload.isZone(s) else { throw fail(key, "must be a known time zone name") }
+        guard EventPayload.isZone(s) else { throw fail(key, "must be a known time zone name, got '\(s)'") }
         return s
     }
 

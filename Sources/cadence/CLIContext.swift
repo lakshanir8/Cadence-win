@@ -43,7 +43,7 @@ struct CLIContext {
 
     /// Loads `config.json`, or the defaults when there is none. A missing zone falls back to this Mac's.
     func loadConfig() throws(CadenceError) -> (config: Config, check: ConfigFileCheck) {
-        let loaded = try ConfigStore.load(from: roots.config, fallbackZone: TimeZone.current.identifier)
+        let loaded = try ConfigStore.load(from: roots.config, fallbackZone: PlatformInfo.systemZoneIdentifier())
         return (loaded.0, loaded.1)
     }
 
