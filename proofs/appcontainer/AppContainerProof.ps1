@@ -116,76 +116,43 @@ try {
   Log ("ACL granted folder: " + ((& icacls $granted) -join ' | '))
   Log ("ACL denied folder: " + ((& icacls $denied) -join ' | '))
 
-  # batch files run inside the container (written by us, readable via the granted folder ACL)
-  $netCmd = @'
-@echo off
-curl.exe -sS -m 12 -o NUL https://example.com 2> "%~dp0net_err_%1.txt"
->"%~dp0net_exit_%1.txt" echo %ERRORLEVEL%
-'@
-  Set-Content -Path (Join-Path $granted 'net.cmd') -Value $netCmd -Encoding ASCII
-  $dataCmd = @'
-@echo off
->"%~dp0w.txt" echo cadence-ac-write-ok
->"%~dp0w_exit.txt" echo %ERRORLEVEL%
-type "%~dp0w.txt" > "%~dp0rb.txt"
->"%~1\x.txt" echo should-not-work
->"%~dp0denied_write_exit.txt" echo %ERRORLEVEL%
-type "%~1\secret.txt" > "%~dp0leak.txt"
->"%~dp0denied_read_exit.txt" echo %ERRORLEVEL%
-'@
-  Set-Content -Path (Join-Path $granted 'data.cmd') -Value $dataCmd -Encoding ASCII
   $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
+  # Child programs are run with direct command lines and judged by their exit codes (batch files did not launch in the container).
+  function Run-AC([bool]$inet, [string]$line) { $e = ''; $c = [AC]::Run($acName, $inet, $line, $granted, [ref]$e); Log ("  AC(internetClient=$inet) [$line] -> exit=$c $e"); return $c }
 
-  # Diagnostics: which basic operations work inside the container (exit codes only)
-  $diag = [ordered]@{}
-  $diagCmds = [ordered]@{
-    'cmd_exit7'      = "$cmdExe /c exit 7"
-    'dir_granted'    = "$cmdExe /c dir $granted"
-    'type_batch'     = "$cmdExe /c type $granted\net.cmd"
-    'echo_to_file'   = "$cmdExe /c echo hi>$granted\diag_echo.txt"
-    'run_batch_echo' = "$cmdExe /c $granted\data.cmd $denied"
-  }
-  foreach ($k in $diagCmds.Keys) { $e2 = ''; $c = [AC]::Run($acName, $false, $diagCmds[$k], $granted, [ref]$e2); $diag[$k] = "exit=$c $e2"; Log "diag $k : exit=$c $e2" }
-  Log ("ACL of net.cmd: " + ((& icacls (Join-Path $granted 'net.cmd')) -join ' | '))
-  Log ("granted dir listing: " + ((Get-ChildItem $granted | ForEach-Object Name) -join ', '))
-  $results.diagnostics = $diag
+  $sanity = Run-AC $false "$cmdExe /c exit 7"
+  $sanityOk = ($sanity -eq 7)
 
-  # Control 1: normal process, network must work
   & curl.exe -sS -m 12 -o NUL https://example.com 2>$null
   $ctl1 = $LASTEXITCODE
   Log "Control 1 (normal process, curl exit): $ctl1"
 
-  # Control 2: AppContainer WITH internetClient, network must work
-  $err = ''
-  $r2 = [AC]::Run($acName, $true, "$cmdExe /c $granted\net.cmd withnet", $granted, [ref]$err)
-  $withExit = ReadTxt $granted 'net_exit_withnet.txt'
-  Log "Control 2 (AppContainer + internetClient): launcher=$r2 $err ; curl exit=$withExit"
+  $curlLine = "$cmdExe /c curl.exe -sS -m 12 -o NUL https://example.com"
+  $withExit = Run-AC $true "$curlLine 2>$granted\net_err_withnet.txt"
+  Log ("  stderr: " + (ReadTxt $granted 'net_err_withnet.txt'))
 
-  # Proof (a): AppContainer WITHOUT internetClient
-  $r1 = [AC]::Run($acName, $false, "$cmdExe /c $granted\net.cmd nonet", $granted, [ref]$err)
-  $noExit = ReadTxt $granted 'net_exit_nonet.txt'
+  $noExit = Run-AC $false "$curlLine 2>$granted\net_err_nonet.txt"
   $noErrText = ReadTxt $granted 'net_err_nonet.txt'
-  Log "Proof (a) (AppContainer, no capabilities): launcher=$r1 $err ; curl exit=$noExit ; curl stderr=$noErrText"
+  Log "Proof (a): no-capability curl exit=$noExit stderr=$noErrText"
 
-  $controlsOk = ($ctl1 -eq 0) -and ($withExit -eq '0')
-  if ($noExit -eq 'no-result') { $aStatus = 'INCONCLUSIVE (child produced no result)' }
-  elseif (-not $controlsOk) { $aStatus = 'INCONCLUSIVE (a control failed, so a failure here proves nothing)' }
-  elseif ($noExit -ne '0') { $aStatus = 'PASS' }
+  $controlsOk = $sanityOk -and ($ctl1 -eq 0) -and ($withExit -eq 0)
+  if (-not $controlsOk) { $aStatus = 'INCONCLUSIVE (a control failed, so a failure here proves nothing)' }
+  elseif ($noExit -ne 0) { $aStatus = 'PASS' }
   else { $aStatus = 'FAIL (connection succeeded without internetClient)' }
-  $results.proofA = [ordered]@{ status = $aStatus; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText }
+  $results.proofA = [ordered]@{ status = $aStatus; sanity_cmd_exit = $sanity; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText }
 
-  # Proof (b): granted folder read+write, denied folder blocked
-  $r3 = [AC]::Run($acName, $false, "$cmdExe /c $granted\data.cmd $denied", $granted, [ref]$err)
-  Log "Proof (b) launcher=$r3 $err"
-  $wExit = ReadTxt $granted 'w_exit.txt'; $rb = ReadTxt $granted 'rb.txt'; $dw = ReadTxt $granted 'denied_write_exit.txt'; $dr = ReadTxt $granted 'denied_read_exit.txt'; $leak = ReadTxt $granted 'leak.txt'
-  $writtenFromOutside = ReadTxt $granted 'w.txt'
-  $deniedFileExists = Test-Path "$denied\x.txt"
-  Log "write_exit=$wExit readback='$rb' file_seen_outside='$writtenFromOutside' denied_write_exit=$dw denied_file_created=$deniedFileExists denied_read_exit=$dr leak_text='$leak'"
-  $okWrite = ($wExit -eq '0') -and ($writtenFromOutside -eq 'cadence-ac-write-ok')
-  $okRead = ($rb -eq 'cadence-ac-write-ok')
-  $okDeniedW = ($dw -ne '0') -and (-not $deniedFileExists) -and ($dw -ne 'no-result')
-  $okDeniedR = ($leak -notmatch 'TOP-SECRET') -and ($dr -ne '0') -and ($dr -ne 'no-result')
-  if ($wExit -eq 'no-result') { $bStatus = 'INCONCLUSIVE (child produced no result)' }
+  $w = Run-AC $false "$cmdExe /c echo cadence-ac-write-ok>$granted\w.txt"
+  $r = Run-AC $false "$cmdExe /c type $granted\w.txt>$granted\rb.txt"
+  $dw = Run-AC $false "$cmdExe /c echo should-not-work>$denied\x.txt"
+  $dr = Run-AC $false "$cmdExe /c type $denied\secret.txt>$granted\leak.txt"
+  $seen = ReadTxt $granted 'w.txt'; $rb = ReadTxt $granted 'rb.txt'; $leak = ReadTxt $granted 'leak.txt'
+  $deniedFileExists = Test-Path -LiteralPath "$denied\x.txt"
+  Log "write_exit=$w file_seen_outside='$seen' readback_exit=$r readback='$rb' denied_write_exit=$dw denied_file_created=$deniedFileExists denied_read_exit=$dr leak_text='$leak'"
+  $okWrite = ($w -eq 0) -and ($seen -eq 'cadence-ac-write-ok')
+  $okRead = ($r -eq 0) -and ($rb -eq 'cadence-ac-write-ok')
+  $okDeniedW = ($dw -ne 0) -and (-not $deniedFileExists)
+  $okDeniedR = ($dr -ne 0) -and ($leak -notmatch 'TOP-SECRET')
+  if (-not $sanityOk) { $bStatus = 'INCONCLUSIVE (container could not run cmd.exe)' }
   elseif ($okWrite -and $okRead -and $okDeniedW -and $okDeniedR) { $bStatus = 'PASS' }
   else { $bStatus = 'FAIL' }
   $results.proofB = [ordered]@{ status = $bStatus; granted_write_ok = $okWrite; granted_read_ok = $okRead; denied_write_blocked = $okDeniedW; denied_read_blocked = $okDeniedR }
