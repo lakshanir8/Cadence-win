@@ -44,17 +44,23 @@ struct CLIHome {
     /// the products folder has to come from the test bundle itself, or from the package's `.build` folder.
     static func binary() throws -> URL {
         var candidates: [URL] = []
+        #if os(Windows)
+            let exe = "cadence.exe"
+        #else
+            let exe = "cadence"
+        #endif
         let testBundle = Bundle(for: BundleToken.self).bundleURL
-        candidates.append(testBundle.deletingLastPathComponent().appendingPathComponent("cadence"))
+        candidates.append(testBundle.deletingLastPathComponent().appendingPathComponent(exe))
         let bundle = Bundle.main.bundleURL
-        candidates.append(bundle.deletingLastPathComponent().appendingPathComponent("cadence"))
-        candidates.append(bundle.appendingPathComponent("Contents/MacOS/../../../cadence").standardized)
+        candidates.append(bundle.deletingLastPathComponent().appendingPathComponent(exe))
+        candidates.append(bundle.appendingPathComponent("Contents/MacOS/../../../\(exe)").standardized)
         if let first = ProcessInfo.processInfo.arguments.first {
-            candidates.append(URL(fileURLWithPath: first).deletingLastPathComponent().appendingPathComponent("cadence"))
+            candidates.append(URL(fileURLWithPath: first).deletingLastPathComponent().appendingPathComponent(exe))
         }
         // Tests/CadenceCLITests/CLIHarness.swift -> the package root.
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        candidates.append(root.appendingPathComponent(".build/debug/cadence"))
+        candidates.append(root.appendingPathComponent(".build/debug/\(exe)"))
+        candidates.append(root.appendingPathComponent(".build/x86_64-unknown-windows-msvc/debug/\(exe)"))
         for candidate in candidates where FileManager.default.isExecutableFile(atPath: candidate.path) {
             return candidate
         }
@@ -70,6 +76,7 @@ struct CLIHome {
         environment["CADENCE_HOME"] = home.path
         // Every run acts on a throwaway user home, so doctor and setup never read or write the real one.
         environment["HOME"] = userHome.path
+        environment["USERPROFILE"] = userHome.path
         environment["CADENCE_AGENT_LABEL"] = nil
         environment["CLAUDE_CONFIG_DIR"] = nil
         for (key, value) in extra { environment[key] = value }

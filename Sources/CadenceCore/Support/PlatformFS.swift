@@ -32,14 +32,21 @@ enum PlatformFS {
         #endif
     }
 
+    #if os(Windows)
+        /// The Win32 error code of the last failed `replaceFile`, so an error message can say why.
+        nonisolated(unsafe) static var lastWindowsError: UInt32 = 0
+    #endif
+
     /// Moves `source` over `target` in one step, replacing it when it exists.
     static func replaceFile(_ source: String, with target: String) -> Bool {
         #if os(Windows)
-            return source.withCString(encodedAs: UTF16.self) { from in
+            let moved = source.withCString(encodedAs: UTF16.self) { from in
                 target.withCString(encodedAs: UTF16.self) { to in
                     MoveFileExW(from, to, DWORD(MOVEFILE_REPLACE_EXISTING) | DWORD(MOVEFILE_WRITE_THROUGH))
                 }
             }
+            if !moved.boolValue { lastWindowsError = GetLastError() }
+            return moved.boolValue
         #else
             return rename(source, target) == 0
         #endif

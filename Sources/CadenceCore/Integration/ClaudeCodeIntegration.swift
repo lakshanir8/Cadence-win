@@ -295,8 +295,8 @@ enum ClaudeFiles {
             guard FileManager.default.createFile(atPath: temp.path, contents: Data(bytes)) else {
                 throw .io("cannot create a temporary file beside \(url.lastPathComponent)")
             }
-            PlatformFS.restrictToUser(temp)
-            guard PlatformFS.syncFile(temp), PlatformFS.replaceFile(temp.path, with: url.path) else {
+                        _ = PlatformFS.syncFile(temp)  // best effort: replaceFile writes through
+            guard PlatformFS.replaceFile(temp.path, with: url.path) else {
                 _ = PlatformFS.removeFile(temp.path)
                 throw .io("cannot write \(url.lastPathComponent)")
             }

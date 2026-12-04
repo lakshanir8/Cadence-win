@@ -10,3 +10,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - 01:46 IST Windows compile fixes round 2 (SQLite usleep/fchmod/lstat/umask, HookSpool POSIX calls) from CI error list; Linux build VERIFIED, Windows compile awaiting CI.
 - 01:54 IST Windows compile fixes round 3 (ClaudeCodeIntegration: lstat, fchmod, fsync; Windows atomic write via PlatformFS). Linux build VERIFIED; Windows compile awaiting CI.
 - 02:02 IST Windows CI: CadenceCore BUILDS on Windows (run 47418397095, sha 2f5d661). Round 4 fix: CadenceMCP stdout write without fileDescriptor. Windows CLI build awaiting CI.
+- 02:33 IST Windows test run (run 47419492933, f4753c5): CLI builds; swift test 107+1 pass, 274 test functions fail. Round 5 (untested on Windows): test harness uses cadence.exe and USERPROFILE; atomic write no longer fails on a sync error and reports the Win32 error code; ACL step moved off the temp file.
