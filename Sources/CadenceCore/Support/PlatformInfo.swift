@@ -101,6 +101,22 @@ public enum PlatformInfo {
         #endif
     }
 
+    /// Absolute on this platform, or written POSIX style (`/x`). Configuration files are shared between machines, so a
+    /// leading `/` is accepted in them on every platform; whether the program exists is decided when it is started.
+    public static func isAbsoluteOrPosixStyle(_ path: String) -> Bool {
+        isAbsolutePath(path) || path.hasPrefix("/")
+    }
+
+    /// An environment variable by name. Windows names are case-insensitive (`Path` and `PATH` are one variable).
+    public static func environmentValue(_ name: String, in environment: [String: String]) -> String? {
+        if let exact = environment[name] { return exact }
+        #if os(Windows)
+            return environment.first { $0.key.caseInsensitiveCompare(name) == .orderedSame }?.value
+        #else
+            return nil
+        #endif
+    }
+
     /// File names to try for the `claude` program in each PATH folder.
     public static var claudeFileNames: [String] {
         #if os(Windows)

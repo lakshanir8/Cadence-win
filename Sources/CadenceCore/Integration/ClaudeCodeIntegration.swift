@@ -337,8 +337,13 @@ enum ClaudeFiles {
 
     static func isExecutableFile(_ path: String) -> Bool {
         var isFolder: ObjCBool = false
-        return FileManager.default.fileExists(atPath: path, isDirectory: &isFolder) && !isFolder.boolValue
-            && FileManager.default.isExecutableFile(atPath: path)
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isFolder), !isFolder.boolValue else { return false }
+        #if os(Windows)
+            // Windows has no execute permission bit; a file that exists is what the lookup can check.
+            return true
+        #else
+            return FileManager.default.isExecutableFile(atPath: path)
+        #endif
     }
 }
 

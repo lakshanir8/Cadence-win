@@ -184,7 +184,7 @@ public struct ClaudeCodeSetup: Sendable {
     /// The absolute entries of PATH, in order. A relative entry depends on the folder the command runs in, so it is
     /// neither searched for `claude` nor handed on to it.
     var absolutePathEntries: [String] {
-        (environment["PATH"] ?? "").split(separator: PlatformInfo.pathListSeparator, omittingEmptySubsequences: true)
+        (PlatformInfo.environmentValue("PATH", in: environment) ?? "").split(separator: PlatformInfo.pathListSeparator, omittingEmptySubsequences: true)
             .filter { PlatformInfo.isAbsolutePath(String($0)) }.map(String.init)
     }
 

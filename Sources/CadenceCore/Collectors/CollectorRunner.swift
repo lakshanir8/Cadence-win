@@ -15,7 +15,7 @@ public struct CollectorPlan: Sendable, Equatable {
     /// `^[A-Z_][A-Z0-9_]*$` and not reserved, and no control, NUL or bidi characters anywhere.
     init(name: String, executable: String, arguments: [String], env: [String: String]) throws(CadenceError) {
         guard Actor.isValidName(name) else { throw .validation("collectors: '\(name)' is not a valid name") }
-        guard PlatformInfo.isAbsolutePath(executable) else { throw .validation("collectors.\(name).command[0]: must be an absolute path") }
+        guard PlatformInfo.isAbsoluteOrPosixStyle(executable) else { throw .validation("collectors.\(name).command[0]: must be an absolute path") }
         for (index, text) in ([executable] + arguments).enumerated() where !Self.isPlain(text) {
             throw .validation("collectors.\(name).command[\(index)]: must not hold control or bidi characters")
         }
@@ -131,7 +131,7 @@ public struct MapTransform: CollectorOutputTransform {
     }
 
     public static func location(of map: String, roots: FileRoots) -> URL {
-        PlatformInfo.isAbsolutePath(map) ? URL(fileURLWithPath: map) : roots.maps.appendingPathComponent(map)
+        PlatformInfo.isAbsoluteOrPosixStyle(map) ? URL(fileURLWithPath: map) : roots.maps.appendingPathComponent(map)
     }
 
     public func envelope(from output: [UInt8], collector: Config.Collector, window: IngestWindow) throws(CadenceError) -> MapOutput {

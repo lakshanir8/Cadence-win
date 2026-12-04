@@ -8,9 +8,10 @@ let isWindowsPlatform: Bool = {
     #endif
 }()
 import Foundation
+@testable import CadenceCore
 func pythonLauncher() -> (executable: URL, leading: [String]) {
     if !isWindowsPlatform { return (URL(fileURLWithPath: "/usr/bin/env"), ["python3"]) }
-    let entries = (ProcessInfo.processInfo.environment["PATH"] ?? "").split(separator: ";").map(String.init)
+    let entries = (PlatformInfo.environmentValue("PATH", in: ProcessInfo.processInfo.environment) ?? "").split(separator: ";").map(String.init)
     for name in ["python3.exe", "python.exe"] {
         for entry in entries {
             let candidate = URL(fileURLWithPath: entry, isDirectory: true).appendingPathComponent(name)
