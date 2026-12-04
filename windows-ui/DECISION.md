@@ -28,6 +28,15 @@ Today panel (plan, log, seal day) and a capture bar. It reads and writes only th
 2. The GUI was started under Xvfb with the mock as `CADENCE_CLI`. Clicking Done changed the task to done in the mock store; typing in the capture bar and pressing Enter added an entry; the Seal day button shows a confirmation row. Screenshot: `proof-linux-xvfb-capture.png`.
 3. `cargo check --target x86_64-pc-windows-gnu` passes for the whole crate including `eframe`.
 
+## Added 5 December 2026, second pass (what ran)
+
+- **Windows runner (GitHub windows-latest, run 47413734430 and 47415251323): `cargo test` and `cargo build --release` of the egui crate succeeded.** The crate compiles and links with MSVC. Not the same as running it.
+- **iced spike**: built for Windows on the runner (release, 4m27s). Built and ran on Linux under Xvfb (window opened, wrote SMOKE-OK). Not run on Windows or in an AppContainer.
+- **Avalonia spike**: first Windows publish FAILED (missing `System`/implicit usings in my code, my bug). Fix pushed, result not yet seen. Not run anywhere.
+- **egui under Xvfb on Linux with `--smoke`**: window opened, 31 frames, adapter was llvmpipe (software Vulkan), `cadence today` read from the mock.
+- **AppContainer window test**: my probe script (`ci/AppContainerUiProbe.ps1`) ran on the runner and created an AppContainer, but every variant (normal process control too) returned NO-RESULT because of a quoting bug in how it started `cmd /c` (fixed in 9c05013) and a later null-method error in the script. **No AppContainer result exists yet. The GPU question is still open.**
+- JSON field names: the port/core code for the day view, plan task, entry and day JSON is identical to upstream, which is what the UI parses. Not run against a built `cadence` binary.
+
 ## Not tested, and why it matters
 
 - Whether egui's wgpu or glow backend can create a device inside an AppContainer. This is the deciding risk for every candidate that uses a GPU API. The test: run the built `cadence-ui.exe` under an AppContainer token (for example through a small launcher using `CreateProcess` with `PROC_THREAD_ATTRIBUTE_SECURITY_CAPABILITIES`) and see whether a window opens. It needs a Windows machine or a Windows CI runner. It has not been done.
