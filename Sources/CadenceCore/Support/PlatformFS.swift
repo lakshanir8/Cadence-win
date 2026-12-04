@@ -45,8 +45,8 @@ enum PlatformFS {
                     MoveFileExW(from, to, DWORD(MOVEFILE_REPLACE_EXISTING) | DWORD(MOVEFILE_WRITE_THROUGH))
                 }
             }
-            if !moved.boolValue { lastWindowsError = GetLastError() }
-            return moved.boolValue
+            if !moved { lastWindowsError = GetLastError() }
+            return moved
         #else
             return rename(source, target) == 0
         #endif
