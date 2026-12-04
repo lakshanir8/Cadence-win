@@ -3,7 +3,7 @@
 Status marks:
 
 - **[main]** exists on `main` now.
-- **[local]** exists in the port work on a local version branch, not pushed. Taken from upstream Cadence and edited for Windows where noted.
+- **[port/core]** exists on the branch `port/core`, not on main. Taken from upstream Cadence and edited for Windows where noted.
 - **[planned]** does not exist yet. Folder names marked "proposed" are working names and can change.
 
 Nothing here has run on Windows yet. See `PORTING.md` for measured results.
@@ -21,30 +21,30 @@ Cadence-win/
     REPO-STRUCTURE.md            [main]   this file
     SPEC.md, PLAN.md, COLLECTORS.md, MCP.md,
     PRIVACY.md, PROOF-FORMAT.md, SPIKES.md,
-    decisions/, snapshots/       [local]  upstream docs, to be reviewed for macOS-only wording before they are published
-  Package.swift                  [local]  Swift package; SQLite and a glibc shim added; macOS UI targets removed
+    decisions/                   [port/core]  upstream docs (snapshots/ left out, 105 MB of macOS screenshots), to be reviewed for macOS-only wording before they are published
+  Package.swift                  [port/core]  Swift package; SQLite and a glibc shim added; macOS UI targets removed
   Sources/
-    CadenceCore/                 [local]  day rules, model, journal, proof, store, collectors (from upstream)
-      Support/PlatformFS.swift   [local]  new: file operations split into POSIX and Windows branches
-      Support/AppIdentity.swift  [local]  new: the one place the app name lives
-      Support/SystemProcessRunner+Posix.swift    [local]  upstream runner, moved
-      Support/SystemProcessRunner+Windows.swift  [local]  new, not compiled yet
-    CadenceIngest/               [local]  envelope ingest (from upstream)
-    CadenceMCP/                  [local]  MCP server over stdio (from upstream)
-    cadence/                     [local]  command line tool (from upstream)
-    CSQLite/                     [local]  new: vendored public-domain SQLite amalgamation
-    CCadenceShim/                [local]  new: tiny C shim for one glibc function, Linux only
+    CadenceCore/                 [port/core]  day rules, model, journal, proof, store, collectors (from upstream)
+      Support/PlatformFS.swift   [port/core]  new: file operations split into POSIX and Windows branches
+      Support/AppIdentity.swift  [port/core]  new: the one place the app name lives
+      Support/SystemProcessRunner+Posix.swift    [port/core]  upstream runner, moved
+      Support/SystemProcessRunner+Windows.swift  [port/core]  new, not compiled yet
+    CadenceIngest/               [port/core]  envelope ingest (from upstream)
+    CadenceMCP/                  [port/core]  MCP server over stdio (from upstream)
+    cadence/                     [port/core]  command line tool (from upstream)
+    CSQLite/                     [port/core]  new: vendored public-domain SQLite amalgamation
+    CCadenceShim/                [port/core]  new: tiny C shim for one glibc function, Linux only
     windows-ui/                  [planned, proposed]  panel and window, native toolkit without WebView2
     windows-shell/               [planned, proposed]  tray icon, hotkeys, startup entry, toasts, sounds
     windows-helper/              [planned, proposed]  runs gh and reads Claude Code transcripts; the only part with network
   Tests/
     CadenceCoreTests/, CadenceIngestTests/,
     CadenceMCPTests/, CadenceCLITests/,
-    Vectors/                     [local]  upstream tests and shared test vectors
-  tools/                         [local]  upstream helper scripts (several are bash and macOS specific, to be reviewed)
-  scripts/                       [local]  upstream install scripts (macOS), to be replaced with Windows ones
-  integrations/claude-code/      [local]  upstream Claude Code hook files; Windows paths still to be handled
-  examples/                      [local]  upstream example config and collectors, synthetic data only
+    Vectors/                     [port/core]  upstream tests and shared test vectors
+  tools/                         [port/core]  upstream helper scripts (several are bash and macOS specific, to be reviewed)
+  scripts/                       [port/core]  upstream install scripts (macOS), to be replaced with Windows ones
+  integrations/claude-code/      [port/core]  upstream Claude Code hook files; Windows paths still to be handled
+  examples/                      [port/core]  upstream example config and collectors, synthetic data only
   .github/workflows/             [planned]  a Windows CI job (upstream has none)
   proofs/                        [planned, proposed]  the AppContainer no-network test and the Windows build test
   installer/                     [planned, proposed]  MSIX or Inno Setup packaging, free tools only
