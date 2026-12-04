@@ -35,7 +35,7 @@ import Testing
         #expect(plan.hooks.added == ["SessionStart", "SessionEnd", "Stop", "TaskCompleted"])
         #expect(plan.hooks.backup == nil)
         #expect(plan.mcp.action == .register)
-        #expect(plan.mcp.claude == bin.appendingPathComponent("claude").path)
+        #expect(plan.mcp.claude == bin.appendingPathComponent(PlatformInfo.claudeFileNames[0]).path)
         #expect(plan.skill.action == .create)
         #expect(plan.changesAnything)
     }
@@ -100,7 +100,7 @@ import Testing
         // mcp: one argv-only call with the expanded binary path and a minimal environment
         let request = try #require(home.runner.requests.first)
         #expect(home.runner.requests.count == 1)
-        #expect(request.executable == bin.appendingPathComponent("claude").path)
+        #expect(request.executable == bin.appendingPathComponent(PlatformInfo.claudeFileNames[0]).path)
         #expect(
             request.arguments == [
                 "mcp", "add", "--transport", "stdio", "--scope", "user", "cadence", "--", home.paths.cadenceBinary.path, "mcp",

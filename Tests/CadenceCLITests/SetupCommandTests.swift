@@ -18,13 +18,13 @@ import Testing
             printf '{"mcpServers":{"cadence":{"type":"stdio","command":"%s","args":["mcp"]}}}' "$9" > "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 
             """
-        let file = bin.appendingPathComponent("claude")
+        let file = bin.appendingPathComponent(PlatformInfo.claudeFileNames[0])
         _ = FileManager.default.createFile(atPath: file.path, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755])
         return bin
     }
 
     static func environment(claude: URL?) -> [String: String] {
-        ["PATH": (claude.map { $0.path + ":" } ?? "") + "/usr/bin:/bin"]
+        ["PATH": (claude.map { $0.path + String(PlatformInfo.pathListSeparator) } ?? "") + (isWindowsPlatform ? "C:\\Windows\\System32" : "/usr/bin:/bin")]
     }
 
     static func write(_ text: String, to url: URL, mode: Int = 0o644) throws {
@@ -91,7 +91,7 @@ import Testing
         #expect(json["changed"]?.boolValue == false)
         #expect(json["hooks"]?["add"]?.arrayValue?.count == 4)
         #expect(json["mcp"]?["action"]?.stringValue == "register")
-        #expect(json["mcp"]?["command"]?.arrayValue?.first?.stringValue == claude.appendingPathComponent("claude").path)
+        #expect(json["mcp"]?["command"]?.arrayValue?.first?.stringValue == claude.appendingPathComponent(PlatformInfo.claudeFileNames[0]).path)
         #expect(json["skill"]?["action"]?.stringValue == "create")
     }
 
