@@ -20,12 +20,15 @@ The "no network" guarantee covers the app container only. The helper that runs `
 
 ## What is in this repo
 
-| Part | State |
+| Part | State (5 Dec 2026, honest) |
 |---|---|
-| CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift, from upstream) | Being ported. See `docs/PORTING.md` for what compiles where. |
-| Windows tray, hotkeys, startup, toasts | Planned |
-| Windows UI (panel, window) | Planned. SwiftUI does not exist on Windows, so this is a rewrite. |
-| AppContainer launcher and no-network proof | Planned |
+| CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift, from upstream) | Builds and runs on Linux (checked). Windows code paths are written but do not compile yet: the first Windows CI build failed. See `docs/PORTING.md`. |
+| Windows tray, hotkeys, startup, toasts (`windows-shell`, Rust) | Code exists; its own Windows CI job passed. Not wired to the app yet. |
+| `windows-helper` (Rust, runs `gh`) | Code exists; its Windows CI job passed. Not wired to the app yet. |
+| Windows UI (panel, window) | In progress on branch `ws/ui`; its CI has not passed yet. |
+| AppContainer launcher and no-network proof | Proof script ran on Windows CI and failed or was inconclusive. No claim of a working container yet. |
+
+Nothing here has run as a finished Windows app.
 
 ## Requirements (target)
 
