@@ -10,3 +10,4 @@
 - 02:0x IST: port/cli 2f5d661: CadenceCore builds on Windows; CadenceMCP fails (fileDescriptor, Int->UInt32). Dispatch via API with build_ref input works. Scan for agent email address: none in any branch or history.
 - 02:3x IST: port/cli f4753c5: build core+CLI OK, swift test FAIL (274 distinct failing tests, causes in RESULTS.md).
 - 02:4x IST: port/cli 42d5937 fails to build (PlatformFS.swift boolValue). No test summary.
+- 02:5x IST: port/cli d739761: build ok, tests: 949-run 218 issues, CLI test run crashed (ReopenCommandTests:83 index out of range).
