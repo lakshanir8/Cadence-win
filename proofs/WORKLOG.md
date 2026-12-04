@@ -5,3 +5,4 @@
 - 01:2x IST: run 1 (first real Windows run): AppContainer script reached the child but cmd got no result (quoting of cmd /c). Fixed quoting, added Swift smoke package.
 - 01:2x IST: run 2: Swift 6.4.3 installed via winget and tiny package built+tested on windows-latest. AppContainer script crashed: my helper named Rd is a PowerShell alias for Remove-Item; renamed. port/core was not yet pushed at run 2 start.
 - 01:3x IST: run 3 (port/core 3227944): first real Windows build result: FAIL in swift-crypto CCryptoBoringSSL, STL1000 (runner has VS 18 / MSVC 14.52, wants Clang 22; Swift 6.4.3 clang is older). Trying -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH.
+- 01:3x IST: AppContainer diag: cmd.exe runs inside container (exit 7 ok), echo to granted folder works, but .cmd batch files do not run. Rewrote to direct command lines judged by exit code.
