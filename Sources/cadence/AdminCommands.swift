@@ -121,7 +121,7 @@ struct DoctorCommand: ParsableCommand {
                         if !broad.isEmpty { open.append("\(folder.lastPathComponent) is open to \(Set(broad).sorted().joined(separator: ", "))") }
                     } else {
                         unknown += 1
-                        if firstUnknown.isEmpty { firstUnknown = folder.path }
+                        if firstUnknown.isEmpty { firstUnknown = folder.path + " - " + WindowsACL.lastFailure }
                     }
                 }
                 if !open.isEmpty {

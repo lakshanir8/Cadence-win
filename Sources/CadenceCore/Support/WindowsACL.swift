@@ -43,6 +43,9 @@ public enum WindowsACL {
     }
 
     /// Broad accounts that can open `path`, or nil when icacls could not be run or failed.
+    /// Why the last `broadAccounts(of:)` returned nil, for the doctor's warning (the caller runs one check at a time).
+    nonisolated(unsafe) public static var lastFailure = ""
+
     public static func broadAccounts(of path: String, user: String, runner: any ProcessRunner, workingDirectory: URL, environment: [String: String]) -> [String]? {
         var env = ["PATH": PlatformInfo.defaultChildPath]
         // A caller's environment may be trimmed (tests); icacls needs SystemRoot, so fall back to this process's.
@@ -52,7 +55,17 @@ public enum WindowsACL {
         let request = ProcessRequest(
             executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path.replacingOccurrences(of: "/", with: "\\")], environment: env,
             workingDirectory: workingDirectory, timeout: .seconds(10))
-        guard let result = try? runner.run(request), result.succeeded, !result.timedOut else { return nil }
+        let result: ProcessResult
+        do { result = try runner.run(request) } catch {
+            lastFailure = "icacls could not start: \(error)"
+            return nil
+        }
+        guard result.succeeded, !result.timedOut else {
+            let said = String(decoding: (result.stderrTail.isEmpty ? result.stdout : result.stderrTail).suffix(160), as: UTF8.self)
+                .replacingOccurrences(of: "\n", with: " ")
+            lastFailure = "icacls ended \(result.termination), timed out \(result.timedOut): \(said)"
+            return nil
+        }
         return broadAccounts(icaclsOutput: String(decoding: result.stdout, as: UTF8.self), user: user)
     }
 }
