@@ -1,0 +1,178 @@
+<#
+ AppContainer proofs for Cadence-win. Free tools only: Windows built-ins (userenv.dll P/Invoke, icacls, cmd.exe, curl.exe).
+ (a) a process in an AppContainer WITHOUT the internetClient capability fails a network connection.
+ (b) the same kind of process can read and write the ONE folder granted to its AppContainer SID, and
+     cannot write to or read from a second folder that was not granted.
+ Controls: the same connection from a normal process must succeed, and from an AppContainer WITH
+ internetClient must succeed. If a control fails, proof (a) is reported INCONCLUSIVE, never PASS.
+ Output: proofs/out/appcontainer-results.json and appcontainer-log.txt. Exit code 0 only if both proofs PASS.
+#>
+$ErrorActionPreference = 'Stop'
+$root = Join-Path $env:SystemDrive 'CadenceWinProof'
+$granted = Join-Path $root 'granted'
+$denied = Join-Path $root 'denied'
+$outDir = Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'out'
+New-Item -ItemType Directory -Force -Path $outDir | Out-Null
+$log = Join-Path $outDir 'appcontainer-log.txt'
+function Log($m) { $l = "[{0}] {1}" -f (Get-Date -Format o), $m; Write-Host $l; Add-Content -Path $log -Value $l }
+Set-Content -Path $log -Value "AppContainer proof log"
+Log ("OS: " + [System.Environment]::OSVersion.VersionString + " | PowerShell " + $PSVersionTable.PSVersion)
+
+function ReadTxt([string]$dir, [string]$n) { $f = Join-Path $dir $n; if (Test-Path -LiteralPath $f) { ("$(Get-Content -LiteralPath $f -Raw)").Trim() } else { 'no-result' } }
+
+Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class AC {
+  [StructLayout(LayoutKind.Sequential)] public struct SID_AND_ATTRIBUTES { public IntPtr Sid; public uint Attributes; }
+  [StructLayout(LayoutKind.Sequential)] public struct SECURITY_CAPABILITIES { public IntPtr AppContainerSid; public IntPtr Capabilities; public uint CapabilityCount; public uint Reserved; }
+  [StructLayout(LayoutKind.Sequential, CharSet=CharSet.Unicode)] public struct STARTUPINFO {
+    public int cb; public string lpReserved; public string lpDesktop; public string lpTitle;
+    public int dwX; public int dwY; public int dwXSize; public int dwYSize; public int dwXCountChars; public int dwYCountChars;
+    public int dwFillAttribute; public int dwFlags; public short wShowWindow; public short cbReserved2;
+    public IntPtr lpReserved2; public IntPtr hStdInput; public IntPtr hStdOutput; public IntPtr hStdError; }
+  [StructLayout(LayoutKind.Sequential)] public struct STARTUPINFOEX { public STARTUPINFO StartupInfo; public IntPtr lpAttributeList; }
+  [StructLayout(LayoutKind.Sequential)] public struct PROCESS_INFORMATION { public IntPtr hProcess; public IntPtr hThread; public int dwProcessId; public int dwThreadId; }
+
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int CreateAppContainerProfile(string name, string display, string desc, IntPtr caps, uint capCount, out IntPtr sid);
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int DeriveAppContainerSidFromAppContainerName(string name, out IntPtr sid);
+  [DllImport("userenv.dll", CharSet=CharSet.Unicode)] static extern int DeleteAppContainerProfile(string name);
+  [DllImport("advapi32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool ConvertSidToStringSid(IntPtr sid, out IntPtr str);
+  [DllImport("advapi32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool ConvertStringSidToSid(string s, out IntPtr sid);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool InitializeProcThreadAttributeList(IntPtr list, int count, int flags, ref IntPtr size);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool UpdateProcThreadAttribute(IntPtr list, uint flags, IntPtr attr, IntPtr value, IntPtr size, IntPtr prev, IntPtr ret);
+  [DllImport("kernel32.dll")] static extern void DeleteProcThreadAttributeList(IntPtr list);
+  [DllImport("kernel32.dll", SetLastError=true, CharSet=CharSet.Unicode)] static extern bool CreateProcessW(string app, string cmd, IntPtr pa, IntPtr ta, bool inherit, uint flags, IntPtr env, string cwd, ref STARTUPINFOEX si, out PROCESS_INFORMATION pi);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern uint WaitForSingleObject(IntPtr h, uint ms);
+  [DllImport("kernel32.dll", SetLastError=true)] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
+  [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr h);
+
+  public static string CreateProfile(string name) {
+    IntPtr sid;
+    int hr = CreateAppContainerProfile(name, name, "Cadence-win proof", IntPtr.Zero, 0, out sid);
+    if (hr == unchecked((int)0x800700B7)) { hr = DeriveAppContainerSidFromAppContainerName(name, out sid); }
+    if (hr != 0) throw new Exception("CreateAppContainerProfile failed hr=0x" + hr.ToString("X8"));
+    return SidToString(sid);
+  }
+  public static void DeleteProfile(string name) { DeleteAppContainerProfile(name); }
+  static string SidToString(IntPtr sid) {
+    IntPtr p; if (!ConvertSidToStringSid(sid, out p)) throw new Exception("ConvertSidToStringSid " + Marshal.GetLastWin32Error());
+    return Marshal.PtrToStringUni(p);
+  }
+  // Runs cmdline inside the AppContainer; returns exit code, or -1 on launch failure (message in err).
+  public static long Run(string name, bool internetClient, string cmdline, string cwd, out string err) {
+    err = "";
+    IntPtr sid; int hr = DeriveAppContainerSidFromAppContainerName(name, out sid);
+    if (hr != 0) { err = "Derive hr=0x" + hr.ToString("X8"); return -1; }
+    IntPtr capsPtr = IntPtr.Zero; uint capCount = 0;
+    if (internetClient) {
+      IntPtr capSid; if (!ConvertStringSidToSid("S-1-15-3-1", out capSid)) { err = "cap sid"; return -1; }
+      SID_AND_ATTRIBUTES sa = new SID_AND_ATTRIBUTES(); sa.Sid = capSid; sa.Attributes = 4;
+      capsPtr = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(SID_AND_ATTRIBUTES)));
+      Marshal.StructureToPtr(sa, capsPtr, false); capCount = 1;
+    }
+    SECURITY_CAPABILITIES sc = new SECURITY_CAPABILITIES();
+    sc.AppContainerSid = sid; sc.Capabilities = capsPtr; sc.CapabilityCount = capCount;
+    IntPtr scPtr = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)));
+    Marshal.StructureToPtr(sc, scPtr, false);
+    IntPtr size = IntPtr.Zero;
+    InitializeProcThreadAttributeList(IntPtr.Zero, 1, 0, ref size);
+    IntPtr list = Marshal.AllocHGlobal(size);
+    if (!InitializeProcThreadAttributeList(list, 1, 0, ref size)) { err = "InitAttr " + Marshal.GetLastWin32Error(); return -1; }
+    if (!UpdateProcThreadAttribute(list, 0, (IntPtr)0x00020009, scPtr, (IntPtr)Marshal.SizeOf(typeof(SECURITY_CAPABILITIES)), IntPtr.Zero, IntPtr.Zero)) { err = "UpdateAttr " + Marshal.GetLastWin32Error(); return -1; }
+    STARTUPINFOEX si = new STARTUPINFOEX();
+    si.StartupInfo.cb = Marshal.SizeOf(typeof(STARTUPINFOEX)); si.lpAttributeList = list;
+    PROCESS_INFORMATION pi;
+    uint flags = 0x00080000 | 0x08000000; // EXTENDED_STARTUPINFO_PRESENT | CREATE_NO_WINDOW
+    if (!CreateProcessW(null, cmdline, IntPtr.Zero, IntPtr.Zero, false, flags, IntPtr.Zero, cwd, ref si, out pi)) {
+      err = "CreateProcessW win32=" + Marshal.GetLastWin32Error(); DeleteProcThreadAttributeList(list); return -1; }
+    uint w = WaitForSingleObject(pi.hProcess, 90000);
+    uint code = 0xFFFFFFFF; GetExitCodeProcess(pi.hProcess, out code);
+    CloseHandle(pi.hProcess); CloseHandle(pi.hThread); DeleteProcThreadAttributeList(list);
+    if (w != 0) { err = "timeout waiting for child"; return -2; }
+    return (long)code;
+  }
+}
+'@
+
+function Lock-Folder($path, $extraSid) {
+  New-Item -ItemType Directory -Force -Path $path | Out-Null
+  & icacls $path /inheritance:r | Out-Null
+  & icacls $path /grant "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "${env:USERNAME}:(OI)(CI)F" | Out-Null
+  if ($extraSid) { & icacls $path /grant "*${extraSid}:(OI)(CI)M" | Out-Null }
+}
+
+$results = [ordered]@{ started = (Get-Date -Format o); os = [System.Environment]::OSVersion.VersionString }
+$acName = 'CadenceWin.Proof.' + [guid]::NewGuid().ToString('N').Substring(0, 12)
+$exit = 1
+try {
+  if (Test-Path $root) { Remove-Item -Recurse -Force $root }
+  $sid = [AC]::CreateProfile($acName)
+  Log "AppContainer profile $acName created, SID $sid"
+  $results.appContainerSid = $sid
+  Lock-Folder $granted $sid
+  Lock-Folder $denied $null
+  Set-Content -Path (Join-Path $denied 'secret.txt') -Value 'TOP-SECRET-OUTSIDE-GRANT'
+  Log ("ACL granted folder: " + ((& icacls $granted) -join ' | '))
+  Log ("ACL denied folder: " + ((& icacls $denied) -join ' | '))
+
+  $cmdExe = Join-Path $env:SystemRoot 'System32\cmd.exe'
+  # Child programs are run with direct command lines and judged by their exit codes (batch files did not launch in the container).
+  function Run-AC([bool]$inet, [string]$line) { $e = ''; $c = [AC]::Run($acName, $inet, $line, $granted, [ref]$e); Log ("  AC(internetClient=$inet) [$line] -> exit=$c $e"); return $c }
+
+  $sanity = Run-AC $false "$cmdExe /c exit 7"
+  $sanityOk = ($sanity -eq 7)
+
+  & curl.exe -sS -m 12 -o (Join-Path $outDir 'control1-body.txt') https://example.com 2>$null
+  $ctl1 = $LASTEXITCODE
+  Log "Control 1 (normal process, curl exit): $ctl1"
+
+  $curlLine = "$cmdExe /c curl.exe -sS -m 12 -o $granted\body.txt https://example.com"
+  $withExit = Run-AC $true "$curlLine 2>$granted\net_err_withnet.txt"
+  Log ("  stderr: " + (ReadTxt $granted 'net_err_withnet.txt'))
+
+  $noExit = Run-AC $false "$curlLine 2>$granted\net_err_nonet.txt"
+  $noErrText = ReadTxt $granted 'net_err_nonet.txt'
+  Log "Proof (a): no-capability curl exit=$noExit stderr=$noErrText"
+
+  # Extra evidence without DNS: connect to a raw IP address
+  $ipLine = "$cmdExe /c curl.exe -sS -m 8 -o $granted\ipbody.txt https://1.1.1.1"
+  $ipWith = Run-AC $true "$ipLine 2>$granted\ip_err_with.txt"
+  $ipNo = Run-AC $false "$ipLine 2>$granted\ip_err_no.txt"
+  $ipNoErr = ReadTxt $granted 'ip_err_no.txt'
+  Log "Raw IP: with internetClient exit=$ipWith ; without exit=$ipNo stderr=$ipNoErr"
+
+  $controlsOk = $sanityOk -and ($ctl1 -eq 0) -and ($withExit -eq 0)
+  if (-not $controlsOk) { $aStatus = 'INCONCLUSIVE (a control failed, so a failure here proves nothing)' }
+  elseif ($noExit -ne 0) { $aStatus = 'PASS' }
+  else { $aStatus = 'FAIL (connection succeeded without internetClient)' }
+  $results.proofA = [ordered]@{ status = $aStatus; sanity_cmd_exit = $sanity; control_normal_curl_exit = $ctl1; control_internetClient_curl_exit = $withExit; no_capability_curl_exit = $noExit; no_capability_curl_stderr = $noErrText; raw_ip_with_internetClient_exit = $ipWith; raw_ip_no_capability_exit = $ipNo; raw_ip_no_capability_stderr = $ipNoErr }
+
+  $w = Run-AC $false "$cmdExe /c echo cadence-ac-write-ok>$granted\w.txt"
+  $r = Run-AC $false "$cmdExe /c type $granted\w.txt>$granted\rb.txt"
+  $dw = Run-AC $false "$cmdExe /c echo should-not-work>$denied\x.txt"
+  $dr = Run-AC $false "$cmdExe /c type $denied\secret.txt>$granted\leak.txt"
+  $seen = ReadTxt $granted 'w.txt'; $rb = ReadTxt $granted 'rb.txt'; $leak = ReadTxt $granted 'leak.txt'
+  $deniedFileExists = Test-Path -LiteralPath "$denied\x.txt"
+  Log "write_exit=$w file_seen_outside='$seen' readback_exit=$r readback='$rb' denied_write_exit=$dw denied_file_created=$deniedFileExists denied_read_exit=$dr leak_text='$leak'"
+  $okWrite = ($w -eq 0) -and ($seen -eq 'cadence-ac-write-ok')
+  $okRead = ($r -eq 0) -and ($rb -eq 'cadence-ac-write-ok')
+  $okDeniedW = ($dw -ne 0) -and (-not $deniedFileExists)
+  $okDeniedR = ($dr -ne 0) -and ($leak -notmatch 'TOP-SECRET')
+  if (-not $sanityOk) { $bStatus = 'INCONCLUSIVE (container could not run cmd.exe)' }
+  elseif ($okWrite -and $okRead -and $okDeniedW -and $okDeniedR) { $bStatus = 'PASS' }
+  else { $bStatus = 'FAIL' }
+  $results.proofB = [ordered]@{ status = $bStatus; granted_write_ok = $okWrite; granted_read_ok = $okRead; denied_write_blocked = $okDeniedW; denied_read_blocked = $okDeniedR }
+  if ($aStatus -eq 'PASS' -and $bStatus -eq 'PASS') { $exit = 0 }
+}
+catch {
+  Log ("ERROR: " + $_.Exception.Message)
+  $results.error = $_.Exception.Message
+}
+finally {
+  try { [AC]::DeleteProfile($acName) } catch {}
+  $results.finished = (Get-Date -Format o)
+  $results | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $outDir 'appcontainer-results.json')
+  Log ("RESULT: " + ($results | ConvertTo-Json -Depth 5 -Compress))
+}
+exit $exit
