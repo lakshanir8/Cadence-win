@@ -1,0 +1,64 @@
+/* Sheets (Sources/CadenceUI/Sheets). Prefix sh-. Geometry from SheetParts: width 540, padding 24, radius 24. */
+.sh-card { width: 540px; max-width: 100%; box-sizing: border-box; padding: 24px; border-radius: 24px; background: var(--panel-solid); color: var(--ink); text-align: left; position: relative; overflow: hidden; font-family: var(--font-text); }
+.sh-float { box-shadow: 0 18px 28px rgba(0,0,0,.3); }
+.sh-crop { overflow: hidden; width: 540px; }
+.sh-crop > .sh-card { margin: -24px 0 0 -24px; }
+.sh-steps { display: flex; gap: 4px; padding-bottom: 16px; }
+.sh-steps i { flex: 1; height: 4px; border-radius: 99px; background: var(--ink); opacity: .25; }
+.sh-steps i.on { opacity: 1; }
+.sh-kicker { font: 600 11px/16.5px var(--font-text); letter-spacing: .05em; color: var(--ink-3); white-space: nowrap; }
+.sh-title { font: 900 28px/32px var(--font-round); letter-spacing: -.025em; margin: 0; padding: 6px 0 7px; color: var(--ink); }
+.sh-lead { font: 400 14px/20px var(--font-text); color: var(--ink-3); margin: 0; }
+.sh-lead.two { color: var(--ink-2); }
+.sh-foot { display: flex; align-items: center; gap: 8px; padding-top: 16px; }
+.sh-foot .sp { flex: 1; min-width: 8px; }
+.sh-btn { border: 0; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-family: var(--font-text); color: var(--ink); background: var(--track); }
+.sh-btn.pri { height: 40px; padding: 0 16px; border-radius: 99px; font: 700 14px/20px var(--font-text); background: var(--ink); color: var(--canvas); }
+.sh-btn.quiet { height: 40px; padding: 0 16px; border-radius: 99px; font: 700 14px/20px var(--font-text); }
+.sh-btn.choice, .sh-btn.pchoice { height: 32px; padding: 0 12px; border-radius: 99px; font: 600 13px/20px var(--font-text); }
+.sh-btn.pchoice { background: var(--ink); color: var(--canvas); }
+.sh-btn.link { height: 32px; padding: 0 8px; border-radius: 8px; font: 600 13px/20px var(--font-text); background: transparent; color: var(--ink-2); }
+.sh-btn.small { height: 24px; padding: 0 8px; border-radius: 8px; font: 600 12px/16px var(--font-text); background: transparent; color: var(--ink-2); }
+.sh-btn:disabled { opacity: .4; cursor: default; }
+.sh-key { font: 600 11px/16px var(--font-text); padding: 0 6px; border-radius: 8px; background: var(--track); color: var(--ink-2); }
+.sh-btn.pri .sh-key, .sh-btn.pchoice .sh-key { background: color-mix(in srgb, var(--canvas) 25%, transparent); color: var(--canvas); }
+.sh-row-btns { display: flex; gap: 8px; padding-top: 12px; flex-wrap: wrap; }
+.sh-group { font: 600 11px/16.5px var(--font-text); letter-spacing: .05em; color: var(--ink-3); padding: 12px 0 4.75px; }
+.sh-pick { display: flex; align-items: center; gap: 8px; height: 36px; width: 100%; background: none; border: 0; padding: 0; font-family: var(--font-text); color: var(--ink); text-align: left; cursor: pointer; }
+.sh-pick:disabled { cursor: default; }
+.sh-tick { width: 20px; height: 20px; border-radius: 50%; box-sizing: border-box; flex: none; border: 2px solid var(--ink-3); display: grid; place-items: center; color: var(--canvas); }
+.sh-tick.on { background: var(--ink); border-color: transparent; }
+.sh-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.sh-pt { flex: 1; min-width: 0; font: 500 14px/20px var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-tk { font: 500 12px/16px var(--font-mono); height: 20px; padding: 0 6px; border-radius: 8px; background: var(--track); color: var(--ink-2); display: inline-flex; align-items: center; flex: none; }
+.sh-note { font: 400 12px/16px var(--font-text); color: var(--ink-3); white-space: nowrap; flex: none; }
+.sh-add { display: flex; align-items: center; gap: 8px; height: 40px; margin-top: 12px; padding: 4px 4px 4px 12px; border-radius: 12px; background: var(--track); }
+.sh-add input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: 400 14px/20px var(--font-text); color: var(--ink); }
+.sh-add input::placeholder { color: var(--ink-2); }
+.sh-add button { height: 32px; padding: 0 12px; border: 0; border-radius: 8px; font: 600 13px/20px var(--font-text); color: var(--ink); background: color-mix(in srgb, var(--ink) 10%, var(--track)); opacity: .4; }
+.sh-add button.on { opacity: 1; cursor: pointer; }
+.sh-count { font: 400 12px/17px var(--font-text); color: var(--ink-3); padding-top: 8px; }
+.sh-off { display: flex; align-items: center; gap: 4px; padding-top: 8px; flex-wrap: wrap; }
+.sh-off span { font: 400 12px/16.5px var(--font-text); color: var(--ink-3); padding-right: 4px; }
+.sh-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-top: 12px; }
+.sh-tile { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 12px; border-radius: 12px; background: var(--track); border: 0; font-family: var(--font-text); color: var(--ink); text-align: left; cursor: pointer; min-width: 0; }
+.sh-tile b { flex: 1; font: 600 13px/20px var(--font-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sh-tile em { font: 800 18px/24px var(--font-round); font-style: normal; }
+.sh-stand { margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--track); font: 500 12px/16.5px var(--font-mono); white-space: pre-wrap; color: var(--ink); }
+.sh-stand span { display: block; max-width: 432px; }
+.sh-seal { background: #0F3F3A; color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; height: 384px; }
+.sh-seal h2 { font: 900 58px/60px var(--font-round); letter-spacing: -.03em; margin: 0; }
+.sh-seal p { font: 500 18px/24px var(--font-text); margin: 6px 0 0; }
+.sh-page { display: flex; flex-direction: column; gap: 24px; align-items: flex-start; }
+.sh-page h3 { font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); margin: 0 0 8px; }
+.sh-page > div { max-width: 100%; }
+@media (max-width: 560px) {
+  .sh-card { padding: 20px 16px; }
+  .sh-foot { flex-wrap: wrap; }
+  .sh-foot .sp { flex-basis: 100%; height: 0; min-width: 0; order: 5; }
+  .sh-tiles { grid-template-columns: 1fr; }
+  .sh-title { font-size: 24px; line-height: 28px; }
+  .sh-seal h2 { font-size: 44px; line-height: 48px; }
+  .sh-seal p { font-size: 16px; }
+}
+.sh-crop.t4 > .sh-card { margin-top: -28px; }
