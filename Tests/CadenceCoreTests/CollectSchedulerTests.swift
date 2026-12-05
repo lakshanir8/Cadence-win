@@ -475,6 +475,22 @@ import Testing
         #expect(f.fake.requests.isEmpty && f.remaining().isEmpty)
     }
 
+    /// Windows twin of the open-mode half of invalidJobsAreRejectedWithoutRunningAnything: a valid job file that
+    /// Everyone can write is refused and removed, a user-only one runs. setTestMode writes the ACL (icacls).
+    /// UNTESTED on Windows until CI.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsAJobFileEveryoneCanWriteIsRefused() throws {
+        let f = try Fixture([Self.collector("a")])
+        try f.job("open.json", #"{"job":"run","name":"a"}"#, age: 1)
+        let url = f.roots.jobs.appendingPathComponent("open.json")
+        try PlatformFS.$aclFacts.withValue(true) {
+            #expect(setTestMode(url, 0o666))
+            let outcomes = try f.scheduler.processJobs()
+            #expect(outcomes.count == 1)
+            #expect(outcomes.allSatisfy { $0.job == nil && $0.removed })
+            #expect(f.fake.requests.isEmpty && f.remaining().isEmpty)
+        }
+    }
+
     @Test func aJobThatMeetsABusyLockIsKept() throws {
         let f = try Fixture([Self.collector("a")])
         try f.job("x.json", #"{"job":"run","name":"a"}"#, age: 1)
