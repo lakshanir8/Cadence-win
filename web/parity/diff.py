@@ -12,7 +12,8 @@ rows = []
 for k in keys:
     kind, name = k.split('/')
     for th in ['light', 'dark']:
-        sname = {'today': f'{name}-900', 'first-run': name if name[0].isdigit() else name}.get(kind, name)
+        import re
+        sname = {'today': name if re.search(r'-(680|900|compact|full)$', name) else f'{name}-900'}.get(kind, name)
         if kind == 'first-run':
             sname = {'1':'1-welcome','2':'2-your-data','3':'3-github','4':'4-claude-code','5':'5-history','6':'6-permissions'}[name[0]]
         if kind == 'recap' and name != 'hub': sname = f'weekly-frame-0{name[-1]}'
