@@ -952,7 +952,8 @@ final class ZoneCache: @unchecked Sendable {
         defer { lock.unlock() }
         if let answer = known[name] { return answer }
         // Only IANA names: TimeZone also accepts abbreviations such as "IST" that mean different zones.
-        let answer = name.contains("/") || name == "UTC" ? TimeZone(identifier: name) != nil : false
+        // Windows reports the UTC zone as "GMT", so that name is accepted too.
+        let answer = name.contains("/") || name == "UTC" || name == "GMT" ? TimeZone(identifier: name) != nil : false
         known[name] = answer
         return answer
     }

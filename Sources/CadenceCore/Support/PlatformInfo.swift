@@ -38,14 +38,14 @@ public enum PlatformInfo {
         #endif
     }
 
-    /// The user's home folder: `HOME` on POSIX (when absolute), `USERPROFILE` on Windows.
+    /// The user's home folder: `HOME` when it is an absolute path (an explicit override, used by tests and by
+    /// `HOME=... cadence setup claude-code`), otherwise `USERPROFILE` on Windows, otherwise the system's answer.
     public static func userHomeFolder(_ environment: [String: String]) -> URL {
+        if let explicit = environmentValue("HOME", in: environment), isAbsolutePath(explicit) {
+            return URL(fileURLWithPath: explicit, isDirectory: true)
+        }
         #if os(Windows)
-            if let explicit = environment["USERPROFILE"], !explicit.isEmpty {
-                return URL(fileURLWithPath: explicit, isDirectory: true)
-            }
-        #else
-            if let explicit = environment["HOME"], PlatformInfo.isAbsolutePath(explicit) {
+            if let explicit = environmentValue("USERPROFILE", in: environment), !explicit.isEmpty {
                 return URL(fileURLWithPath: explicit, isDirectory: true)
             }
         #endif
