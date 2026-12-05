@@ -159,6 +159,7 @@ jobs:
           $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio","${env:ProgramFiles(x86)}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($dumpbin) { & $dumpbin.FullName /dependents dist/cadence.exe 2>&1 | Tee-Object logs/13-build-release.txt -Append } else { "dumpbin not found, DLL dependency list not produced" | Tee-Object logs/13-build-release.txt -Append }
       - name: Package and install development MSIX
+        id: msix
         if: always() && steps.rel.outcome == 'success'
         shell: pwsh
         run: |
@@ -200,6 +201,13 @@ jobs:
           } catch { $_ | Out-String | Tee-Object $log -Append; $installCode = 1 }
           "--- Add-AppxPackage exit code: $installCode" | Tee-Object $log -Append
           exit $installCode
+      - name: Upload development MSIX artifact
+        if: always() && steps.msix.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-dev-msix-${{ steps.rel.outputs.sha }}
+          path: dist/cadence-dev.msix
+          if-no-files-found: error
       - name: Smoke test cadence.exe
         if: always() && steps.rel.outcome == 'success'
         shell: pwsh
@@ -226,20 +234,103 @@ jobs:
           Run-Cadence @('--version') | Out-Null
           Run-Cadence @('setup','claude-code','--print') | Out-Null
           Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          $env:HOME = $env:USERPROFILE
+          $cadenceHome = Join-Path $env:LOCALAPPDATA 'CadenceWin'
+          $cadenceJobs = Join-Path $cadenceHome 'jobs'
+          $python = (Get-Command python.exe -ErrorAction Stop).Source
+          $collectorScript = Join-Path $env:RUNNER_TEMP 'cadence-interval-collector.py'
+          $collectorSource = @('import sys','import json','print("RUN ci-interval", file=sys.stderr)','print(json.dumps({"cadence":"envelope/1","collector":"oncall","run":"ci-interval","generated_at":"2026-12-05T00:00:00+00:00","window":{"since":sys.argv[1],"until":sys.argv[2]}}))')
+          [IO.File]::WriteAllLines($collectorScript, $collectorSource, [Text.UTF8Encoding]::new($false))
+          $cadenceConfig = @{cadence='config/1';profile=@{timezone='UTC'};collectors=@{oncall=@{command=@($python,$collectorScript,'{since}','{until}')}}} | ConvertTo-Json -Depth 10 -Compress
+          New-Item -ItemType Directory -Force -Path $cadenceJobs | Out-Null
+          [IO.File]::WriteAllText((Join-Path $cadenceHome 'config.json'), $cadenceConfig, [Text.UTF8Encoding]::new($false))
+          $cadenceApprove = Start-Process -FilePath $exe -ArgumentList @('collect','approve','--name','oncall','--yes') -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'cadence-approve.out') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'cadence-approve.err')
+          "`n>>> set up interval collector and approve; exit=$($cadenceApprove.ExitCode)" | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'cadence-approve.out') -Raw | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'cadence-approve.err') -Raw | Tee-Object $out -Append
           Run-Cadence @('setup','startup-task','--print') | Out-Null
-          Run-Cadence @('setup','startup-task','--apply') | Out-Null
-          Run-Cadence @('doctor') | Out-Null
+          Run-Cadence @('setup','startup-task','--apply','--interval-minutes','1') | Out-Null
+          Start-Sleep -Seconds 8
+          $intervalJob = Join-Path $cadenceJobs 'ci-interval-job-1.json'
+          [IO.File]::WriteAllText($intervalJob, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped interval-task job file 1: $intervalJob" | Tee-Object $out -Append
           $task = 'in.ashwingopalsamy.cadence.agent'
-          $line = "`n>>> schtasks /Query /TN $task /V /FO LIST"
-          $line | Tee-Object $out -Append
-          $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
-          $p = Start-Process -FilePath 'schtasks.exe' -ArgumentList @('/Query','/TN',$task,'/V','/FO','LIST') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
-          "--- stdout" | Tee-Object $out -Append
-          (Get-Content $o -Raw) | Tee-Object $out -Append
-          "--- stderr" | Tee-Object $out -Append
-          (Get-Content $e -Raw) | Tee-Object $out -Append
-          "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+          $watchTask = $task + '.watch'
+          foreach ($name in @($task,$watchTask)) {
+            foreach ($mode in @(@('/V','/FO','LIST'),@('/XML'))) {
+              $line = "`n>>> schtasks /Query /TN $name $($mode -join ' ')"
+              $line | Tee-Object $out -Append
+              $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+              $p = Start-Process -FilePath 'schtasks.exe' -ArgumentList (@('/Query','/TN',$name) + $mode) -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+              "--- stdout" | Tee-Object $out -Append
+              (Get-Content $o -Raw) | Tee-Object $out -Append
+              "--- stderr" | Tee-Object $out -Append
+              (Get-Content $e -Raw) | Tee-Object $out -Append
+              "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+            }
+          }
+          $watchHome = Join-Path $env:RUNNER_TEMP 'watch-home'
+          $watchExe = Resolve-Path $exe
+          New-Item -ItemType Directory -Force -Path $watchHome | Out-Null
+          $watchJobs = Join-Path $watchHome 'jobs'
+          New-Item -ItemType Directory -Force -Path $watchJobs | Out-Null
+          $watchOut = Join-Path $env:RUNNER_TEMP 'watch.log'
+          $watchErr = Join-Path $env:RUNNER_TEMP 'watch.err'
+          $collectorLog = Join-Path $watchHome 'logs/collector-oncall.log'
+          $configPath = Join-Path $watchHome 'config.json'
+          $watchCollectorScript = Join-Path $watchHome 'collector.py'
+          $watchSource = @('import sys','import json','print("RUN ci-watch", file=sys.stderr)','print(json.dumps({"cadence":"envelope/1","collector":"oncall","run":"ci-watch","generated_at":"2026-12-05T00:00:00+00:00","window":{"since":sys.argv[1],"until":sys.argv[2]}}))')
+          [IO.File]::WriteAllLines($watchCollectorScript, $watchSource, [Text.UTF8Encoding]::new($false))
+          $config = @{cadence='config/1';profile=@{timezone='UTC'};collectors=@{oncall=@{command=@($python,$watchCollectorScript,'{since}','{until}')}}} | ConvertTo-Json -Depth 10 -Compress
+          [IO.File]::WriteAllText($configPath, $config, [Text.UTF8Encoding]::new($false))
+          New-Item -ItemType Directory -Force -Path (Join-Path $watchHome 'logs'),(Join-Path $watchHome 'state'),(Join-Path $watchHome 'jobs') | Out-Null
+          $env:HOME = $watchHome
+          $env:CADENCE_HOME = $watchHome
+          $watchApprove = Start-Process -FilePath $watchExe.Path -ArgumentList @('collect','approve','--name','oncall','--yes') -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'approve.out') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'approve.err')
+          ">>> cadence collect approve --name oncall --yes; exit=$($watchApprove.ExitCode)" | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'approve.out') -Raw | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'approve.err') -Raw | Tee-Object $out -Append
+          $watchArgs = @('collect','watch','--poll-seconds','1','--max-seconds','20')
+          "`n>>> cadence collect watch --poll-seconds 1 --max-seconds 20 (background, HOME=$watchHome)" | Tee-Object $out -Append
+          $watch = Start-Process -FilePath $watchExe.Path -ArgumentList $watchArgs -NoNewWindow -PassThru -RedirectStandardOutput $watchOut -RedirectStandardError $watchErr
+          Start-Sleep -Seconds 3
+          $jobPath = Join-Path $watchJobs 'ci-watch-job.json'
+          [IO.File]::WriteAllText($jobPath, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped job file: $jobPath" | Tee-Object $out -Append
+          Wait-Process -Id $watch.Id -Timeout 30 -ErrorAction SilentlyContinue
+          if (-not $watch.HasExited) { Stop-Process -Id $watch.Id -Force; 'watch process did not exit before timeout' | Tee-Object $out -Append }
+          "--- watcher stdout" | Tee-Object $out -Append
+          (Get-Content $watchOut -Raw) | Tee-Object $out -Append
+          "--- watcher stderr" | Tee-Object $out -Append
+          (Get-Content $watchErr -Raw) | Tee-Object $out -Append
+          "--- watcher exit code: $($watch.ExitCode)" | Tee-Object $out -Append
+          "--- job file remaining: $(Test-Path $jobPath)" | Tee-Object $out -Append
+          "`n>>> wait 55 seconds then drop the second interval-task job" | Tee-Object $out -Append
+          Start-Sleep -Seconds 55
+          $intervalJob2 = Join-Path $cadenceJobs 'ci-interval-job-2.json'
+          [IO.File]::WriteAllText($intervalJob2, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped interval-task job file 2: $intervalJob2" | Tee-Object $out -Append
+          ">>> wait another 80 seconds for next scheduled run" | Tee-Object $out -Append
+          Start-Sleep -Seconds 80
+          $taskLog = Join-Path $watchHome 'logs/collector-oncall.log'
+          "--- interval collector log ($taskLog)" | Tee-Object $out -Append
+          if (Test-Path $taskLog) { Get-Content $taskLog -Raw | Tee-Object $out -Append } else { 'collector log not found' | Tee-Object $out -Append }
+          "--- interval collector invocation markers: $(if (Test-Path $taskLog) { (Select-String -Path $taskLog -Pattern 'RUN ci-interval').Count } else { 0 })" | Tee-Object $out -Append
+          $env:CADENCE_HOME = $null
+          $env:HOME = $env:USERPROFILE
+          Run-Cadence @('doctor') | Out-Null
           Run-Cadence @('setup','startup-task','--remove') | Out-Null
+          foreach ($name in @($task,$watchTask)) {
+            $line = "`n>>> schtasks /Query /TN $name after removal"
+            $line | Tee-Object $out -Append
+            $qOut = Join-Path $env:RUNNER_TEMP 'so.txt'; $qErr = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $q = Start-Process -FilePath 'schtasks.exe' -ArgumentList @('/Query','/TN',$name) -NoNewWindow -Wait -PassThru -RedirectStandardOutput $qOut -RedirectStandardError $qErr
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $qOut -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $qErr -Raw) | Tee-Object $out -Append
+            "--- exit code: $($q.ExitCode)" | Tee-Object $out -Append
+          }
           Run-Cadence @('doctor') | Out-Null
           $env:HOME = $env:USERPROFILE
           "HOME=$env:HOME" | Tee-Object $out -Append
