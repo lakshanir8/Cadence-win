@@ -39,3 +39,5 @@ Skipped is not passing. Each is a parity gap with a stated reason (issues #19 an
 Total skipped: 33 (counted from the `.disabled(if: isWindowsPlatform` markers in Tests/ at port/cli 9cdbb7c). By reason: symlinks or symlinks plus modes 13, file modes/ACLs only 7, POSIX tools in ProcessRunnerTests 10, macOS launchd template 1, POSIX path expectation 1, open-file sharing violation 1.
 
 Replacement plan and per-test status: see the report to the project owner (WINDOWS-SKIPS-AND-REPLACEMENTS). Round 25 adds six Windows ProcessRunner tests that use Python as the child program and removes one skip.
+
+Round 27: Windows twins windowsTheTimeoutReachesTheGrandchildToo and windowsABackgroundChildCannotHoldTheRunOpen added (python parent plus sleeping grandchild). The two POSIX tests stay skipped. UNTESTED on Windows until CI; if they fail, a Job Object is the planned fix.

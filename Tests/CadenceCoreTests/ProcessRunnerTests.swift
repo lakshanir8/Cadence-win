@@ -136,6 +136,26 @@ import Testing
         #expect(result.timedOut && !result.succeeded && elapsed < 10, "took \(elapsed) s")
     }
 
+    /// Windows twin of theTimeoutReachesEverythingTheCommandStarted: the child starts a grandchild that shares its
+    /// output pipe. If the runner stops only the child, the grandchild keeps the pipe open and the run does not return.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsTheTimeoutReachesTheGrandchildToo() throws {
+        let start = Date()
+        let code = "import subprocess,sys,time;subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)']);time.sleep(30)"
+        let result = try python(code, timeout: .milliseconds(800), killGrace: .milliseconds(300))
+        let elapsed = Date().timeIntervalSince(start)
+        #expect(result.timedOut && elapsed < 10, "took \(elapsed) s (process-tree kill: a Job Object is needed if this fails)")
+    }
+
+    /// Windows twin of aBackgroundChildCannotHoldTheRunOpen: the command prints and exits while a grandchild lives on.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsABackgroundChildCannotHoldTheRunOpen() throws {
+        let start = Date()
+        let code = "import subprocess,sys;subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)']);print('hi')"
+        let result = try python(code, timeout: .seconds(30))
+        let elapsed = Date().timeIntervalSince(start)
+        #expect(!result.timedOut && result.termination == .exited(0) && elapsed < 10, "took \(elapsed) s")
+        #expect(String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines) == "hi")
+    }
+
     @Test(.enabled(if: isWindowsPlatform)) func windowsTheEnvironmentAndFolderAreExactlyAsGiven() throws {
         var env = Self.windowsBase
         env["A_KEY"] = "one two"
