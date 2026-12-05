@@ -1,0 +1,69 @@
+name: windows-shell-ci
+
+on:
+  push:
+    branches: [ws/ui]
+    paths: ['windows-shell/**', 'web/**', '.github/workflows/windows-shell-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  shell:
+    name: WebView2 shell with the web UI (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the web UI
+        shell: pwsh
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: cargo build --release
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          cargo build --release 2>&1 | Tee-Object out/10-build.txt
+      - name: Smoke test, normal process (page loads inside WebView2)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $f = "$PWD/out/smoke-normal.txt"
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--smoke', $f -PassThru
+          $p.WaitForExit(60000) | Out-Null
+          if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-RESULT'; exit 1 }
+      - name: Screenshot of the running app
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -PassThru
+          Start-Sleep -Seconds 12
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+          $bmp.Save("$PWD/out/screenshot.png")
+          Write-Host "screen $($b.Width)x$($b.Height), process alive: $(-not $p.HasExited)"
+          Stop-Process -Id $p.Id -Force
+      - name: AppContainer test (informational, the open WebView2 question)
+        continue-on-error: true
+        shell: pwsh
+        run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Exe "$PWD/windows-shell/target/release/cadence-shell.exe" -Name webview2
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-logs-and-screenshot
+          path: |
+            windows-shell/out/
+            windows-ui/out/
+            windows-shell/target/release/cadence-shell.exe
+          if-no-files-found: warn
