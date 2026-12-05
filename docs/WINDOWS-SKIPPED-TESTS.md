@@ -41,3 +41,5 @@ Total skipped: 33 (counted from the `.disabled(if: isWindowsPlatform` markers in
 Replacement plan and per-test status: see the report to the project owner (WINDOWS-SKIPS-AND-REPLACEMENTS). Round 25 adds six Windows ProcessRunner tests that use Python as the child program and removes one skip.
 
 Round 27: Windows twins windowsTheTimeoutReachesTheGrandchildToo and windowsABackgroundChildCannotHoldTheRunOpen added (python parent plus sleeping grandchild). The two POSIX tests stay skipped. UNTESTED on Windows until CI; if they fail, a Job Object is the planned fix.
+
+Round 28: aSymlinkedApprovalsFileIsNotTrusted and setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing now run on Windows when the account can create symbolic links (probe at start); aCiRunnerCanCreateSymbolicLinks fails on CI if it cannot. UNTESTED on Windows until CI. The other symlink tests (also mode-dependent) stay skipped.

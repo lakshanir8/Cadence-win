@@ -159,7 +159,7 @@ import Testing
         #expect(throws: CadenceError.self) { try Config.parse(json) }
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aSymlinkedApprovalsFileIsNotTrusted() throws {
+    @Test(.disabled(if: !symlinksAvailable, "this account cannot create symbolic links")) func aSymlinkedApprovalsFileIsNotTrusted() throws {
         let f = try Fixture(collectors: [Self.oncall])
         let runner = f.runner(FakeRunner(Self.output(Self.envelope())))
         try f.approveAll(runner)
@@ -478,5 +478,13 @@ import Testing
         _ = try runner.run(name: "oncall", window: Self.window)
         let two = try runner.health(name: "oncall")
         #expect(two.failuresInARow == 2 && !two.isFailing)
+    }
+}
+
+@Suite struct SymbolicLinkRightTests {
+    /// On the CI runner links must work, so the tests that need them cannot be skipped without anyone noticing.
+    @Test func aCiRunnerCanCreateSymbolicLinks() {
+        guard ProcessInfo.processInfo.environment["CI"] != nil else { return }
+        #expect(symlinksAvailable, "symbolic links cannot be created on this CI runner; the link tests are being skipped")
     }
 }

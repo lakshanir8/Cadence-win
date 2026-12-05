@@ -37,3 +37,20 @@ func testCreateFile(atPath path: String, contents: Data?, attributes: [FileAttri
         return false
     }
 }
+
+/// True when this process can create a symbolic link. Windows needs a privilege or Developer Mode for it; the GitHub
+/// runner's account has it, an ordinary user usually does not. Tests that need links skip when it is false, and
+/// `aCiRunnerCanCreateSymbolicLinks` fails on CI so a missing right is never read as a pass.
+let symlinksAvailable: Bool = {
+    let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cadence-linkprobe-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    defer { try? FileManager.default.removeItem(at: folder) }
+    let target = folder.appendingPathComponent("t.txt")
+    try? Data("x".utf8).write(to: target)
+    do {
+        try FileManager.default.createSymbolicLink(at: folder.appendingPathComponent("l.txt"), withDestinationURL: target)
+        return true
+    } catch {
+        return false
+    }
+}()
