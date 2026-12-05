@@ -199,6 +199,29 @@ jobs:
           "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
           Run-Cadence @('setup','startup-task','--remove') | Out-Null
           Run-Cadence @('doctor') | Out-Null
+          $env:HOME = $env:USERPROFILE
+          "HOME=$env:HOME" | Tee-Object $out -Append
+          $userBin = Join-Path $env:USERPROFILE '.local\bin'
+          New-Item -ItemType Directory -Force -Path $userBin | Out-Null
+          Copy-Item $exe (Join-Path $userBin 'cadence.exe') -Force
+          $env:PATH = "$userBin;$env:PATH"
+          Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          Run-Cadence @('doctor') | Out-Null
+          $bash = Get-Command bash.exe -ErrorAction SilentlyContinue
+          if (-not $bash) { $bash = Get-Command 'C:\Program Files\Git\bin\bash.exe' -ErrorAction SilentlyContinue }
+          if ($bash) {
+            $line = '"$HOME/.local/bin/cadence" --version'
+            $line | Tee-Object $out -Append
+            $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $p = Start-Process -FilePath $bash.Source -ArgumentList @('-lc','"$HOME/.local/bin/cadence" --version') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $o -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $e -Raw) | Tee-Object $out -Append
+            "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+          } else {
+            'Git Bash was not found; could not test extensionless executable resolution.' | Tee-Object $out -Append
+          }
           Run-Cadence @('collect','--help') | Out-Null
           Run-Cadence @('collect','run','--help') | Out-Null
           exit 0
