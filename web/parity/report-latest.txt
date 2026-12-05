@@ -35,14 +35,14 @@ first-run/5 | light | 760x560 | 760x560 | 17.28 | 86.1
 first-run/5 | dark | 760x560 | 760x560 | 20.27 | 86.1
 first-run/6 | light | 760x560 | 760x560 | 6.54 | 91.5
 first-run/6 | dark | 760x560 | 760x560 | 10.20 | 91.5
-today/in-rhythm | light | 868x1019 | 900x926 | 22.32 | 79.8
-today/in-rhythm | dark | 868x1019 | 900x926 | 23.66 | 79.5
-today/more-than-usual | light | 868x1019 | 900x926 | 22.75 | 79.6
-today/more-than-usual | dark | 868x1019 | 900x926 | 24.13 | 79.3
-today/fewer-than-usual | light | 868x945 | 900x854 | 20.23 | 80.9
-today/fewer-than-usual | dark | 868x945 | 900x854 | 25.78 | 79.2
-today/morning | light | 868x574 | 900x514 | 23.27 | 75.1
-today/morning | dark | 868x574 | 900x514 | 28.88 | 70.5
+today/in-rhythm | light | 868x1019 | 868x997 | 14.11 | 87.6
+today/in-rhythm | dark | 868x1019 | 868x997 | 13.33 | 88.1
+today/more-than-usual | light | 868x1019 | 868x997 | 14.20 | 87.4
+today/more-than-usual | dark | 868x1019 | 868x997 | 13.43 | 87.9
+today/fewer-than-usual | light | 868x945 | 868x925 | 14.99 | 86.9
+today/fewer-than-usual | dark | 868x945 | 868x925 | 13.99 | 87.0
+today/morning | light | 868x574 | 868x585 | 11.62 | 87.9
+today/morning | dark | 868x574 | 868x585 | 10.56 | 88.0
 recap/hub | light | 968x475 | 960x451 | 7.48 | 93.7
 recap/hub | dark | 968x475 | 960x451 | 9.89 | 82.1
 recap/frame1 | light | 900x560 | 900x560 | 12.67 | 89.6
@@ -59,9 +59,9 @@ proof/ok | light | 960x812 | 960x790 | 15.01 | 88.3
 proof/ok | dark | 960x823 | 960x790 | 14.03 | 88.2
 proof/bad | light | 960x793 | 960x754 | 14.25 | 88.5
 proof/bad | dark | 960x803 | 960x754 | 13.88 | 87.7
-insights/month | light | 844x2347 | 844x1851 | 29.53 | 78.7
-insights/month | dark | 844x2350 | 844x1851 | 30.89 | 76.7
-insights/too-little-data | light | 844x536 | 844x465 | 18.35 | 89.1
-insights/too-little-data | dark | 844x539 | 844x465 | 17.50 | 88.1
+insights/month | light | 844x2347 | 844x2252 | 23.81 | 83.2
+insights/month | dark | 844x2350 | 844x2252 | 23.43 | 82.5
+insights/too-little-data | light | 844x536 | 844x552 | 18.46 | 88.8
+insights/too-little-data | dark | 844x539 | 844x552 | 16.62 | 89.0
 
-mean of "% close" over 64 comparisons: 86.7
+mean of "% close" over 64 comparisons: 88.1

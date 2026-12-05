@@ -8,11 +8,11 @@ import './today.css';
 const FAM: Record<Found['fam'], string> = { delivery: '#22C98A', review: '#5B93FF', initiative: '#FF8438', ownership: '#FFBE16', leadership: '#FF5FA2', claude: '#7B61FF' };
 
 function Band({ d, w }: { d: Day; w: number }) {
-  const h = 148, top = 28, left = 8, right = 8, plotH = h - top - 22;
+  const h = 193, top = 48, left = 8, right = 8, plotH = 123;
   const n = d.series.length + (d.today >= 0 ? 1 : 0);
   const pts = d.series.slice(0, d.today >= 0 ? d.series.length - 1 : d.series.length);
   const all = d.today >= 0 ? [...pts, d.today] : pts;
-  const x = (i: number) => left + (i / Math.max(1, 21)) * (w - left - right - 30);
+  const x = (i: number) => left + (i / Math.max(1, 21)) * (w - left - right - 28);
   const y = (v: number) => top + plotH - ((v - 2.5) / (d.ceiling - 2.5)) * plotH;
   const bx0 = x(Math.max(0, all.length - 14)), bx1 = x(all.length - 1) + 40;
   void n;
