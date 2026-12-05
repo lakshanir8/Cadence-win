@@ -494,6 +494,25 @@ import Testing
         #expect(watch.contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>") && watch.contains("<RestartOnFailure>"))
     }
 
+    /// Replaces the macOS launchd plist test (App/Agent.plist.in does not exist in this repo). Same facts, Windows form:
+    /// label, program arguments, 900 s interval, run at load, and a watcher for the jobs folder.
+    @Test func theTasksCarryTheSpecKeysTheLaunchAgentHad() {
+        let t = WindowsStartupTask(
+            label: "x.agent", executable: "C:\\Tools\\cadence.exe", environment: [:],
+            workingDirectory: URL(fileURLWithPath: "/tmp"), runner: SystemProcessRunner())
+        #expect(t.label == "x.agent" && t.watchLabel == "x.agent.watch")  // Label
+        #expect(t.runArguments == "collect run --due")  // ProgramArguments suffix
+        #expect(WindowsStartupTask.defaultIntervalMinutes * 60 == 900)  // StartInterval 900
+        #expect(t.intervalMinutes == 15 && t.intervalTaskXML.contains("<Interval>PT15M</Interval>"))
+        #expect(t.intervalTaskXML.contains("<LogonTrigger><Enabled>true</Enabled></LogonTrigger>"))  // RunAtLoad
+        #expect(t.watchTaskXML.contains("<Arguments>collect watch</Arguments>"))  // WatchPaths, as a polling watcher
+        for xml in [t.intervalTaskXML, t.watchTaskXML] {
+            #expect(xml.contains("<RunLevel>LeastPrivilege</RunLevel>"))  // never elevated
+            #expect(xml.contains("<MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>"))
+            #expect(xml.hasPrefix("<?xml") && xml.hasSuffix("</Task>"))
+        }
+    }
+
     @Test func theCommandsAreExact() {
         let t = task()
         #expect(t.createArguments(task: "x.agent", xmlPath: "C:\\t.xml") == ["/Create", "/TN", "x.agent", "/XML", "C:\\t.xml", "/F"])

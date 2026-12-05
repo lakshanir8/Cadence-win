@@ -70,3 +70,38 @@ public enum WindowsACL {
         return broadAccounts(icaclsOutput: String(decoding: result.stdout, as: UTF8.self), user: user)
     }
 }
+
+extension WindowsACL {
+    /// POSIX-style mode bits for `path`, read from its DACL with `icacls <path> /save <file>` (read-only: it writes
+    /// only the scratch file). Nil when icacls could not run or its output had no DACL; `lastFailure` says why.
+    /// Set `CADENCE_ACL_FACTS=0` to turn this off and get the old fixed answer back.
+    ///
+    /// STATUS: WRITTEN, not run on Windows. The text parsing is tested on Linux; the process call and the exact
+    /// layout of the saved file are proven only by a Windows CI run.
+    static func posixMode(of path: String) -> Int? {
+        let environment = ProcessInfo.processInfo.environment
+        if environment["CADENCE_ACL_FACTS"] == "0" { return nil }
+        let root = PlatformInfo.environmentValue("SystemRoot", in: environment) ?? "C:\\Windows"
+        let scratch = FileManager.default.temporaryDirectory.appendingPathComponent("cadence-acl-\(UUID().uuidString).txt")
+        defer { try? FileManager.default.removeItem(at: scratch) }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: root + "\\System32\\icacls.exe")
+        process.arguments = [path.replacingOccurrences(of: "/", with: "\\"), "/save", scratch.path.replacingOccurrences(of: "/", with: "\\")]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch {
+            lastFailure = "icacls could not start: \(error)"
+            return nil
+        }
+        process.waitUntilExit()
+        guard process.terminationStatus == 0, let data = try? Data(contentsOf: scratch) else {
+            lastFailure = "icacls /save ended with status \(process.terminationStatus)"
+            return nil
+        }
+        guard let entries = AccessControl.entries(sddl: AccessControl.decodeSaved(data)) else {
+            lastFailure = "icacls /save wrote no DACL"
+            return nil
+        }
+        return AccessControl.posixMode(entries)
+    }
+}

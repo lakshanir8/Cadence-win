@@ -272,27 +272,30 @@ import Testing
         #expect(check.problem == nil)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "Windows has no group or other permission bits to set with chmod; the check reports 0o600 or 0o666 from the ACL, so the 0644 and 0640 cases cannot be built there"))
-    func ownerAndModeCheck() throws {
-        let dir = try tempDir()
-        defer { try? FileManager.default.removeItem(at: dir) }
-        let url = dir.appendingPathComponent("config.json")
-        try Self.minimal.write(to: url, atomically: true, encoding: .utf8)
-        chmod(url.path, 0o600)
-        var (config, check) = try ConfigStore.load(from: url, fallbackZone: "UTC")
-        #expect(config.profile.timezone == "Asia/Kolkata")
-        #expect(check.exists && check.ownedByUser && check.mode == 0o600 && check.safe && check.problem == nil)
+    /// Runs on every platform: `setTestMode` is chmod on POSIX and an icacls ACL on Windows (UNTESTED on Windows).
+    @Test func ownerAndModeCheck() throws {
+        try PlatformFS.$aclFacts.withValue(true) {
+            let dir = try tempDir()
+            defer { try? FileManager.default.removeItem(at: dir) }
+            let url = dir.appendingPathComponent("config.json")
+            try Data(Self.minimal.utf8).write(to: url)  // not atomic: no temp file left behind on Windows
+            #expect(setTestMode(url, 0o600))
+            var (config, check) = try ConfigStore.load(from: url, fallbackZone: "UTC")
+            #expect(config.profile.timezone == "Asia/Kolkata")
+            #expect(check.exists && check.ownedByUser && check.mode == 0o600 && check.safe && check.problem == nil)
 
-        chmod(url.path, 0o644)
-        (config, check) = try ConfigStore.load(from: url, fallbackZone: "UTC")
-        #expect(!check.safe && check.ownedByUser && check.mode == 0o644)
-        #expect(check.problem?.contains("0644") == true)
-        #expect(check.problem?.contains("chmod 600") == true)
-        #expect(check.problem?.contains("Asia/Kolkata") == false)
-        chmod(url.path, 0o640)
-        #expect(!ConfigStore.check(url).safe)
-        chmod(url.path, 0o400)
-        #expect(ConfigStore.check(url).safe)
+            #expect(setTestMode(url, 0o644))
+            (config, check) = try ConfigStore.load(from: url, fallbackZone: "UTC")
+            #expect(!check.safe && check.ownedByUser && check.mode == 0o644)
+            #expect(check.problem?.contains("0644") == true)
+            // The fix hint names chmod on POSIX; the Windows wording is a parity gap, listed in the report.
+            if !isWindowsPlatform { #expect(check.problem?.contains("chmod 600") == true) }
+            #expect(check.problem?.contains("Asia/Kolkata") == false)
+            #expect(setTestMode(url, 0o640))
+            #expect(!ConfigStore.check(url).safe)
+            #expect(setTestMode(url, 0o400))
+            #expect(ConfigStore.check(url).safe)
+        }
     }
 
     @Test func badFileErrorDoesNotEchoContents() throws {

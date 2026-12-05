@@ -17,7 +17,9 @@ enum PlatformFS {
     struct Facts {
         var regular: Bool
         var ownedByUser: Bool
-        /// POSIX permission bits. On Windows this is 0o600 when the file is user-only and 0o666 otherwise.
+        /// POSIX permission bits. On Windows they are derived from the DACL by `AccessControl`: 0o600 when only the owner,
+        /// SYSTEM and Administrators have access; 0o040 and 0o020 are added for broad groups such as Users, 0o004 and
+        /// 0o002 for Everyone.
         var mode: Int
     }
 
@@ -80,16 +82,11 @@ enum PlatformFS {
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
             let type = attributes?[.type] as? FileAttributeType
             // The data folder lives under %LOCALAPPDATA% and is restricted to the current user by `restrictToUser`.
+            // Mode bits come from the DACL (AccessControl, read with icacls /save) when ACL facts are on. If the ACL
+            // cannot be read the old fixed answer stands. Ownership is NOT read yet.
             var mode = 0o600
             if aclFacts || ProcessInfo.processInfo.environment["CADENCE_ACL_FACTS"] == "1" {
-                let user = ProcessInfo.processInfo.environment["USERNAME"] ?? ""
-                // An unreadable ACL keeps the old answer (0o600) rather than refusing everything.
-                if let broad = WindowsACL.broadAccounts(
-                    of: url.path, user: user, runner: SystemProcessRunner(), workingDirectory: url.deletingLastPathComponent(),
-                    environment: ProcessInfo.processInfo.environment), !broad.isEmpty
-                {
-                    mode = 0o666
-                }
+                mode = WindowsACL.posixMode(of: url.path) ?? 0o600
             }
             return Facts(regular: type == .typeRegular, ownedByUser: true, mode: mode)
         #else

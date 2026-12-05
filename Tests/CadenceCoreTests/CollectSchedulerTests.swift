@@ -489,21 +489,6 @@ import Testing
         let f = try Fixture([Self.collector("a")])
         #expect(try f.scheduler.processJobs().isEmpty)
     }
-
-    // MARK: - launchd template
-
-    @Test(.disabled(if: isWindowsPlatform, "macOS launchd template; there is no such file in the Windows port")) func theLaunchAgentTemplateIsAPlistWithTheSpecKeys() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let url = root.appendingPathComponent("App/Agent.plist.in")
-        let data = try Data(contentsOf: url)
-        let plist = try #require(try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any])
-        #expect(plist["Label"] as? String == "@BUNDLE_ID@.agent")
-        #expect(plist["BundleProgram"] as? String == "Contents/Helpers/cadence")
-        #expect((plist["ProgramArguments"] as? [String])?.suffix(3) == ["collect", "run", "--due"])
-        #expect(plist["StartInterval"] as? Int == 900)
-        #expect(plist["RunAtLoad"] as? Bool == true)
-        #expect(plist["WatchPaths"] as? [String] == ["@JOBS_PATH@"])
-    }
 }
 
 @Suite struct FolderWatcherTests {

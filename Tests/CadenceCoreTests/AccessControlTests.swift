@@ -1,0 +1,80 @@
+import Foundation
+import Testing
+
+@testable import CadenceCore
+
+/// Pure text tests for the SDDL to mode mapping. They run on Linux and macOS and need no Windows.
+@Suite struct AccessControlTests {
+    func mode(_ sddl: String) -> Int? { AccessControl.entries(sddl: sddl).map(AccessControl.posixMode) }
+
+    @Test func ownerSystemAndAdministratorsOnlyIsPrivate() {
+        #expect(mode("D:PAI(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;S-1-5-21-1-2-3-1001)") == 0o600)
+    }
+
+    @Test func everyoneAndUsersMapToOtherAndGroupBits() {
+        #expect(mode("D:PAI(A;;FA;;;SY)(A;;0x1200a9;;;WD)") == 0o604)  // read and execute for Everyone
+        #expect(mode("D:PAI(A;;FA;;;SY)(A;;FRFX;;;BU)") == 0o640)  // Users read
+        #expect(mode("D:PAI(A;;FA;;;SY)(A;;FRFX;;;BU)(A;;FRFX;;;WD)") == 0o644)
+        #expect(mode("D:PAI(A;;FA;;;AU)") == 0o660)  // Authenticated Users full: read and write
+        #expect(mode("D:PAI(A;;FA;;;S-1-1-0)") == 0o606)  // a full SID string for Everyone: only the other bits
+        #expect(mode("D:PAI(A;;FW;;;WD)") == 0o602)  // write only
+    }
+
+    @Test func appContainerGroupsAreBroadToo() {
+        #expect(mode("D:PAI(A;;FR;;;AC)") == 0o640)
+        #expect(mode("D:PAI(A;;FR;;;S-1-15-2-2)") == 0o640)
+    }
+
+    @Test func denyAuditInheritOnlyAndUnknownAccountsDoNotCount() {
+        #expect(mode("D:PAI(D;;FA;;;WD)(A;;FA;;;SY)") == 0o600)  // deny is never credited and never adds
+        #expect(mode("D:PAI(A;OICIIO;GA;;;BU)") == 0o600)  // applies to children only
+        #expect(mode("D:PAI(A;;FA;;;S-1-5-21-9-9-9-500)") == 0o600)  // an individual account
+        #expect(mode("D:PAI(A;;FA;;;CO)(A;;FA;;;OW)") == 0o600)
+        #expect(mode("D:PAI(A;;FA;;;SY)S:AI(AU;SA;FA;;;WD)") == 0o600)  // an audit entry is not access
+    }
+
+    @Test func readControlAloneIsNotRead() {
+        #expect(mode("D:PAI(A;;RC;;;WD)") == 0o600)
+        #expect(mode("D:PAI(A;;0x20000;;;WD)") == 0o600)
+        #expect(mode("D:PAI(A;;0x1301bf;;;AU)") == 0o660)  // modify
+    }
+
+    @Test func aSavedFileIsFoundAmongPathAndBlankLines() {
+        let saved = "C:\\Users\\x\\config.json\r\nD:AI(A;ID;FA;;;SY)(A;ID;FRFX;;;BU)\r\n\r\n"
+        #expect(mode(saved) == 0o640)
+        // A path on drive D: is not mistaken for SDDL.
+        #expect(mode("D:\\data\\config.json\nD:PAI(A;;FA;;;SY)") == 0o600)
+        #expect(mode("no acl here") == nil)
+    }
+
+    @Test func theSavedFileDecodesFromUTF16WithAByteOrderMarkOrUTF8() {
+        let text = "x.json\nD:PAI(A;;FA;;;WD)\n"
+        var utf16: [UInt8] = [0xFF, 0xFE]
+        for unit in text.utf16 { utf16 += [UInt8(unit & 0xFF), UInt8(unit >> 8)] }
+        #expect(AccessControl.decodeSaved(Data(utf16)) == text)
+        #expect(AccessControl.decodeSaved(Data(text.utf8)) == text)
+        #expect(mode(AccessControl.decodeSaved(Data(utf16))) == 0o606)
+    }
+
+    @Test func rightsFieldsParse() {
+        #expect(AccessControl.mask("0x1") == 1)
+        #expect(AccessControl.mask("FRFX") == 0x120089 | 0x1200a0)
+        #expect(AccessControl.mask("") == 0)
+        #expect(AccessControl.mask("ZZ") == 0)
+    }
+
+    /// The Windows seam itself. Only meaningful on Windows; elsewhere chmod and stat already agree.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsRoundTripsModesThroughTheAcl() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("acl-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("f.json")
+        try Data("{}".utf8).write(to: url)
+        PlatformFS.$aclFacts.withValue(true) {
+            for wanted in [0o600, 0o640, 0o644, 0o666] {
+                #expect(setTestMode(url, wanted))
+                #expect(PlatformFS.facts(url, followSymlinks: false)?.mode == wanted, "wanted \(String(wanted, radix: 8)); \(WindowsACL.lastFailure)")
+            }
+        }
+    }
+}
