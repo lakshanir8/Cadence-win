@@ -1,27 +1,33 @@
 import { useState } from 'react';
 import { PANELS } from './panel/data';
 import { Panel } from './panel/Panel';
+import { CaptureBar } from './capture/Capture';
+import { FirstRun } from './firstrun/FirstRun';
 
 export function App() {
+  const screen = new URLSearchParams(location.search).get('screen') ?? 'panel';
   const [dark, setDark] = useState(new URLSearchParams(location.search).get('theme') === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   return (
-    <main style={{ padding: 32, maxWidth: 1500, margin: '0 auto' }}>
+    <main style={{ padding: 32, maxWidth: screen === 'firstrun' ? 1700 : 1500, margin: '0 auto' }}>
       <header style={{ display: 'flex', alignItems: 'baseline', gap: 16, marginBottom: 24 }}>
         <h1 style={{ fontFamily: 'var(--font-round)', fontWeight: 900, fontSize: 28, letterSpacing: '-0.025em', margin: 0 }}>
-          Menu-bar panel, every state, {dark ? 'dark' : 'light'}
+          {({ panel: 'Menu-bar panel, every state', capture: 'Capture bar, four states', firstrun: 'First run, six steps' } as Record<string,string>)[screen]}, {dark ? 'dark' : 'light'}
         </h1>
         <button className="p-small" onClick={() => setDark(!dark)} style={{ marginLeft: 'auto' }}>{dark ? 'Light' : 'Dark'}</button>
       </header>
       <p style={{ color: 'var(--ink-2)', fontSize: 12, marginTop: -12 }}>Web demo of the Cadence for Windows UI. Invented sample data. Layout follows the original Cadence design.</p>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 340px)', gap: '40px 28px', alignItems: 'start' }}>
+      <nav style={{ display: 'flex', gap: 8, marginBottom: 24 }}>{[['panel','Menu-bar panel'],['capture','Capture bar'],['firstrun','First run']].map(([k,l]) => <a key={k} className="p-small" href={`?screen=${k}${dark ? '&theme=dark' : ''}`} style={{ textDecoration: 'none', background: screen === k ? 'var(--track)' : undefined }}>{l}</a>)}</nav>
+      {screen === 'capture' && <div style={{ display: 'grid', gap: 28, justifyItems: 'start' }}>{(['empty','parsed','duplicate','nothing'] as const).map((st) => <section key={st} data-state={st}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>{st}</div><CaptureBar state={st} /></section>)}</div>}
+      {screen === 'firstrun' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 760px)', gap: 40 }}>{[0,1,2,3,4,5].map((i) => <section key={i} data-state={`step${i}`}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>Step {i + 1}</div><FirstRun start={i} /></section>)}</div>}
+      {screen === 'panel' && <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, 340px)', gap: '40px 28px', alignItems: 'start' }}>
         {PANELS.map((p) => (
           <section key={p.name} data-state={p.name}>
             <div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>{p.name}</div>
             <Panel d={p} />
           </section>
         ))}
-      </div>
+      </div>}
     </main>
   );
 }

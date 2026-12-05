@@ -1,0 +1,114 @@
+// Port of Sources/CadenceUI/Tempo (TempoRenderer, TempoPose, TempoProps, CadenceTempoTokens). Held pose only, no gesture
+// animation yet. Coordinates, colours and draw order follow the original, in its 100 x 124 viewBox.
+import type { ReactNode } from 'react';
+
+const C = { coral: '#FF7A45', shade: '#E2592B', ink: '#2A1710', sun: '#F5A524', glass: 'rgba(255,255,255,.86)', metre: 'rgba(42,23,16,.22)', edge: 'rgba(42,23,16,.2)', surf: '#FFAF85', blush: '#FF5F6D', tongue: '#FF8C9A' };
+const P = { wood: '#8B5A2B', board: '#B07A47', clip: '#7A7A86', rule: '#C9C6D2', metal: '#9A9AA6', screen: '#2A2A33', cardboard: '#C8914F', cardShade: '#A9743A' };
+const f1 = (v: number) => Math.round(v * 10) / 10;
+
+export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise';
+type Arm = [number, number, boolean?];
+type Legs = 'stand' | 'stride' | 'sit';
+interface Pose { l: Arm; r: Arm; hr?: 'plug'; front?: 'lock' | 'laptop' | 'box'; legs: Legs; eyes: 'open' | 'happy' | 'down'; mouth: 'smile' | 'grin' | 'o'; level: number }
+
+export const POSES: Record<PoseName, Pose> = {
+  welcome: { l: [112, 6], r: [112, 6], legs: 'stand', eyes: 'happy', mouth: 'grin', level: 0.2 },
+  lock: { l: [-40, -50, true], r: [-40, -50, true], front: 'lock', legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.2 },
+  plug: { l: [24, 8], r: [96, 20], hr: 'plug', legs: 'stride', eyes: 'open', mouth: 'smile', level: 0.2 },
+  laptop: { l: [-44, -42, true], r: [-44, -42, true], front: 'laptop', legs: 'sit', eyes: 'down', mouth: 'smile', level: 0.2 },
+  carry: { l: [-26, -66, true], r: [-26, -66, true], front: 'box', legs: 'stride', eyes: 'open', mouth: 'o', level: 0.2 },
+  raise: { l: [-50, -60, true], r: [172, 0], legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.2 },
+};
+
+const Rect = (x: number, y: number, w: number, h: number, rx: number, fill: string) => <rect x={x} y={y} width={w} height={h} rx={Math.min(rx, w / 2, h / 2)} fill={fill} />;
+const Line = (d: string, stroke: string, w: number, round = false) => <path d={d} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap={round ? 'round' : 'butt'} strokeLinejoin={round ? 'round' : 'miter'} />;
+
+function Held({ prop, x, y }: { prop: 'plug'; x: number; y: number }) {
+  void prop;
+  return <g>{Line(`M${x + 4} ${y}q16 4 10 20t-26 15`, P.clip, 2.4, true)}{Rect(x + 2, y - 5, 10, 10, 2.4, P.metal)}{Line(`M${x + 12} ${y - 2.6}h4M${x + 12} ${y + 2.6}h4`, P.rule, 1.8, true)}</g>;
+}
+
+function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' }): ReactNode {
+  const k = C.ink;
+  if (prop === 'lock') return <g>{Line('M43 76v-6a7 7 0 0114 0v6', P.metal, 3.6)}{Rect(38, 75, 24, 18, 4, C.sun)}<circle cx="50" cy="83" r="2.4" fill={k} />{Line('M50 84v4', k, 2, true)}</g>;
+  if (prop === 'laptop') return <g><path d="M34 74h32l-3 16h-26z" fill={P.metal} /><path d="M36.5 76h27l-2.4 12h-22.2z" fill={P.screen} />{Line('M42 80h6M42 84h12', C.coral, 1.6, true)}{Rect(28, 89, 44, 4, 2, P.rule)}</g>;
+  return <g>{Rect(30, 72, 40, 24, 2.4, P.cardboard)}{Line('M30 78h40', P.cardShade, 2)}{Rect(42, 81, 16, 8, 1.4, '#fff')}<text x="44" y="87.6" fontSize="6" fontWeight="900" fill={k} fontFamily="var(--font-text)">OCT</text></g>;
+}
+
+function ArmShape({ side, a, hr }: { side: -1 | 1; a: Arm; hr?: 'plug' }) {
+  const v = (deg: number) => { const r = (deg * Math.PI) / 180; return [side * Math.sin(r), Math.cos(r)]; };
+  const sx = 50 + side * 33.5, sy = 66;
+  const [ux, uy] = v(a[0]); const [wx, wy] = v(a[0] + a[1]);
+  const ex = sx + 10.5 * ux, ey = sy + 10.5 * uy; const hx = ex + 9.5 * wx, hy = ey + 9.5 * wy;
+  const d = `M${f1(sx)} ${f1(sy)}L${f1(ex)} ${f1(ey)}L${f1(hx)} ${f1(hy)}`;
+  const X = f1(hx), Y = f1(hy);
+  return (
+    <g>
+      {Line(d, C.shade, 9.6, true)}
+      <g transform="translate(-.8 -1)">{Line(d, C.coral, 6.2, true)}</g>
+      {hr && <Held prop={hr} x={X} y={Y} />}
+      <circle cx={X} cy={Y} r="5.6" fill={C.shade} /><circle cx={X - 0.9} cy={Y - 1} r="4.2" fill={C.coral} />
+    </g>
+  );
+}
+
+function Foot({ x, y, r = 0 }: { x: number; y: number; r?: number }) {
+  return <g><ellipse cx={x} cy={y} rx="7.4" ry="4.4" fill={C.shade} transform={`rotate(${r} ${x} ${y})`} /><ellipse cx={x - 0.8} cy={y - 1} rx="5.8" ry="3.2" fill={C.coral} transform={`rotate(${r} ${x} ${y})`} /></g>;
+}
+function Leg({ x1, x2, y2 }: { x1: number; x2: number; y2: number }) {
+  return <g>{Line(`M${x1} 88L${x2} ${y2}`, C.shade, 7.6, true)}{Line(`M${x1 - 0.6} 88L${x2 - 0.6} ${y2}`, C.coral, 4.4, true)}</g>;
+}
+function Legs({ kind, front }: { kind: Legs; front: boolean }) {
+  if (kind === 'sit') return front ? <g><Foot x={31} y={100} r={-24} /><Foot x={69} y={100} r={24} /></g> : null;
+  if (front) return null;
+  if (kind === 'stride') return <g><Leg x1={43} x2={37} y2={98} /><Foot x={35} y={100} r={-8} /><Leg x1={57} x2={63} y2={96} /><Foot x={65} y={98} r={10} /></g>;
+  return <g><Leg x1={43} x2={41} y2={98} /><Leg x1={57} x2={59} y2={98} /><Foot x={39} y={100} /><Foot x={61} y={100} /></g>;
+}
+
+function Face({ p }: { p: Pose }) {
+  const cx = 50, ey = 54, my = ey + 10, l = cx - 11, r = cx + 11, k = C.ink;
+  const eye = (x: number, dy = 0) => <g><ellipse cx={x} cy={ey + dy} rx="3.2" ry="4.4" fill={k} /><circle cx={x + 1} cy={ey + dy - 1.6} r="1.1" fill="#fff" /></g>;
+  return (
+    <g>
+      <ellipse cx={cx - 17} cy={ey + 7} rx="4.5" ry="2.6" fill={C.blush} opacity=".26" /><ellipse cx={cx + 17} cy={ey + 7} rx="4.5" ry="2.6" fill={C.blush} opacity=".26" />
+      {p.eyes === 'open' && <>{eye(l)}{eye(r)}</>}
+      {p.eyes === 'down' && <>{eye(l, 2.4)}{eye(r, 2.4)}</>}
+      {p.eyes === 'happy' && Line(`M${l - 4} ${ey + 1.5}q4-5.5 8 0M${r - 4} ${ey + 1.5}q4-5.5 8 0`, k, 3, true)}
+      {p.mouth === 'smile' && Line(`M${cx - 5} ${my - 1}q5 4.5 10 0`, k, 3, true)}
+      {p.mouth === 'grin' && <><path d={`M${cx - 7} ${my - 2.5}h14q0 9-7 9t-7-9z`} fill={k} /><path d={`M${cx - 4} ${my + 4.6}q4-3.2 8 0q-1 1.9-4 1.9t-4-1.9z`} fill={C.tongue} /></>}
+      {p.mouth === 'o' && <ellipse cx={cx} cy={my} rx="2.4" ry="2.9" fill={k} />}
+    </g>
+  );
+}
+
+let uid = 0;
+export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
+  const p = POSES[pose];
+  const id = `tw${++uid}`;
+  const cy = 58, ri = 32.5;
+  const y = f1(cy + ri - 2 * ri * p.level);
+  const top = `M2 ${y}q12-3.2 24 0t24 0t24 0t24 0`;
+  const shift = p.legs === 'sit' ? 'translate(0 5)' : undefined;
+  return (
+    <svg viewBox="0 -12 100 124" width={size} height={size * 1.24} style={{ overflow: 'visible' }} aria-hidden>
+      <defs><clipPath id={id}><circle cx="50" cy={cy} r={ri} /></clipPath></defs>
+      <ellipse cx="50" cy="104" rx="28" ry="3.5" fill="rgba(0,0,0,.14)" />
+      <g transform={shift}>
+        <Legs kind={p.legs} front={false} />
+        {!p.l[2] && <ArmShape side={-1} a={p.l} />}
+        {!p.r[2] && <ArmShape side={1} a={p.r} hr={p.hr} />}
+        <circle cx="50" cy={cy} r="36" fill={C.glass} />
+        <g clipPath={`url(#${id})`}><path d={`${top}V104H2z`} fill={C.coral} />{Line(top, C.surf, 3)}</g>
+        {[-14, 0, 14].map((d) => <g key={d}>{Line(`M20 ${cy + d}h${d !== 0 ? 4 : 6}`, C.metre, 2, true)}</g>)}
+        <circle cx="50" cy={cy} r="34.4" fill="none" stroke="#fff" strokeWidth="3.2" />
+        <circle cx="50" cy={cy} r="36" fill="none" stroke={C.edge} strokeWidth="1.2" />
+        {Line('M27.5 44A26 26 0 0 1 43 30.5', '#fff', 5, true)}<circle cx="48.5" cy="29.5" r="2.4" fill="#fff" />
+        <Face p={p} />
+        <Legs kind={p.legs} front />
+        {p.front && <Front prop={p.front} />}
+        {p.l[2] && <ArmShape side={-1} a={p.l} />}
+        {p.r[2] && <ArmShape side={1} a={p.r} hr={p.hr} />}
+      </g>
+    </svg>
+  );
+}
