@@ -7,7 +7,7 @@ import './today.css';
 
 const FAM: Record<Found['fam'], string> = { delivery: '#22C98A', review: '#5B93FF', initiative: '#FF8438', ownership: '#FFBE16', leadership: '#FF5FA2', claude: '#7B61FF' };
 
-function Band({ d, w }: { d: Day; w: number }) {
+export function Band({ d, w }: { d: Day; w: number }) {
   const h = 193, top = 48, left = 8, right = 8, plotH = 123;
   const n = d.series.length + (d.today >= 0 ? 1 : 0);
   const pts = d.series.slice(0, d.today >= 0 ? d.series.length - 1 : d.series.length);
@@ -34,12 +34,12 @@ function Band({ d, w }: { d: Day; w: number }) {
   );
 }
 
-function Tick({ s }: { s: 'done' | 'open' | 'slipped' }) {
+export function Tick({ s }: { s: 'done' | 'open' | 'slipped' }) {
   if (s === 'done') return <span className="td-tick done"><Sym name="checkmark" size={12} weight={3.2} style={{ color: "#fff" }} /></span>;
   return <span className={`td-tick ${s}`} />;
 }
 
-const Card = ({ children, cls = '' }: { children: any; cls?: string }) => <div className={`td-card ${cls}`}>{children}</div>;
+export const Card = ({ children, cls = '' }: { children: any; cls?: string }) => <div className={`td-card ${cls}`}>{children}</div>;
 const Label = ({ children, right }: { children: any; right?: any }) => <div className="td-label"><span>{children}</span>{right}</div>;
 const Table = () => <span className="td-twin">Table</span>;
 

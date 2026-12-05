@@ -140,8 +140,8 @@ function badge(ink: Ink, kind: string) {
   else if (kind === 'bang') ink.text('!', bx - 2.3, by + 5.2, 14, T.alarm);
 }
 
-export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
-  const p = POSES[pose];
+export function Tempo({ pose, size = 150, level: lv, surface: sf }: { pose: PoseName; size?: number; level?: number; surface?: string }) {
+  const p = { ...POSES[pose], ...(lv !== undefined ? { level: lv } : {}), ...(sf !== undefined ? { surface: sf } : {}) };
   const out: Item[] = [];
   const ink = new Ink(out);
   const lie = p.legs === 'lie';
