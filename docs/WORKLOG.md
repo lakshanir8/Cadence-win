@@ -35,3 +35,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 26 (local): summaryCountsWhatWasLoggedAndSealed was weekend-dependent (default workdays are Mon-Fri, CI ran on a Saturday), now sets every day as a workday; presence message wording keeps 'presence backfill needs macOS'
 - round 26 (local): open-file store test enabled on Windows (store released before delete); Windows default-folder twin test (LOCALAPPDATA); both UNTESTED on Windows
 - round 26 (local): doctor reads folder ACLs on Windows via icacls (WindowsACL, warn when Everyone/Users/Authenticated Users can open a folder); Windows twin test for it; Linux parser tests pass; Windows UNTESTED
+- 2026-12-05 10:24 pushed 0a07355 (scheduling module, ACL doctor, fixes); Windows CI pending
