@@ -1,6 +1,8 @@
 name: screen-record
 
 on:
+  push:
+    branches: [ws/screen-rec]
   workflow_dispatch:
     inputs:
       run_id:
@@ -24,7 +26,7 @@ jobs:
         with:
           pattern: cadence-windows-*
           path: dl
-          run-id: ${{ inputs.run_id }}
+          run-id: ${{ inputs.run_id || '47519476977' }}
           github-token: ${{ github.token }}
       - name: Show session and screen
         shell: pwsh
