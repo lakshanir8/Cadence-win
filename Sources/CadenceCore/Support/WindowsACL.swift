@@ -105,31 +105,39 @@ extension WindowsACL {
         return AccessControl.posixMode(entries)
     }
 
-    /// Whether `path` is owned by the current account (or by Administrators), asked of PowerShell: `(Get-Acl).Owner`
-    /// and the current identity name. Nil when PowerShell could not answer; `lastFailure` says why.
+    /// Whether `path` is owned by the current account (or by Administrators), read from `cmd /c dir /q` (the owner
+    /// column), which is much faster than starting PowerShell (about 2 minutes per read on the CI runner, run
+    /// 47534115162). Nil when the file's line cannot be found; `lastFailure` says why.
     ///
-    /// STATUS: WRITTEN, not run on Windows. The text parsing is tested on Linux; the PowerShell call is proven only by CI.
+    /// Limit: "Administrators" is matched by its English group name (BUILTIN\Administrators), so on a non-English
+    /// Windows an Administrators-owned file reads as not yours. STATUS: WRITTEN, not run on Windows; the line parsing
+    /// is tested on Linux, the `dir` call is proven only by CI.
     static func ownedByUser(of path: String) -> Bool? {
         let environment = ProcessInfo.processInfo.environment
         let root = PlatformInfo.environmentValue("SystemRoot", in: environment) ?? "C:\\Windows"
-        let quoted = path.replacingOccurrences(of: "/", with: "\\").replacingOccurrences(of: "'", with: "''")
-        let script = "try { $o=[System.IO.File]::GetAccessControl('\(quoted)').GetOwner([System.Security.Principal.NTAccount]).Value; $u=[Security.Principal.WindowsIdentity]::GetCurrent().Name; Write-Output ('{0}|{1}' -f $o,$u) } catch { Write-Output ('ERR|' + $_.Exception.Message) }"
+        let native = path.replacingOccurrences(of: "/", with: "\\")
+        let user = PlatformInfo.environmentValue("USERNAME", in: environment) ?? ""
+        let domain = PlatformInfo.environmentValue("USERDOMAIN", in: environment) ?? ""
         let process = Process()
-        process.executableURL = URL(fileURLWithPath: root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
-        process.arguments = ["-NoProfile", "-NonInteractive", "-Command", script]
+        process.executableURL = URL(fileURLWithPath: root + "\\System32\\cmd.exe")
+        process.arguments = ["/c", "dir", "/q", "/a", native]
         let out = Pipe()
         process.standardOutput = out
         process.standardError = FileHandle.nullDevice
         do { try process.run() } catch {
-            lastFailure = "powershell could not start: \(error)"
+            lastFailure = "cmd could not start: \(error)"
             return nil
         }
         let data = out.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        guard process.terminationStatus == 0, let parsed = AccessControl.ownerAndUser(from: String(decoding: data, as: UTF8.self)) else {
-            lastFailure = "powershell owner query ended with status \(process.terminationStatus), \(data.count) bytes: \(AccessControl.describeSaved(data)), text \(String(decoding: data, as: UTF8.self).debugDescription)"
+        let text = String(decoding: data, as: UTF8.self)
+        let name = (native as NSString).lastPathComponent
+        guard process.terminationStatus == 0,
+            let answer = AccessControl.ownerFromDirLine(text, fileName: name, domain: domain, user: user)
+        else {
+            lastFailure = "dir /q owner query ended with status \(process.terminationStatus), \(data.count) bytes, text \(text.debugDescription)"
             return nil
         }
-        return AccessControl.ownerIsUser(owner: parsed.owner, user: parsed.user)
+        return answer
     }
 }

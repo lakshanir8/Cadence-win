@@ -178,6 +178,21 @@ enum AccessControl {
         return (lines[lines.count - 2], lines[lines.count - 1])
     }
 
+    /// Reads who owns `fileName` from `dir /q` output: the line that ends with the file name carries the owner as
+    /// `DOMAIN\\name`. Yours when that line names the current account (`domain\\user`, case-insensitively) or
+    /// BUILTIN\\Administrators; not yours when it names any other account; nil when there is no such line or no
+    /// account on it.
+    static func ownerFromDirLine(_ text: String, fileName: String, domain: String, user: String) -> Bool? {
+        let lines = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" }).map { String($0) }
+        let wanted = fileName.lowercased()
+        guard let line = lines.first(where: { $0.lowercased().hasSuffix(" " + wanted) }) else { return nil }
+        let lower = line.lowercased()
+        let me = (domain.isEmpty ? user : domain + "\\" + user).lowercased()
+        if !user.isEmpty && lower.contains(me) { return true }
+        if lower.contains("builtin\\administrators") { return true }
+        return line.contains("\\") ? false : nil
+    }
+
     /// True when `owner` is the current account, or the Administrators group (files made by an elevated account are
     /// owned by it). Account names are compared as text, case-insensitively; both come from the same Windows.
     static func ownerIsUser(owner: String, user: String) -> Bool {

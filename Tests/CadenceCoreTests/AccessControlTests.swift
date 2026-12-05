@@ -72,6 +72,15 @@ import Testing
         #expect(AccessControl.mask("ZZ") == 0)
     }
 
+    @Test func theOwnerIsReadFromADirLine() {
+        let out = " Volume in drive C has no label.\r\n Directory of C:\\t\r\n\r\n12/05/2026  03:00 PM                 2 RUNNERVM\\runneradmin f.json\r\n               1 File(s)\r\n"
+        #expect(AccessControl.ownerFromDirLine(out, fileName: "f.json", domain: "RUNNERVM", user: "runneradmin") == true)
+        #expect(AccessControl.ownerFromDirLine(out, fileName: "f.json", domain: "OTHER", user: "bob") == false)
+        let admin = "12/05/2026  03:00 PM  2 BUILTIN\\Administrators f.json\r\n"
+        #expect(AccessControl.ownerFromDirLine(admin, fileName: "F.JSON", domain: "X", user: "y") == true)
+        #expect(AccessControl.ownerFromDirLine(out, fileName: "g.json", domain: "RUNNERVM", user: "runneradmin") == nil)
+    }
+
     @Test func ownerAndUserAreReadFromTwoLinesAndCompared() {
         let two = AccessControl.ownerAndUser(from: "BUILTIN\\Administrators\r\nRUNNER\\runneradmin\r\n")
         #expect(two?.owner == "BUILTIN\\Administrators" && two?.user == "RUNNER\\runneradmin")

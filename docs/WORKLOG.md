@@ -48,3 +48,7 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 31: CI run 47519476977 (4fcc077) green: 980+110 tests, 27 skips, ACL twins and ownerAndModeCheck passed on Windows. Added Windows twin windowsACommandThatIgnoresInterruptsIsKilled (Python child ignoring SIGINT/SIGBREAK, must be killed at the timeout); Windows UNTESTED until CI. CI dispatched via the API (workflow_dispatch, build_ref port/cli).
 
 - round 32: ownership on Windows (opt-in with the ACL facts): WindowsACL.ownedByUser asks PowerShell for (Get-Acl).Owner and the current identity, AccessControl compares them (current account or BUILTIN\Administrators = yours; unknown = yours). Reason PowerShell: icacls /save writes only the DACL, not the owner (hypothesis from icacls docs, not measured in CI). Linux unit test for the parsing; Windows twin windowsAFileYouWroteIsOwnedByYou. No negative (foreign owner) test: icacls /setowner needs privileges not verified. Windows UNTESTED until CI.
+
+## Dec 5 2026, ownership read made faster (WRITTEN, CI pending)
+- Run 47534115162 (346a478): ownership via .NET in PowerShell passed, but the test took 256.9 s (PowerShell start, about 2 minutes per read, cause not confirmed).
+- Next change: the owner is read from `cmd /c dir /q` and parsed by `AccessControl.ownerFromDirLine` (Linux test `theOwnerIsReadFromADirLine` passes). Windows call WRITTEN (not run). Limit: Administrators is matched by its English group name.
