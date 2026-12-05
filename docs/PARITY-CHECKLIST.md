@@ -18,7 +18,7 @@ Formula: verified / total = 9 / 16 = 56.25%. Items are unequal in size; items 6 
 | 10 | Windows UI (egui) builds and tests | VERIFIED | windows-ui-ci run 47419911599 |
 | 11 | UI runs inside an AppContainer | NOT VERIFIED | no run |
 | 12 | AppContainer no-network proof read and agreed | NOT VERIFIED | proof job passes; see ws/ci-proofs proofs/RESULTS.md; not yet applied to the Cadence app |
-| 13 | Windows doctor, presence, Claude hook paths | NOT VERIFIED | not written |
+| 13 | Windows doctor, presence, Claude hook paths | PARTLY VERIFIED, counted as NOT VERIFIED | run 47473917673, port/cli 89dcbbf: with cadence.exe in ~/.local/bin, `setup claude-code --apply` then `doctor` reads hooks ok; doctor and Task Scheduler line work. NOT done: presence backfill has no Windows reader (needs the macOS power log), and the Git Bash call of the plain hook path printed the overview instead of the version, which is unexplained. |
 | 14 | Task Scheduler startup | VERIFIED | run 47471254278, port/cli 292eaf0: `cadence setup startup-task --apply` registered a logon task, doctor read it back as ok, `schtasks /Query` showed Ready with the right command, `--remove` removed it. NOT shown: the task actually firing at a real sign-in. |
 | 15 | Packaging, free signing route | NOT VERIFIED | not started |
 | 16 | Full app runs end to end on Windows | NOT VERIFIED | not started |
