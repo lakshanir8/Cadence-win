@@ -6,10 +6,10 @@ const C = { coral: '#FF7A45', shade: '#E2592B', ink: '#2A1710', sun: '#F5A524', 
 const P = { wood: '#8B5A2B', board: '#B07A47', clip: '#7A7A86', rule: '#C9C6D2', metal: '#9A9AA6', screen: '#2A2A33', cardboard: '#C8914F', cardShade: '#A9743A' };
 const f1 = (v: number) => Math.round(v * 10) / 10;
 
-export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise' | 'walk' | 'brisk' | 'mug' | 'stretch';
+export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise' | 'walk' | 'brisk' | 'mug' | 'stretch' | 'broom';
 type Arm = [number, number, boolean?];
 type Legs = 'stand' | 'stride' | 'sit' | 'tiptoe';
-interface Pose { l: Arm; r: Arm; hr?: 'plug' | 'mug'; front?: 'lock' | 'laptop' | 'box'; legs: Legs; eyes: 'open' | 'happy' | 'down' | 'calm' | 'closed'; mouth: 'smile' | 'grin' | 'o' | 'yawn'; level: number; surface?: 'wave' | 'choppy' | 'calm'; badge?: 'sun' }
+interface Pose { l: Arm; r: Arm; hr?: 'plug' | 'mug'; front?: 'lock' | 'laptop' | 'box' | 'broom'; legs: Legs; eyes: 'open' | 'happy' | 'down' | 'calm' | 'closed'; mouth: 'smile' | 'grin' | 'o' | 'yawn'; level: number; surface?: 'wave' | 'choppy' | 'calm'; badge?: 'sun' }
 
 export const POSES: Record<PoseName, Pose> = {
   welcome: { l: [112, 6], r: [112, 6], legs: 'stand', eyes: 'happy', mouth: 'grin', level: 0.2 },
@@ -21,6 +21,7 @@ export const POSES: Record<PoseName, Pose> = {
   brisk: { l: [46, 62], r: [46, 62], legs: 'stride', eyes: 'happy', mouth: 'smile', level: 0.7, surface: 'choppy' },
   mug: { l: [22, 8], r: [20, -120, true], hr: 'mug', legs: 'stride', eyes: 'calm', mouth: 'smile', level: 0.4, surface: 'calm' },
   stretch: { l: [166, 6], r: [166, 6], legs: 'tiptoe', eyes: 'closed', mouth: 'yawn', level: 0, badge: 'sun' },
+  broom: { l: [-46, -26, true], r: [-22, -30, true], front: 'broom', legs: 'stride', eyes: 'happy', mouth: 'smile', level: 0.3 },
   raise: { l: [-50, -60, true], r: [172, 0], legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.2 },
 };
 
@@ -32,8 +33,9 @@ function Held({ prop, x, y }: { prop: 'plug' | 'mug'; x: number; y: number }) {
   return <g>{Line(`M${x + 4} ${y}q16 4 10 20t-26 15`, P.clip, 2.4, true)}{Rect(x + 2, y - 5, 10, 10, 2.4, P.metal)}{Line(`M${x + 12} ${y - 2.6}h4M${x + 12} ${y + 2.6}h4`, P.rule, 1.8, true)}</g>;
 }
 
-function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' }): ReactNode {
+function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' | 'broom' }): ReactNode {
   const k = C.ink;
+  if (prop === 'broom') return <g>{Line('M34 64l14 30', P.board, 3, true)}<path d="M42 92l14-6l6 14l-16 3z" fill="#FFD95A" /></g>;
   if (prop === 'lock') return <g>{Line('M43 76v-6a7 7 0 0114 0v6', P.metal, 3.6)}{Rect(38, 75, 24, 18, 4, C.sun)}<circle cx="50" cy="83" r="2.4" fill={k} />{Line('M50 84v4', k, 2, true)}</g>;
   if (prop === 'laptop') return <g><path d="M34 74h32l-3 16h-26z" fill={P.metal} /><path d="M36.5 76h27l-2.4 12h-22.2z" fill={P.screen} />{Line('M42 80h6M42 84h12', C.coral, 1.6, true)}{Rect(28, 89, 44, 4, 2, P.rule)}</g>;
   return <g>{Rect(30, 72, 40, 24, 2.4, P.cardboard)}{Line('M30 78h40', P.cardShade, 2)}{Rect(42, 81, 16, 8, 1.4, '#fff')}<text x="44" y="87.6" fontSize="6" fontWeight="900" fill={k} fontFamily="var(--font-text)">OCT</text></g>;
