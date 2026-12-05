@@ -6,10 +6,10 @@ const C = { coral: '#FF7A45', shade: '#E2592B', ink: '#2A1710', sun: '#F5A524', 
 const P = { wood: '#8B5A2B', board: '#B07A47', clip: '#7A7A86', rule: '#C9C6D2', metal: '#9A9AA6', screen: '#2A2A33', cardboard: '#C8914F', cardShade: '#A9743A' };
 const f1 = (v: number) => Math.round(v * 10) / 10;
 
-export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise';
+export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise' | 'walk' | 'brisk' | 'mug' | 'stretch';
 type Arm = [number, number, boolean?];
-type Legs = 'stand' | 'stride' | 'sit';
-interface Pose { l: Arm; r: Arm; hr?: 'plug'; front?: 'lock' | 'laptop' | 'box'; legs: Legs; eyes: 'open' | 'happy' | 'down'; mouth: 'smile' | 'grin' | 'o'; level: number }
+type Legs = 'stand' | 'stride' | 'sit' | 'tiptoe';
+interface Pose { l: Arm; r: Arm; hr?: 'plug' | 'mug'; front?: 'lock' | 'laptop' | 'box'; legs: Legs; eyes: 'open' | 'happy' | 'down' | 'calm' | 'closed'; mouth: 'smile' | 'grin' | 'o' | 'yawn'; level: number; surface?: 'wave' | 'choppy' | 'calm'; badge?: 'sun' }
 
 export const POSES: Record<PoseName, Pose> = {
   welcome: { l: [112, 6], r: [112, 6], legs: 'stand', eyes: 'happy', mouth: 'grin', level: 0.2 },
@@ -17,14 +17,18 @@ export const POSES: Record<PoseName, Pose> = {
   plug: { l: [24, 8], r: [96, 20], hr: 'plug', legs: 'stride', eyes: 'open', mouth: 'smile', level: 0.2 },
   laptop: { l: [-44, -42, true], r: [-44, -42, true], front: 'laptop', legs: 'sit', eyes: 'down', mouth: 'smile', level: 0.2 },
   carry: { l: [-26, -66, true], r: [-26, -66, true], front: 'box', legs: 'stride', eyes: 'open', mouth: 'o', level: 0.2 },
+  walk: { l: [22, 10], r: [22, 10], legs: 'stride', eyes: 'open', mouth: 'smile', level: 0.55 },
+  brisk: { l: [46, 62], r: [46, 62], legs: 'stride', eyes: 'happy', mouth: 'smile', level: 0.7, surface: 'choppy' },
+  mug: { l: [22, 8], r: [20, -120, true], hr: 'mug', legs: 'stride', eyes: 'calm', mouth: 'smile', level: 0.4, surface: 'calm' },
+  stretch: { l: [166, 6], r: [166, 6], legs: 'tiptoe', eyes: 'closed', mouth: 'yawn', level: 0, badge: 'sun' },
   raise: { l: [-50, -60, true], r: [172, 0], legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.2 },
 };
 
 const Rect = (x: number, y: number, w: number, h: number, rx: number, fill: string) => <rect x={x} y={y} width={w} height={h} rx={Math.min(rx, w / 2, h / 2)} fill={fill} />;
 const Line = (d: string, stroke: string, w: number, round = false) => <path d={d} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap={round ? 'round' : 'butt'} strokeLinejoin={round ? 'round' : 'miter'} />;
 
-function Held({ prop, x, y }: { prop: 'plug'; x: number; y: number }) {
-  void prop;
+function Held({ prop, x, y }: { prop: 'plug' | 'mug'; x: number; y: number }) {
+  if (prop === 'mug') return <g>{Line(`M${x + 4} ${y - 6}h3a3 3 0 010 6h-3`, '#5B93FF', 2)}{Rect(x - 5, y - 9, 10, 12, 2.4, '#5B93FF')}{Line(`M${x - 2} ${y - 13}q-2-2.5 0-5M${x + 2} ${y - 13}q-2-2.5 0-5`, 'rgba(42,23,16,.28)', 1.4, true)}</g>;
   return <g>{Line(`M${x + 4} ${y}q16 4 10 20t-26 15`, P.clip, 2.4, true)}{Rect(x + 2, y - 5, 10, 10, 2.4, P.metal)}{Line(`M${x + 12} ${y - 2.6}h4M${x + 12} ${y + 2.6}h4`, P.rule, 1.8, true)}</g>;
 }
 
@@ -35,7 +39,7 @@ function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' }): ReactNode {
   return <g>{Rect(30, 72, 40, 24, 2.4, P.cardboard)}{Line('M30 78h40', P.cardShade, 2)}{Rect(42, 81, 16, 8, 1.4, '#fff')}<text x="44" y="87.6" fontSize="6" fontWeight="900" fill={k} fontFamily="var(--font-text)">OCT</text></g>;
 }
 
-function ArmShape({ side, a, hr }: { side: -1 | 1; a: Arm; hr?: 'plug' }) {
+function ArmShape({ side, a, hr }: { side: -1 | 1; a: Arm; hr?: 'plug' | 'mug' }) {
   const v = (deg: number) => { const r = (deg * Math.PI) / 180; return [side * Math.sin(r), Math.cos(r)]; };
   const sx = 50 + side * 33.5, sy = 66;
   const [ux, uy] = v(a[0]); const [wx, wy] = v(a[0] + a[1]);
@@ -62,6 +66,7 @@ function Legs({ kind, front }: { kind: Legs; front: boolean }) {
   if (kind === 'sit') return front ? <g><Foot x={31} y={100} r={-24} /><Foot x={69} y={100} r={24} /></g> : null;
   if (front) return null;
   if (kind === 'stride') return <g><Leg x1={43} x2={37} y2={98} /><Foot x={35} y={100} r={-8} /><Leg x1={57} x2={63} y2={96} /><Foot x={65} y={98} r={10} /></g>;
+  if (kind === 'tiptoe') return <g><Leg x1={44} x2={43} y2={101} /><Leg x1={56} x2={57} y2={101} /><Foot x={42} y={102} r={-18} /><Foot x={58} y={102} r={18} /></g>;
   return <g><Leg x1={43} x2={41} y2={98} /><Leg x1={57} x2={59} y2={98} /><Foot x={39} y={100} /><Foot x={61} y={100} /></g>;
 }
 
@@ -73,9 +78,12 @@ function Face({ p }: { p: Pose }) {
       <ellipse cx={cx - 17} cy={ey + 7} rx="4.5" ry="2.6" fill={C.blush} opacity=".26" /><ellipse cx={cx + 17} cy={ey + 7} rx="4.5" ry="2.6" fill={C.blush} opacity=".26" />
       {p.eyes === 'open' && <>{eye(l)}{eye(r)}</>}
       {p.eyes === 'down' && <>{eye(l, 2.4)}{eye(r, 2.4)}</>}
+      {p.eyes === 'calm' && Line(`M${l - 3.5} ${ey + 1}h7M${r - 3.5} ${ey + 1}h7`, k, 3, true)}
+      {p.eyes === 'closed' && Line(`M${l - 4} ${ey - 1}q4 4.5 8 0M${r - 4} ${ey - 1}q4 4.5 8 0`, k, 3, true)}
       {p.eyes === 'happy' && Line(`M${l - 4} ${ey + 1.5}q4-5.5 8 0M${r - 4} ${ey + 1.5}q4-5.5 8 0`, k, 3, true)}
       {p.mouth === 'smile' && Line(`M${cx - 5} ${my - 1}q5 4.5 10 0`, k, 3, true)}
       {p.mouth === 'grin' && <><path d={`M${cx - 7} ${my - 2.5}h14q0 9-7 9t-7-9z`} fill={k} /><path d={`M${cx - 4} ${my + 4.6}q4-3.2 8 0q-1 1.9-4 1.9t-4-1.9z`} fill={C.tongue} /></>}
+      {p.mouth === 'yawn' && <><ellipse cx={cx} cy={my + 1} rx="4.2" ry="5.4" fill={k} /><ellipse cx={cx} cy={my + 3.6} rx="2.6" ry="1.8" fill={C.tongue} /></>}
       {p.mouth === 'o' && <ellipse cx={cx} cy={my} rx="2.4" ry="2.9" fill={k} />}
     </g>
   );
@@ -87,7 +95,7 @@ export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
   const id = `tw${++uid}`;
   const cy = 58, ri = 32.5;
   const y = f1(cy + ri - 2 * ri * p.level);
-  const top = `M2 ${y}q12-3.2 24 0t24 0t24 0t24 0`;
+  const top = p.surface === 'choppy' ? `M2 ${y}q6-4.6 12 0` + 't12 0'.repeat(7) : p.surface === 'calm' ? `M2 ${y}q12-1.4 24 0t24 0t24 0t24 0` : `M2 ${y}q12-3.2 24 0t24 0t24 0t24 0`;
   const shift = p.legs === 'sit' ? 'translate(0 5)' : undefined;
   return (
     <svg viewBox="0 -12 100 124" width={size} height={size * 1.24} style={{ overflow: 'visible' }} aria-hidden>
@@ -109,6 +117,7 @@ export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
         {p.l[2] && <ArmShape side={-1} a={p.l} />}
         {p.r[2] && <ArmShape side={1} a={p.r} hr={p.hr} />}
       </g>
+      {p.badge === 'sun' && <g><circle cx="83" cy="22.5" r="10.5" fill="rgba(0,0,0,.1)" /><circle cx="83" cy="21" r="10" fill="#fff" /><circle cx="83" cy="21" r="3" fill={C.sun} />{[0,45,90,135,180,225,270,315].map((d) => { const a = d * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a); return <path key={d} d={`M${f1(83 + 4.8 * sn)} ${f1(21 - 4.8 * cs)}L${f1(83 + 6.6 * sn)} ${f1(21 - 6.6 * cs)}`} stroke={C.sun} strokeWidth="1.6" strokeLinecap="round" />; })}</g>}
     </svg>
   );
 }
