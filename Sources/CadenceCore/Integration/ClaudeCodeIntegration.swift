@@ -246,8 +246,12 @@ enum ClaudeFiles {
     /// replacing it would swap the user's link for a regular file.
     static func linkProblem(_ url: URL) -> Problem? {
         #if os(Windows)
-            // Symbolic links need rights most Windows users do not have; none is created by this port.
-            return nil
+            // `fileExists` follows the link, so a link whose target is missing looks absent and would be replaced by a
+            // regular file. The attribute type is read without following it. (Windows reports a loop as a missing target.)
+            let type = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
+            guard type == .typeSymbolicLink else { return nil }
+            if FileManager.default.fileExists(atPath: url.path) { return nil }
+            return .brokenLink(destination: try? FileManager.default.destinationOfSymbolicLink(atPath: url.path))
         #else
         var info = stat()
         guard lstat(url.path, &info) == 0, info.st_mode & S_IFMT == S_IFLNK else { return nil }

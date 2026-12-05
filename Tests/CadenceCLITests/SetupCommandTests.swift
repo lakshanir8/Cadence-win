@@ -282,10 +282,10 @@ import Testing
         for mode in ["--print", "--apply"] {
             let result = try cli.run(["setup", "claude-code", mode], environment: Self.environment(claude: nil))
             #expect(result.status == 2, "\(mode): \(result.stderr)")
-            #expect(result.stderr.hasPrefix("cadence: ~/.claude/settings.json is a symbolic link to \(missing.path) that does not lead to a file"))
+            #expect(result.stderr.replacingOccurrences(of: "\\", with: "/").hasPrefix("cadence: ~/.claude/settings.json is a symbolic link to \(missing.path) that does not lead to a file"), "stderr: \(result.stderr)")
         }
         #expect(Self.snapshot(cli.userHome) == before)
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: settings.path)) == missing.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: settings.path))?.replacingOccurrences(of: "\\", with: "/") == missing.path)
     }
 
     // MARK: doctor
