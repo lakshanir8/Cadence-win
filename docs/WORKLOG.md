@@ -30,3 +30,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 22: cadence setup startup-task --print|--apply|--remove (Windows, schtasks ONLOGON running collect run --due); Windows effect UNTESTED
 - round 23: hook/MCP lookups accept cadence.exe on Windows (cadenceBinary prefers ~/.local/bin/cadence.exe; hook parser accepts cadence.exe; doctor finds the .exe behind the plain hook path). Windows effect UNTESTED
 - round 24: DemoYear time limit 60 s on Windows (one failure on a slow runner, measured time unknown); presence backfill message says Windows has no reader yet
+- round 25 (staged, not pushed with code changes): packaging/windows/AppxManifest.xml.in and scripts/package-msix.ps1 for a self-signed dev MSIX; UNTESTED, needs a CI step
