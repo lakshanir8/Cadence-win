@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   shell:
@@ -57,6 +57,22 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Exe "$PWD/windows-shell/target/release/cadence-shell.exe" -Name webview2
+      - name: Publish evidence to branch ci-evidence (screenshot and logs, no force-push)
+        if: always()
+        shell: pwsh
+        run: |
+          $run = "run-${{ github.run_id }}"
+          git config user.name Lakinstinct
+          git config user.email lakinstinct@users.noreply.github.com
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/ev/$run" | Out-Null
+          Copy-Item windows-shell/out/* "$env:RUNNER_TEMP/ev/$run" -ErrorAction SilentlyContinue
+          Copy-Item windows-ui/out/*webview2* "$env:RUNNER_TEMP/ev/$run" -ErrorAction SilentlyContinue
+          git fetch origin ci-evidence 2>$null
+          if ($LASTEXITCODE -eq 0) { git checkout -f -B ci-evidence FETCH_HEAD } else { git checkout --orphan ci-evidence; git rm -rf . | Out-Null }
+          Copy-Item -Recurse -Force "$env:RUNNER_TEMP/ev/$run" "./$run"
+          git add "$run"
+          git commit -m "evidence for $run"
+          git push origin HEAD:ci-evidence
       - name: Upload
         if: always()
         uses: actions/upload-artifact@v4
