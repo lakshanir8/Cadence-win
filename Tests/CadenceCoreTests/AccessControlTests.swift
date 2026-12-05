@@ -56,6 +56,15 @@ import Testing
         #expect(mode(AccessControl.decodeSaved(Data(utf16))) == 0o606)
     }
 
+    @Test func aSavedFileInUTF16WithoutAByteOrderMarkOrWithUTF8BOMDecodes() {
+        let text = "x.json\r\nD:PAI(A;;FRFX;;;BU)\r\n"
+        var plain: [UInt8] = []
+        for unit in text.utf16 { plain += [UInt8(unit & 0xFF), UInt8(unit >> 8)] }
+        #expect(mode(AccessControl.decodeSaved(Data(plain))) == 0o640)
+        #expect(mode(AccessControl.decodeSaved(Data([0xEF, 0xBB, 0xBF] + Array(text.utf8)))) == 0o640)
+        #expect(AccessControl.describeSaved(Data([0xFF, 0xFE, 0x78])).hasPrefix("3 bytes, first bytes: ff fe 78"))
+    }
+
     @Test func rightsFieldsParse() {
         #expect(AccessControl.mask("0x1") == 1)
         #expect(AccessControl.mask("FRFX") == 0x120089 | 0x1200a0)

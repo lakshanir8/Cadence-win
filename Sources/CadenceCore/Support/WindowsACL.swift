@@ -99,7 +99,7 @@ extension WindowsACL {
             return nil
         }
         guard let entries = AccessControl.entries(sddl: AccessControl.decodeSaved(data)) else {
-            lastFailure = "icacls /save wrote no DACL"
+            lastFailure = "icacls /save wrote no DACL (\(AccessControl.describeSaved(data)))"
             return nil
         }
         return AccessControl.posixMode(entries)

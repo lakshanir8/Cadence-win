@@ -134,13 +134,30 @@ enum AccessControl {
         return mode
     }
 
-    /// Decodes the file `icacls /save` writes: UTF-16 little-endian with a byte order mark, or UTF-8 as a fallback.
+    /// Decodes the file `icacls /save` writes: UTF-16 little-endian with a byte order mark, UTF-16 without one (every
+    /// second byte is zero for ASCII text), a UTF-8 byte order mark, or plain UTF-8. Stray NUL characters are dropped.
     static func decodeSaved(_ data: Data) -> String {
-        let bytes = [UInt8](data)
-        if bytes.count >= 2, bytes[0] == 0xFF, bytes[1] == 0xFE {
-            let units = stride(from: 2, to: bytes.count - 1, by: 2).map { UInt16(bytes[$0]) | (UInt16(bytes[$0 + 1]) << 8) }
+        var bytes = [UInt8](data)
+        func utf16(from start: Int) -> String {
+            let units = stride(from: start, to: bytes.count - 1, by: 2).map { UInt16(bytes[$0]) | (UInt16(bytes[$0 + 1]) << 8) }
             return String(decoding: units, as: UTF16.self)
         }
-        return String(decoding: bytes, as: UTF8.self)
+        var text: String
+        if bytes.count >= 2, bytes[0] == 0xFF, bytes[1] == 0xFE {
+            text = utf16(from: 2)
+        } else if bytes.count >= 4, bytes[1] == 0, bytes[3] == 0 {
+            text = utf16(from: 0)
+        } else {
+            if bytes.count >= 3, bytes[0] == 0xEF, bytes[1] == 0xBB, bytes[2] == 0xBF { bytes.removeFirst(3) }
+            text = String(decoding: bytes, as: UTF8.self)
+        }
+        text.removeAll { $0 == "\u{0}" || $0 == "\u{FEFF}" }
+        return text
+    }
+
+    /// The first bytes of a saved file as hex plus its length, for a failure message that shows what icacls wrote.
+    static func describeSaved(_ data: Data) -> String {
+        let head = [UInt8](data.prefix(24)).map { String(format: "%02x", $0) }.joined(separator: " ")
+        return "\(data.count) bytes, first bytes: \(head)"
     }
 }
