@@ -187,13 +187,20 @@ jobs:
           } catch { $_ | Out-String | Tee-Object $log -Append; $exportCode = 1 }
           "--- export exit code: $exportCode" | Tee-Object $log -Append
           if ($exportCode -ne 0) { exit $exportCode }
-          ">>> Import-Certificate Cert:\CurrentUser\TrustedPeople" | Tee-Object $log -Append
-          try {
-            Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' 2>&1 | Tee-Object $log -Append
-            $importCode = 0
-          } catch { $_ | Out-String | Tee-Object $log -Append; $importCode = 1 }
-          "--- import exit code: $importCode" | Tee-Object $log -Append
-          if ($importCode -ne 0) { exit $importCode }
+          $principal = [Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+          if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+            'ERROR: CI PowerShell is not elevated; cannot trust development package certificate in LocalMachine stores' | Tee-Object $log -Append
+            exit 1
+          }
+          foreach ($store in @('Cert:\LocalMachine\TrustedPeople','Cert:\LocalMachine\Root')) {
+            ">>> Import-Certificate Cert:\LocalMachine\TrustedPeople and Cert:\LocalMachine\Root: $store" | Tee-Object $log -Append
+            try {
+              Import-Certificate -FilePath $cer -CertStoreLocation $store 2>&1 | Tee-Object $log -Append
+              $importCode = 0
+            } catch { $_ | Out-String | Tee-Object $log -Append; $importCode = 1 }
+            "--- import $store exit code: $importCode" | Tee-Object $log -Append
+            if ($importCode -ne 0) { exit $importCode }
+          }
           ">>> Add-AppxPackage -Path dist/cadence-dev.msix" | Tee-Object $log -Append
           try {
             Add-AppxPackage -Path 'dist/cadence-dev.msix' -ErrorAction Stop 2>&1 | Tee-Object $log -Append
@@ -312,10 +319,12 @@ jobs:
           "Dropped interval-task job file 2: $intervalJob2" | Tee-Object $out -Append
           ">>> wait another 80 seconds for next scheduled run" | Tee-Object $out -Append
           Start-Sleep -Seconds 80
-          $taskLog = Join-Path $watchHome 'logs/collector-oncall.log'
+          $taskLog = Join-Path $cadenceHome 'logs/collector-oncall.log'
           "--- interval collector log ($taskLog)" | Tee-Object $out -Append
           if (Test-Path $taskLog) { Get-Content $taskLog -Raw | Tee-Object $out -Append } else { 'collector log not found' | Tee-Object $out -Append }
-          "--- interval collector invocation markers: $(if (Test-Path $taskLog) { (Select-String -Path $taskLog -Pattern 'RUN ci-interval').Count } else { 0 })" | Tee-Object $out -Append
+          $intervalRuns = if (Test-Path $taskLog) { (Select-String -Path $taskLog -Pattern 'RUN ci-interval').Count } else { 0 }
+          "--- interval collector invocation markers: $intervalRuns" | Tee-Object $out -Append
+          if ($intervalRuns -lt 2) { 'ERROR: expected at least two interval-triggered collector runs' | Tee-Object $out -Append; exit 1 }
           $env:CADENCE_HOME = $null
           $env:HOME = $env:USERPROFILE
           Run-Cadence @('doctor') | Out-Null
