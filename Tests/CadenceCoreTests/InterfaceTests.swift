@@ -40,6 +40,16 @@ import Testing
         #endif
     }
 
+    @Test(.enabled(if: isWindowsPlatform)) func windowsFileRootsDefaultToLocalAppData() {
+        func normal(_ path: String) -> String { path.replacingOccurrences(of: "\\", with: "/").lowercased() }
+        let home = URL(fileURLWithPath: "C:\\Users\\someone", isDirectory: true)
+        let fallback = FileRoots.resolve(environment: [:], userHome: home)
+        #expect(normal(fallback.home.path).hasSuffix("users/someone/appdata/local/" + AppIdentity.dataFolderName.lowercased()), "\(fallback.home.path)")
+        let local = FileRoots.resolve(environment: ["LOCALAPPDATA": "D:\\Data\\Local"], userHome: home)
+        #expect(normal(local.home.path).hasSuffix("data/local/" + AppIdentity.dataFolderName.lowercased()), "\(local.home.path)")
+        #expect(local.database.lastPathComponent == "cadence.db")
+    }
+
     @Test func manualClockMoves() {
         let clock = ManualClock(Date(timeIntervalSince1970: 0))
         clock.advance(by: 90)

@@ -211,11 +211,15 @@ import Testing
         #expect(probe.read() != before)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "removes a database file the test still holds open; Windows refuses (sharing violation 32); untested workaround")) func theProbeReadsAMissingFileAsUnreadableAndTheFileOnceItExists() throws {
+    @Test func theProbeReadsAMissingFileAsUnreadableAndTheFileOnceItExists() throws {
         let path = TestStore.tempDirectory("probe").appendingPathComponent("cadence.db").path
         let probe = StoreVersionProbe(path: path)
         #expect(probe.read() == .unreadable)
-        _ = try TestStore.make(path: path)
+        // The store is closed (released) before the file is removed: Windows refuses to delete a file that is open.
+        do {
+            let store = try TestStore.make(path: path)
+            withExtendedLifetime(store) {}
+        }
         guard case .version = probe.read() else { Issue.record("expected a version"); return }
         try FileManager.default.removeItem(atPath: path)
         #expect(probe.read() == .unreadable)
