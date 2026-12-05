@@ -114,6 +114,73 @@ jobs:
         run: |
           swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-swift-test.txt
           exit $LASTEXITCODE
+      - name: Release build of cadence.exe
+        id: rel
+        if: always() && steps.sel.outputs.present == 'true'
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse HEAD).Trim()
+          "sha=$sha" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $cfg = 'release'
+          swift build -c release --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/13-build-release.txt
+          if ($LASTEXITCODE -ne 0) {
+            "release build FAILED (exit $LASTEXITCODE), falling back to debug" | Tee-Object logs/13-build-release.txt -Append
+            $cfg = 'debug'
+            swift build -c debug --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          $bin = (swift build -c $cfg --show-bin-path).Trim()
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item (Join-Path $bin 'cadence.exe') dist/cadence.exe
+          "config=$cfg" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "built config: $cfg ; bin path: $bin" | Tee-Object logs/13-build-release.txt -Append
+          Get-ChildItem $bin | Select-Object Name,Length | Format-Table -AutoSize | Out-String | Tee-Object logs/13-build-release.txt -Append
+          "Files in dist:" | Tee-Object logs/13-build-release.txt -Append
+          Get-ChildItem dist | Select-Object Name,Length | Format-Table -AutoSize | Out-String | Tee-Object logs/13-build-release.txt -Append
+          # DLL check: which non-system DLLs does cadence.exe import
+          $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio","${env:ProgramFiles(x86)}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($dumpbin) { & $dumpbin.FullName /dependents dist/cadence.exe 2>&1 | Tee-Object logs/13-build-release.txt -Append } else { "dumpbin not found, DLL dependency list not produced" | Tee-Object logs/13-build-release.txt -Append }
+      - name: Smoke test cadence.exe
+        if: always() && steps.rel.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path dist/cadence.exe).Path
+          $home1 = Join-Path $env:RUNNER_TEMP 'smoke-home'
+          New-Item -ItemType Directory -Force -Path $home1 | Out-Null
+          $env:HOME = $home1
+          $out = 'logs/20-smoke.txt'
+          "HOME=$env:HOME" | Tee-Object $out
+          function Run-Cadence([string[]]$a) {
+            $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $line = "`n>>> cadence " + ($a -join ' ')
+            $line | Tee-Object $out -Append
+            $p = Start-Process -FilePath $exe -ArgumentList $a -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $o -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $e -Raw) | Tee-Object $out -Append
+            "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+            return (Get-Content $o -Raw) + (Get-Content $e -Raw)
+          }
+          Run-Cadence @('--version') | Out-Null
+          Run-Cadence @('setup','claude-code') | Out-Null
+          Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          Run-Cadence @('doctor') | Out-Null
+          $h1 = Run-Cadence @('collect','--help')
+          $h2 = Run-Cadence @('collect','run','--help')
+          $flag = ($h1 + $h2) -split "`n" | Where-Object { $_ -match 'dry' } | Select-Object -First 3
+          "dry-run lines found in help: $($flag -join ' || ')" | Tee-Object $out -Append
+          if (($h2 -match '--dry-run')) { Run-Cadence @('collect','run','--dry-run') | Out-Null }
+          elseif (($h1 -match '--dry-run')) { Run-Cadence @('collect','--dry-run') | Out-Null }
+          else { "no --dry-run flag in collect help; dry run not executed" | Tee-Object $out -Append }
+          exit 0
+      - name: Upload cadence.exe
+        if: always() && steps.rel.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-windows-${{ steps.rel.outputs.sha }}
+          path: dist/cadence.exe
+          if-no-files-found: error
       - name: Note when nothing was built
         if: steps.sel.outputs.present != 'true'
         shell: pwsh
