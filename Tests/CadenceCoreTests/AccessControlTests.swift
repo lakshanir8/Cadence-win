@@ -72,6 +72,30 @@ import Testing
         #expect(AccessControl.mask("ZZ") == 0)
     }
 
+    @Test func ownerAndUserAreReadFromTwoLinesAndCompared() {
+        let two = AccessControl.ownerAndUser(from: "BUILTIN\\Administrators\r\nRUNNER\\runneradmin\r\n")
+        #expect(two?.owner == "BUILTIN\\Administrators" && two?.user == "RUNNER\\runneradmin")
+        #expect(AccessControl.ownerAndUser(from: "one line only\n") == nil)
+        #expect(AccessControl.ownerAndUser(from: "") == nil)
+        #expect(AccessControl.ownerIsUser(owner: "RUNNER\\RunnerAdmin", user: "runner\\runneradmin"))
+        #expect(AccessControl.ownerIsUser(owner: "BUILTIN\\Administrators", user: "RUNNER\\x"))
+        #expect(!AccessControl.ownerIsUser(owner: "NT AUTHORITY\\SYSTEM", user: "RUNNER\\x"))
+        #expect(!AccessControl.ownerIsUser(owner: "RUNNER\\other", user: "RUNNER\\x"))
+    }
+
+    /// A file the test just wrote is owned by the current account (or Administrators). UNTESTED until CI.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsAFileYouWroteIsOwnedByYou() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("own-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let url = dir.appendingPathComponent("f.json")
+        try Data("{}".utf8).write(to: url)
+        PlatformFS.$aclFacts.withValue(true) {
+            #expect(WindowsACL.ownedByUser(of: url.path) == true, "\(WindowsACL.lastFailure)")
+            #expect(PlatformFS.facts(url, followSymlinks: false)?.ownedByUser == true)
+        }
+    }
+
     /// The Windows seam itself. Only meaningful on Windows; elsewhere chmod and stat already agree.
     @Test(.enabled(if: isWindowsPlatform)) func windowsRoundTripsModesThroughTheAcl() throws {
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent("acl-\(UUID().uuidString)")

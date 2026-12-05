@@ -104,4 +104,32 @@ extension WindowsACL {
         }
         return AccessControl.posixMode(entries)
     }
+
+    /// Whether `path` is owned by the current account (or by Administrators), asked of PowerShell: `(Get-Acl).Owner`
+    /// and the current identity name. Nil when PowerShell could not answer; `lastFailure` says why.
+    ///
+    /// STATUS: WRITTEN, not run on Windows. The text parsing is tested on Linux; the PowerShell call is proven only by CI.
+    static func ownedByUser(of path: String) -> Bool? {
+        let environment = ProcessInfo.processInfo.environment
+        let root = PlatformInfo.environmentValue("SystemRoot", in: environment) ?? "C:\\Windows"
+        let quoted = path.replacingOccurrences(of: "/", with: "\\").replacingOccurrences(of: "'", with: "''")
+        let script = "(Get-Acl -LiteralPath '\(quoted)').Owner; [Security.Principal.WindowsIdentity]::GetCurrent().Name"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
+        process.arguments = ["-NoProfile", "-NonInteractive", "-Command", script]
+        let out = Pipe()
+        process.standardOutput = out
+        process.standardError = FileHandle.nullDevice
+        do { try process.run() } catch {
+            lastFailure = "powershell could not start: \(error)"
+            return nil
+        }
+        let data = out.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0, let parsed = AccessControl.ownerAndUser(from: String(decoding: data, as: UTF8.self)) else {
+            lastFailure = "powershell owner query ended with status \(process.terminationStatus), \(data.count) bytes"
+            return nil
+        }
+        return AccessControl.ownerIsUser(owner: parsed.owner, user: parsed.user)
+    }
 }

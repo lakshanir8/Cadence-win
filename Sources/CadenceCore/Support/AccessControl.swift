@@ -160,4 +160,20 @@ enum AccessControl {
         let head = [UInt8](data.prefix(24)).map { String(format: "%02x", $0) }.joined(separator: " ")
         return "\(data.count) bytes, first bytes: \(head)"
     }
+
+    /// Who owns a file, from the two lines `WindowsACL.ownedByUser` asks PowerShell for: the file owner, then the
+    /// current account, both as `DOMAIN\name`. Nil when the text does not have two non-empty lines (unknown).
+    static func ownerAndUser(from text: String) -> (owner: String, user: String)? {
+        let lines = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard lines.count >= 2 else { return nil }
+        return (lines[lines.count - 2], lines[lines.count - 1])
+    }
+
+    /// True when `owner` is the current account, or the Administrators group (files made by an elevated account are
+    /// owned by it). Account names are compared as text, case-insensitively; both come from the same Windows.
+    static func ownerIsUser(owner: String, user: String) -> Bool {
+        let owner = owner.lowercased(), user = user.lowercased()
+        return owner == user || owner == "builtin\\administrators"
+    }
 }

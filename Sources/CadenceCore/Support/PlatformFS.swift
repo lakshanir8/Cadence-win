@@ -83,12 +83,14 @@ enum PlatformFS {
             let type = attributes?[.type] as? FileAttributeType
             // The data folder lives under %LOCALAPPDATA% and is restricted to the current user by `restrictToUser`.
             // Mode bits come from the DACL (AccessControl, read with icacls /save) when ACL facts are on. If the ACL
-            // cannot be read the old fixed answer stands. Ownership is NOT read yet.
+            // cannot be read the old fixed answer stands. Ownership is read with PowerShell (Get-Acl) under the same opt-in.
             var mode = 0o600
+            var owned = true
             if aclFacts || ProcessInfo.processInfo.environment["CADENCE_ACL_FACTS"] == "1" {
                 mode = WindowsACL.posixMode(of: url.path) ?? 0o600
+                owned = WindowsACL.ownedByUser(of: url.path) ?? true  // unknown stays "yours", like the mode fallback
             }
-            return Facts(regular: type == .typeRegular, ownedByUser: true, mode: mode)
+            return Facts(regular: type == .typeRegular, ownedByUser: owned, mode: mode)
         #else
             var info = stat()
             let result = followSymlinks ? stat(url.path, &info) : lstat(url.path, &info)
