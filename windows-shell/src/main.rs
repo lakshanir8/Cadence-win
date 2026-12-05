@@ -2,7 +2,7 @@
 // from a custom protocol, so nothing is fetched from the network. The data layer (the `cadence` CLI) is the next step:
 // the page talks to Rust through window.ipc.postMessage.
 //
-// `--smoke FILE`: once the page has loaded, write "SMOKE-OK ..." to FILE and exit. No FILE means it never loaded.
+// `--smoke FILE`: run the in-page click-through (selftest.js), write "SMOKE-OK" or "SMOKE-FAIL" plus the JSON results to FILE and exit. No FILE means it never finished.
 use include_dir::{include_dir, Dir};
 use std::borrow::Cow;
 use tao::{
@@ -62,13 +62,12 @@ fn main() {
                 None => Response::builder().status(404).body(Cow::Borrowed(&b"not found"[..])).unwrap(),
             }
         })
-        .with_initialization_script(
-            "window.addEventListener('load',()=>{setTimeout(()=>{window.ipc.postMessage('ready|'+document.title+'|tabs='+document.querySelectorAll('nav a').length+'|w='+innerWidth)},1500)})",
-        )
+        .with_initialization_script(if smoke.is_some() { include_str!("selftest.js") } else { "" })
         .with_ipc_handler(move |req| {
             let body = req.body().to_string();
-            if let (Some(p), true) = (&smoke_path, body.starts_with("ready|")) {
-                let _ = std::fs::write(p, format!("SMOKE-OK {body}\n"));
+            if let (Some(p), true) = (&smoke_path, body.starts_with("done|")) {
+                let verdict = if body.starts_with("done|PASS") { "SMOKE-OK" } else { "SMOKE-FAIL" };
+                let _ = std::fs::write(p, format!("{verdict} {body}\n"));
                 std::process::exit(0);
             }
         })
