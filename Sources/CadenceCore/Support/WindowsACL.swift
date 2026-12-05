@@ -113,7 +113,7 @@ extension WindowsACL {
         let environment = ProcessInfo.processInfo.environment
         let root = PlatformInfo.environmentValue("SystemRoot", in: environment) ?? "C:\\Windows"
         let quoted = path.replacingOccurrences(of: "/", with: "\\").replacingOccurrences(of: "'", with: "''")
-        let script = "$o=(Get-Acl -LiteralPath '\(quoted)').Owner; $u=[Security.Principal.WindowsIdentity]::GetCurrent().Name; Write-Output ('{0}|{1}' -f $o,$u)"
+        let script = "try { $o=[System.IO.File]::GetAccessControl('\(quoted)').GetOwner([System.Security.Principal.NTAccount]).Value; $u=[Security.Principal.WindowsIdentity]::GetCurrent().Name; Write-Output ('{0}|{1}' -f $o,$u) } catch { Write-Output ('ERR|' + $_.Exception.Message) }"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
         process.arguments = ["-NoProfile", "-NonInteractive", "-Command", script]

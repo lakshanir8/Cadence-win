@@ -169,6 +169,7 @@ enum AccessControl {
         if let piped, let bar = piped.firstIndex(of: "|") {
             let owner = String(piped[..<bar]).trimmingCharacters(in: .whitespaces)
             let user = String(piped[piped.index(after: bar)...]).trimmingCharacters(in: .whitespaces)
+            if owner == "ERR" { return nil }  // PowerShell caught an error and printed its message
             if !owner.isEmpty && !user.isEmpty { return (owner, user) }
         }
         let lines = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })

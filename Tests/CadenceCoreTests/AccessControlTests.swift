@@ -78,6 +78,7 @@ import Testing
         #expect(AccessControl.ownerAndUser(from: "one line only\n") == nil)
         #expect(AccessControl.ownerAndUser(from: "") == nil)
         let bar = AccessControl.ownerAndUser(from: "BUILTIN\\Administrators|RUNNER\\runneradmin\r\n")
+        #expect(AccessControl.ownerAndUser(from: "ERR|boom\r\n") == nil)
         #expect(bar?.owner == "BUILTIN\\Administrators" && bar?.user == "RUNNER\\runneradmin")
         #expect(AccessControl.ownerIsUser(owner: "RUNNER\\RunnerAdmin", user: "runner\\runneradmin"))
         #expect(AccessControl.ownerIsUser(owner: "BUILTIN\\Administrators", user: "RUNNER\\x"))
