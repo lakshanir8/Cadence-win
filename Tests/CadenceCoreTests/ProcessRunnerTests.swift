@@ -136,6 +136,16 @@ import Testing
         #expect(result.timedOut && !result.succeeded && elapsed < 10, "took \(elapsed) s")
     }
 
+    /// Windows twin of aCommandThatIgnoresSIGTERMIsKilled: the child ignores Ctrl+C and Ctrl+Break, then sleeps. The
+    /// runner must still end it at the timeout (Windows ends a process with TerminateProcess, which cannot be ignored).
+    @Test(.enabled(if: isWindowsPlatform)) func windowsACommandThatIgnoresInterruptsIsKilled() throws {
+        let code = "import signal,time;signal.signal(signal.SIGINT,signal.SIG_IGN);signal.signal(signal.SIGBREAK,signal.SIG_IGN);time.sleep(30)"
+        let start = Date()
+        let result = try python(code, timeout: .milliseconds(500), killGrace: .milliseconds(300))
+        let elapsed = Date().timeIntervalSince(start)
+        #expect(result.timedOut && !result.succeeded && elapsed < 10, "took \(elapsed) s")
+    }
+
     /// Windows twin of theTimeoutReachesEverythingTheCommandStarted: the child starts a grandchild that shares its
     /// output pipe. If the runner stops only the child, the grandchild keeps the pipe open and the run does not return.
     @Test(.enabled(if: isWindowsPlatform)) func windowsTheTimeoutReachesTheGrandchildToo() throws {
