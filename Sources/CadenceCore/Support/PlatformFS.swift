@@ -21,6 +21,11 @@ enum PlatformFS {
         var mode: Int
     }
 
+    /// Windows only: when true, `facts` asks icacls who can open the file and reports mode 0o666 if Everyone, Users or
+    /// Authenticated Users can. Off by default (it starts a process per file); `CADENCE_ACL_FACTS=1` turns it on for a
+    /// run, and tests switch it on for one test with `PlatformFS.$aclFacts.withValue(true) { ... }`.
+    @TaskLocal static var aclFacts = false
+
     // MARK: remove, replace, sync
 
     @discardableResult
@@ -75,7 +80,18 @@ enum PlatformFS {
             let attributes = try? FileManager.default.attributesOfItem(atPath: url.path)
             let type = attributes?[.type] as? FileAttributeType
             // The data folder lives under %LOCALAPPDATA% and is restricted to the current user by `restrictToUser`.
-            return Facts(regular: type == .typeRegular, ownedByUser: true, mode: 0o600)
+            var mode = 0o600
+            if aclFacts || ProcessInfo.processInfo.environment["CADENCE_ACL_FACTS"] == "1" {
+                let user = ProcessInfo.processInfo.environment["USERNAME"] ?? ""
+                // An unreadable ACL keeps the old answer (0o600) rather than refusing everything.
+                if let broad = WindowsACL.broadAccounts(
+                    of: url.path, user: user, runner: SystemProcessRunner(), workingDirectory: url.deletingLastPathComponent(),
+                    environment: ProcessInfo.processInfo.environment), !broad.isEmpty
+                {
+                    mode = 0o666
+                }
+            }
+            return Facts(regular: type == .typeRegular, ownedByUser: true, mode: mode)
         #else
             var info = stat()
             let result = followSymlinks ? stat(url.path, &info) : lstat(url.path, &info)

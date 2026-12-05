@@ -43,3 +43,5 @@ Replacement plan and per-test status: see the report to the project owner (WINDO
 Round 27: Windows twins windowsTheTimeoutReachesTheGrandchildToo and windowsABackgroundChildCannotHoldTheRunOpen added (python parent plus sleeping grandchild). The two POSIX tests stay skipped. UNTESTED on Windows until CI; if they fail, a Job Object is the planned fix.
 
 Round 28: aSymlinkedApprovalsFileIsNotTrusted and setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing now run on Windows when the account can create symbolic links (probe at start); aCiRunnerCanCreateSymbolicLinks fails on CI if it cannot. UNTESTED on Windows until CI. The other symlink tests (also mode-dependent) stay skipped.
+
+Round 29: opt-in ACL file facts on Windows (PlatformFS.aclFacts task-local or CADENCE_ACL_FACTS=1; off by default because it starts icacls per file). Twins windowsApprovalsInAFileEveryoneCanWriteAreNotTrusted and windowsAConfigEveryoneCanReadTurnsCollectorsOff added; the POSIX mode tests stay skipped. UNTESTED on Windows until CI. Job-file twin and a default-on switch are not done.

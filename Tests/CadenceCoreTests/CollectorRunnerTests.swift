@@ -169,6 +169,55 @@ import Testing
         #expect(try runner.run(name: "oncall", window: Self.window) == .refused(.notApproved))
     }
 
+    /// Runs icacls on a test file. Windows only.
+    static func icacls(_ path: String, _ arguments: [String]) throws {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\icacls.exe")
+        process.arguments = [path.replacingOccurrences(of: "/", with: "\\")] + arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0, "icacls \(arguments)")
+    }
+
+    /// Cuts inherited access from a test file and leaves only the current user, so the test starts from a known state.
+    static func limitToUser(_ path: String) throws {
+        let user = ProcessInfo.processInfo.environment["USERNAME"] ?? ""
+        try icacls(path, ["/grant:r", "\(user):F"])
+        try icacls(path, ["/inheritance:r"])
+    }
+
+    /// Windows twin of approvalsInAFileOthersCanWriteAreNotTrusted: Everyone is given write access to the file.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsApprovalsInAFileEveryoneCanWriteAreNotTrusted() throws {
+        let f = try Fixture(collectors: [Self.oncall])
+        let runner = f.runner(FakeRunner(Self.output(Self.envelope())))
+        try f.approveAll(runner)
+        try Self.limitToUser(runner.approvalsFile.path)
+        try PlatformFS.$aclFacts.withValue(true) {
+            #expect(try runner.run(name: "oncall", window: Self.window) != .refused(.notApproved), "baseline: user-only approvals are trusted")
+            try Self.icacls(runner.approvalsFile.path, ["/grant", "Everyone:(W)"])
+            #expect(try runner.run(name: "oncall", window: Self.window) == .refused(.notApproved))
+        }
+    }
+
+    /// Windows twin of aConfigOthersCanReadTurnsCollectorsOff: Everyone is given read access to config.json.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsAConfigEveryoneCanReadTurnsCollectorsOff() throws {
+        let f = try Fixture(collectors: [Self.oncall])
+        let fake = FakeRunner(Self.output(Self.envelope()))
+        let runner = f.runner(fake)
+        try f.approveAll(runner)
+        try Self.limitToUser(f.roots.config.path)
+        try PlatformFS.$aclFacts.withValue(true) {
+            try Self.icacls(f.roots.config.path, ["/grant", "Everyone:(R)"])
+            guard case .refused(.unsafeConfig) = try runner.run(name: "oncall", window: Self.window) else {
+                Issue.record("expected the config to be refused")
+                return
+            }
+            #expect(fake.requests.isEmpty)
+        }
+    }
+
     @Test func runsAreSerialAcrossCollectors() throws {
         let f = try Fixture(collectors: [Self.oncall])
         let runner = f.runner(FakeRunner(Self.output(Self.envelope())))
