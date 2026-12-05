@@ -63,7 +63,7 @@ import Testing
             let line = #"{"cadence":"envelope/1","collector":"\#(name)","run":"r1","generated_at":"2026-10-01T10:00:00+00:00","window":{"since":"%s","until":"%s"}}"#
             let source = """
                 import sys
-                sys.stdout.buffer.write(("\(line)" % (sys.argv[1], sys.argv[2])).encode() + b"\\n")
+                sys.stdout.buffer.write(('\(line)' % (sys.argv[1], sys.argv[2])).encode() + b"\\n")
 
                 """
             try Data(source.utf8).write(to: script)

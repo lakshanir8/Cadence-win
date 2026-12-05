@@ -240,7 +240,7 @@ import Testing
         #expect(request.executable == "/bin/sh")
         #expect(request.arguments == ["/opt/collectors/oncall.sh", "--from=2026-09-18", "2026-09-21"])
         #expect(request.environment == [
-            "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "HOME": "/home/sample", "LANG": "en_US.UTF-8", "TZ": "Asia/Kolkata",
+            "PATH": (isWindowsPlatform ? PlatformInfo.defaultChildPath : "/usr/bin:/bin:/usr/sbin:/sbin"), "HOME": "/home/sample", "LANG": "en_US.UTF-8", "TZ": "Asia/Kolkata",
             "ROTA": "{since}",
         ])
         #expect(request.stdin == nil)

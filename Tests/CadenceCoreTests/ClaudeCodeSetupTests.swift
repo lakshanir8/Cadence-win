@@ -477,7 +477,7 @@ import Testing
         let home = ClaudeHome()
         let bin = home.installFakeClaude()
         let setup = ClaudeCodeSetup(
-            userHome: home.home, environment: ["PATH": "relative/bin:.::\(bin.path):../up:bin"], runner: home.runner)
+            userHome: home.home, environment: ["PATH": ["relative/bin", ".", "", bin.path, "../up", "bin"].joined(separator: String(PlatformInfo.pathListSeparator))], runner: home.runner)
         _ = try setup.apply()
         let request = try #require(home.runner.requests.first)
         #expect(request.environment["PATH"] == bin.path)
