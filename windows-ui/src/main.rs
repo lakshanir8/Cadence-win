@@ -22,7 +22,7 @@ struct App {
 
 /// `--smoke FILE`: open the window, draw some frames, write what happened to FILE, close.
 /// Used by the AppContainer test. Reports the GPU adapter eframe got.
-struct Smoke { file: String, started: std::time::Instant, frames: u32 }
+struct Smoke { file: String, started: std::time::Instant, frames: u32, first_frame_ms: Option<u128>, day_ms: Option<u128> }
 
 fn fetch(cli: &Cli) -> Result<DayView, String> {
     let v = cli.today().map_err(|e: CliError| e.message)?;
@@ -59,16 +59,17 @@ impl eframe::App for App {
         let ctx = ui.ctx().clone();
         if let Some(sm) = &mut self.smoke {
             sm.frames += 1;
+            if sm.first_frame_ms.is_none() { sm.first_frame_ms = Some(sm.started.elapsed().as_millis()); }
             if sm.frames >= 30 && sm.started.elapsed().as_secs() >= 3 {
                 let adapter = frame.wgpu_render_state().map(|r| format!("{:?}", r.adapter.get_info())).unwrap_or_else(|| "no wgpu render state".into());
                 let today = match &self.day { Some(d) => format!("ok date={} tasks={} entries={}", d.date, d.tasks.len(), d.entries.len()), None => format!("no day loaded; error={:?}", self.error) };
-                let _ = std::fs::write(&sm.file, format!("SMOKE-OK frames={}\nadapter={}\ncli_today={}\n", sm.frames, adapter, today));
+                let _ = std::fs::write(&sm.file, format!("SMOKE-OK frames={}\nadapter={}\ncli_today={}\nfirst_frame_ms_after_main_start={:?}\nday_rendered_ms_after_main_start={:?}\n", sm.frames, adapter, today, sm.first_frame_ms, sm.day_ms));
                 ctx.send_viewport_cmd(egui::ViewportCommand::Close);
             }
         }
         while let Ok(m) = self.rx.try_recv() {
             match m {
-                Msg::Day(Ok(d)) => { self.day = Some(d); self.error = None; }
+                Msg::Day(Ok(d)) => { self.day = Some(d); self.error = None; if let Some(sm) = &mut self.smoke { if sm.day_ms.is_none() { sm.day_ms = Some(sm.started.elapsed().as_millis()); } } }
                 Msg::Day(Err(e)) => self.error = Some(e),
                 Msg::Done(Ok(l)) => { self.busy = false; self.status = format!("{l}: ok"); self.refresh(); }
                 Msg::Done(Err(e)) => { self.busy = false; self.status = format!("failed: {e}"); }
@@ -149,6 +150,7 @@ impl eframe::App for App {
 }
 
 fn main() {
+    let t0 = std::time::Instant::now();
     let args: Vec<String> = std::env::args().collect();
     let smoke_file = args.iter().position(|a| a == "--smoke").and_then(|i| args.get(i + 1)).cloned();
     let opts = eframe::NativeOptions {
@@ -158,7 +160,8 @@ fn main() {
     let sf = smoke_file.clone();
     let r = eframe::run_native("Cadence", opts, Box::new(move |_| {
         let mut a = App::new();
-        a.smoke = sf.map(|file| Smoke { file, started: std::time::Instant::now(), frames: 0 });
+        let _ = &a;
+        a.smoke = sf.map(|file| Smoke { file, started: t0, frames: 0, first_frame_ms: None, day_ms: None });
         Ok(Box::new(a))
     }));
     if let Err(e) = r {

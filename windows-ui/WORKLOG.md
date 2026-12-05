@@ -15,3 +15,6 @@
 - Run 47416955585: AppContainer window test passed for egui (default and dx12), iced and Avalonia (all backends). Runner has no GPU (software WARP). Found: Stdio::null() fails inside the container; switched to piped stdin, local tests pass (4/4). Probe now uses cmd.exe as the stand-in CLI. Re-run pending.
 
 - Run 47419911599 (4f04058): container spawn of a stand-in CLI works after the Stdio fix; all three toolkits' window tests pass again. Real cadence.exe in the container still untested.
+
+## 2026-12-06
+- Smoke file now also records first_frame_ms and day_rendered_ms, both measured from the start of main() (excludes OS process launch and DLL load). Windows runner has no GPU (WARP), so numbers are a software-render bound. Not yet run.
