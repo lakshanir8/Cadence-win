@@ -16,7 +16,11 @@ Copy-Item $Exe "$stage\cadence.exe"
 [IO.File]::WriteAllBytes("$stage\Assets\logo.png", [Convert]::FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="))
 (Get-Content packaging\windows\AppxManifest.xml.in -Raw).Replace("@VERSION@", $Version).Replace("@PUBLISHER@", $publisher) |
   Set-Content "$stage\AppxManifest.xml" -Encoding utf8
-$sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64" -Directory | Sort-Object Name -Descending | Select-Object -First 1
+$sdk = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe" |
+    Where-Object { Test-Path (Join-Path $_.DirectoryName "signtool.exe") } |
+    Sort-Object { [version]$_.Directory.Parent.Name } -Descending | Select-Object -First 1 | ForEach-Object { $_.Directory }
+if (-not $sdk) { throw "no Windows SDK with makeappx.exe and signtool.exe found" }
+Write-Host "using SDK tools in $($sdk.FullName)"
 $makeappx = Join-Path $sdk.FullName "makeappx.exe"
 $signtool = Join-Path $sdk.FullName "signtool.exe"
 & $makeappx pack /d $stage /p $Out /o

@@ -5,7 +5,7 @@ import Foundation
 struct CollectCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "collect", abstract: "Run collectors, approve their commands and see how they are doing.",
-        subcommands: [CollectRunCommand.self, CollectApproveCommand.self, CollectStatusCommand.self])
+        subcommands: [CollectRunCommand.self, CollectApproveCommand.self, CollectStatusCommand.self, CollectWatchCommand.self])
 }
 
 /// The absolute path of the running binary, with symlinks resolved so `~/.local/bin/cadence` and the copy inside the
@@ -254,5 +254,42 @@ struct CollectStatusCommand: ParsableCommand {
             if lines.isEmpty { lines = ["no collectors in config.json"] }
             return Rendered(human: lines.joined(separator: "\n"), json: ["collectors": .array(items)])
         }
+    }
+}
+
+/// `cadence collect watch`: stays running and runs `cadence collect run --due` whenever a job file appears in jobs/.
+/// This is what launchd's WatchPaths does on macOS; the Windows startup task starts it at sign-in.
+struct CollectWatchCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "watch", abstract: "Run collect run --due whenever a job file appears in jobs/.",
+        discussion: "Runs until stopped. It also runs once at start when jobs are already waiting.")
+
+    @Option(name: .customLong("poll-seconds"), help: "How often to look at the folder.") var pollSeconds = 2
+    @Option(name: .customLong("max-seconds"), help: "Stop after this many seconds (for tests); 0 means never.") var maxSeconds = 0
+
+    func run() throws {
+        guard pollSeconds >= 1, maxSeconds >= 0 else { throw ValidationError("--poll-seconds must be 1 or more") }
+        let context = CLIContext.current()
+        let executable = currentExecutablePath()
+        let deadline = maxSeconds > 0 ? Date().addingTimeInterval(TimeInterval(maxSeconds)) : nil
+        try FileManager.default.createDirectory(at: context.roots.jobs, withIntermediateDirectories: true)
+        let watcher = FolderWatcher(folder: context.roots.jobs)
+        FileHandle.standardOutput.write(Data("watching \(context.roots.jobs.path)\n".utf8))
+        let fired = watcher.run(
+            stop: { deadline.map { Date() >= $0 } ?? false },
+            pause: { Thread.sleep(forTimeInterval: TimeInterval(pollSeconds)) },
+            onChange: {
+                let request = ProcessRequest(
+                    executable: executable, arguments: ["collect", "run", "--due"], environment: context.environment,
+                    workingDirectory: context.userHome, timeout: .seconds(600))
+                let line: String
+                if let result = try? SystemProcessRunner().run(request) {
+                    line = "ran collect run --due, \(result.succeeded ? "ok" : "failed")"
+                } else {
+                    line = "could not start collect run --due"
+                }
+                FileHandle.standardOutput.write(Data((line + "\n").utf8))
+            })
+        FileHandle.standardOutput.write(Data("stopped after \(fired) runs\n".utf8))
     }
 }

@@ -505,3 +505,44 @@ import Testing
         #expect(plist["WatchPaths"] as? [String] == ["@JOBS_PATH@"])
     }
 }
+
+@Suite struct FolderWatcherTests {
+    @Test func firesAtStartForWaitingJobsAndWhenAFileAppears() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try Data("{}".utf8).write(to: folder.appendingPathComponent("a.json"))
+        var looks = 0
+        var fired = 0
+        let total = FolderWatcher(folder: folder).run(
+            stop: { looks >= 4 },
+            pause: {
+                looks += 1
+                if looks == 2 { try? Data("{}".utf8).write(to: folder.appendingPathComponent("b.json")) }
+            },
+            onChange: {
+                fired += 1
+                // The handled jobs go away, as collect run --due removes them.
+                for name in (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] {
+                    try? FileManager.default.removeItem(at: folder.appendingPathComponent(name))
+                }
+            })
+        #expect(total == 2 && fired == 2)
+    }
+
+    @Test func ignoresHiddenAndNonJobFiles() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("watch-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        var looks = 0
+        let total = FolderWatcher(folder: folder).run(
+            stop: { looks >= 3 },
+            pause: {
+                looks += 1
+                try? Data("x".utf8).write(to: folder.appendingPathComponent(".hidden.json"))
+                try? Data("x".utf8).write(to: folder.appendingPathComponent("note.txt"))
+            },
+            onChange: {})
+        #expect(total == 0)
+    }
+}

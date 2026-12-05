@@ -475,13 +475,37 @@ import Testing
 }
 
 @Suite struct WindowsStartupTaskTests {
-    @Test func theTaskArgumentsAreExact() {
-        let task = WindowsStartupTask(
+    func task(interval: Int = 15) -> WindowsStartupTask {
+        WindowsStartupTask(
             label: "x.agent", executable: "C:\\Tools\\cadence.exe", environment: [:],
-            workingDirectory: URL(fileURLWithPath: "/tmp"), runner: SystemProcessRunner())
-        #expect(task.createArguments == ["/Create", "/TN", "x.agent", "/SC", "ONLOGON", "/TR", "\"C:\\Tools\\cadence.exe\" collect run --due", "/RL", "LIMITED", "/F"])
-        #expect(task.removeArguments == ["/Delete", "/TN", "x.agent", "/F"])
-        #expect(task.plan.contains("when you sign in"))
+            workingDirectory: URL(fileURLWithPath: "/tmp"), runner: SystemProcessRunner(), intervalMinutes: interval)
+    }
+
+    @Test func theTaskFilesCarryTheSameTriggersAsTheMacAgent() {
+        let interval = task().intervalTaskXML
+        #expect(interval.contains("<LogonTrigger>"))
+        #expect(interval.contains("<Interval>PT15M</Interval>"))
+        #expect(interval.contains("<Command>C:\\Tools\\cadence.exe</Command>"))
+        #expect(interval.contains("<Arguments>collect run --due</Arguments>"))
+        #expect(task(interval: 1).intervalTaskXML.contains("<Interval>PT1M</Interval>"))
+        let watch = task().watchTaskXML
+        #expect(watch.contains("<LogonTrigger>") && !watch.contains("<TimeTrigger>"))
+        #expect(watch.contains("<Arguments>collect watch</Arguments>"))
+        #expect(watch.contains("<ExecutionTimeLimit>PT0S</ExecutionTimeLimit>") && watch.contains("<RestartOnFailure>"))
+    }
+
+    @Test func theCommandsAreExact() {
+        let t = task()
+        #expect(t.createArguments(task: "x.agent", xmlPath: "C:\\t.xml") == ["/Create", "/TN", "x.agent", "/XML", "C:\\t.xml", "/F"])
+        #expect(t.removeArguments(task: "x.agent.watch") == ["/Delete", "/TN", "x.agent.watch", "/F"])
+        #expect(t.plan.contains("every 15 minutes") && t.plan.contains("x.agent.watch"))
+    }
+
+    @Test func pathsWithSpecialCharactersAreEscaped() {
+        let t = WindowsStartupTask(
+            label: "x", executable: "C:\\A&B\\<c>.exe", environment: [:], workingDirectory: URL(fileURLWithPath: "/tmp"),
+            runner: SystemProcessRunner())
+        #expect(t.intervalTaskXML.contains("C:\\A&amp;B\\&lt;c&gt;.exe"))
     }
 }
 

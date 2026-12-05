@@ -45,8 +45,8 @@ struct ClaudeCodeSetupCommand: ParsableCommand {
     }
 }
 
-/// `cadence setup startup-task --print|--apply|--remove`: Windows only. Registers `cadence collect run --due` with
-/// Task Scheduler to run when you sign in.
+/// `cadence setup startup-task --print|--apply|--remove`: Windows only. Registers two Task Scheduler tasks: `collect run --due` at
+/// sign-in and every 15 minutes, and `collect watch` at sign-in (the folder watcher).
 struct StartupTaskSetupCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "startup-task",
@@ -56,10 +56,12 @@ struct StartupTaskSetupCommand: ParsableCommand {
     @Flag(name: .customLong("print"), help: "Show what --apply would do and change nothing.") var printOnly = false
     @Flag(name: .customLong("apply"), help: "Register the task.") var apply = false
     @Flag(name: .customLong("remove"), help: "Remove the task.") var remove = false
+    @Option(name: .customLong("interval-minutes"), help: "Minutes between collector runs (default 15, like the macOS agent).") var interval = WindowsStartupTask.defaultIntervalMinutes
     @OptionGroup var output: OutputOptions
 
     func run() throws {
         try output.run { context in
+            guard (1...1440).contains(interval) else { throw CadenceError.usage("--interval-minutes must be between 1 and 1440") }
             guard [printOnly, apply, remove].filter({ $0 }).count == 1 else {
                 throw CadenceError.usage("choose one of --print, --apply and --remove; --print changes nothing")
             }
@@ -73,10 +75,11 @@ struct StartupTaskSetupCommand: ParsableCommand {
             let label = AgentChecks.label(environment: context.environment)
             let task = WindowsStartupTask(
                 label: label, executable: path.replacingOccurrences(of: "/", with: "\\"),
-                environment: context.environment, workingDirectory: context.userHome, runner: SystemProcessRunner())
+                environment: context.environment, workingDirectory: context.userHome, runner: SystemProcessRunner(),
+                intervalMinutes: interval, scratchFolder: context.roots.state)
             let text: String
             if printOnly { text = task.plan } else if apply { text = try task.create() } else { text = try task.remove() }
-            return Rendered(human: text, json: ["label": .string(label), "command": .string(task.command), "changed": .bool(!printOnly)])
+            return Rendered(human: text, json: ["label": .string(label), "watch_label": .string(task.watchLabel), "command": .string(task.command), "interval_minutes": .int(Int64(interval)), "changed": .bool(!printOnly)])
         }
     }
 }
