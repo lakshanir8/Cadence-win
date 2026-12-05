@@ -3,11 +3,14 @@ import Foundation
 /// Where the code is running, for the checks that only make sense on a Mac.
 public enum HostPlatform: Sendable, Equatable {
     case macOS
+    case windows
     case other
 
     public static var current: HostPlatform {
         #if os(macOS)
             .macOS
+        #elseif os(Windows)
+            .windows
         #else
             .other
         #endif
@@ -223,6 +226,7 @@ public struct AgentChecks: Sendable {
 
     func collectorAgent() -> Result {
         let name = "agent"
+        if platform == .windows { return windowsStartupTask(name) }
         guard platform == .macOS else { return ok(name, "not applicable on this system") }
         let label = agentLabel
         let request = ProcessRequest(
@@ -249,6 +253,29 @@ public struct AgentChecks: Sendable {
         return warn(
             name,
             "not loaded; Cadence.app registers it at first launch, and until then collectors run only when you run cadence collect run"
+        )
+    }
+
+    /// Windows: asks Task Scheduler (`schtasks /Query`, read-only) whether a task named like the agent label exists.
+    /// Nothing registers that task yet, so "not registered" is the normal answer today.
+    func windowsStartupTask(_ name: String) -> Result {
+        let label = agentLabel
+        var env = ["PATH": PlatformInfo.defaultChildPath]
+        if let root = PlatformInfo.environmentValue("SystemRoot", in: environment) { env["SystemRoot"] = root }
+        let request = ProcessRequest(
+            executable: "C:\\Windows\\System32\\schtasks.exe", arguments: ["/Query", "/TN", label],
+            environment: env, workingDirectory: paths.userHome, timeout: .seconds(10))
+        let result: ProcessResult
+        do {
+            result = try runner.run(request)
+        } catch {
+            return warn(name, "unknown, schtasks could not be run")
+        }
+        if result.timedOut { return warn(name, "unknown, schtasks did not answer in time") }
+        if result.succeeded { return ok(name, "Task Scheduler has a task named \(label)") }
+        return warn(
+            name,
+            "no Task Scheduler task named \(label); nothing registers it yet, so collectors run only when you run cadence collect run"
         )
     }
 

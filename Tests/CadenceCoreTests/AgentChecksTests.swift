@@ -392,6 +392,21 @@ import Testing
         #expect(f.runner.requests.isEmpty)
     }
 
+    @Test func onWindowsTheStartupTaskIsAskedFromTaskScheduler() throws {
+        let f = Fixture()
+        f.runner.answer(with: .success(.exited(0, stdout: "TaskName Status\n")))
+        let found = try f.check("agent", platform: .windows)
+        #expect(found.level == .ok)
+        let request = try #require(f.runner.requests.first)
+        #expect(request.executable == "C:\\Windows\\System32\\schtasks.exe")
+        #expect(request.arguments == ["/Query", "/TN", "in.ashwingopalsamy.cadence.agent"])
+        let g = Fixture()
+        g.runner.answer(with: .success(.exited(1, stdout: "")))
+        let missing = try g.check("agent", platform: .windows)
+        #expect(missing.level == .warn)
+        #expect(missing.detail.hasPrefix("no Task Scheduler task named"))
+    }
+
     @Test func aLoadedAgentIsOk() throws {
         let f = Fixture()
         f.runner.answer(with: .success(.exited(0, stdout: "in.ashwingopalsamy.cadence.agent = {\n\tstate = not running\n\tlast exit code = 0\n}\n")))
