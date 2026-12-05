@@ -93,7 +93,10 @@ struct DoctorCommand: ParsableCommand {
                 missing.append(folder.lastPathComponent)
                 continue
             }
-            if mode != 0o700 { loose.append("\(folder.lastPathComponent) is \(octal(mode)), expected 0700") }
+            #if !os(Windows)
+                // Windows folders have no 0700; the ACL check below covers them.
+                if mode != 0o700 { loose.append("\(folder.lastPathComponent) is \(octal(mode)), expected 0700") }
+            #endif
         }
         var checks: [Check] = []
         if !loose.isEmpty {

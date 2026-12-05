@@ -58,3 +58,5 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - New twin windowsDoctorWarnsOnLooseSidecarsBackupsAndExports (CLI tests; a copy of `setTestMode` sits in Tests/CadenceCLITests/FileModes.swift because test targets cannot share files).
 - Finding: Windows does not tighten existing loose folders (restrictToUser is opt-in), so there is no twin for existingFoldersAreTightenedToOwnerOnly; it is recorded as a parity gap.
 - Linux: swift build --build-tests, then AuditTests, CommandTests, AccessControlTests and ConfigTests filters passed.
+
+- Run 47543979089 (2987b25): 17 failures in the CLI target (16 doctor tests plus both Windows doctor twins). Cause read from the log: the shared folder check expects mode 0700 and my FileSafety.mode returned 0600 for Windows folders, so doctor failed. Fix: that check is skipped on Windows (the ACL check covers folders). Linux filters pass.
