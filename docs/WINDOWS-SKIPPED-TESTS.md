@@ -30,3 +30,10 @@ Skipped is not passing. Each is a parity gap with a stated reason (issues #19 an
 - `Tests/CadenceCLITests/SetupCommandTests.swift` setupRefusesASettingsLinkThatLeadsNowhereAndWritesNothing: symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)
 - `Tests/CadenceCLITests/AuditTests.swift` : sets POSIX mode 0755 on folders and expects 0700 back; Windows folders have ACLs, not mode bits
 - `Tests/CadenceCLITests/AuditTests.swift` : makes files mode 0644 and expects the doctor to warn; Windows cannot hold those mode bits
+- `Tests/CadenceCoreTests/CollectSchedulerTests.swift` invalidJobsAreRejectedWithoutRunningAnything: builds a job file with POSIX mode 0644 and expects it refused; no mode bits on Windows (issue #19)
+- `Tests/CadenceCoreTests/CollectSchedulerTests.swift` theLaunchAgentTemplateIsAPlistWithTheSpecKeys: macOS launchd template; there is no such file in the Windows port
+- `Tests/CadenceCoreTests/InterfaceTests.swift` fileRootsDefault: expects POSIX data-folder paths; Windows default folders are checked by the Windows root tests instead
+- `Tests/CadenceCoreTests/StoreObserverTests.swift` theProbeReadsAMissingFileAsUnreadableAndTheFileOnceItExists: removes a database file the test still holds open; Windows refuses (sharing violation 32); untested workaround
+- `Tests/CadenceCLITests/CommandTests.swift` doctorFailsOnLooseFolders: needs folder mode bits; Windows folders use ACLs and doctor does not check them yet (issue #19)
+
+Total skipped: 33 (counted from the `.disabled(if: isWindowsPlatform` markers in Tests/ at port/cli 9cdbb7c). By reason: symlinks or symlinks plus modes 13, file modes/ACLs only 7, POSIX tools in ProcessRunnerTests 10, macOS launchd template 1, POSIX path expectation 1, open-file sharing violation 1.
