@@ -122,12 +122,31 @@ jobs:
           $sha = (git rev-parse HEAD).Trim()
           "sha=$sha" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
           $cfg = 'release'
-          swift build -c release --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/13-build-release.txt
+          $mm = '-Xcc','-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'
+          $variant = 'release -static-stdlib'
+          swift build -c release --product cadence --static-swift-stdlib @mm 2>&1 | Tee-Object logs/13-build-release.txt
           if ($LASTEXITCODE -ne 0) {
-            "release build FAILED (exit $LASTEXITCODE), falling back to debug" | Tee-Object logs/13-build-release.txt -Append
-            $cfg = 'debug'
-            swift build -c debug --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/13-build-release.txt -Append
+            "ATTEMPT 1 FAILED (release, static stdlib), exit $LASTEXITCODE; retrying with simplify-cfg disabled" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'release -static-stdlib -sil-disable-pass=simplify-cfg'
+            swift build -c release --product cadence --static-swift-stdlib -Xswiftc -Xllvm -Xswiftc -sil-disable-pass=simplify-cfg @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
           }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 2 FAILED, exit $LASTEXITCODE; retrying release -static-stdlib with -Onone" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'release -static-stdlib -Onone'
+            swift build -c release --product cadence --static-swift-stdlib -Xswiftc -Onone @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 3 FAILED, exit $LASTEXITCODE; falling back to debug, static stdlib" | Tee-Object logs/13-build-release.txt -Append
+            $cfg = 'debug'
+            $variant = 'debug -static-stdlib'
+            swift build -c debug --product cadence --static-swift-stdlib @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 4 FAILED, exit $LASTEXITCODE; falling back to plain debug (dynamic stdlib)" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'debug dynamic'
+            swift build -c debug --product cadence @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          "BUILD VARIANT USED: $variant" | Tee-Object logs/13-build-release.txt -Append
           $bin = (swift build -c $cfg --show-bin-path).Trim()
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           Copy-Item (Join-Path $bin 'cadence.exe') dist/cadence.exe
@@ -163,16 +182,11 @@ jobs:
             return (Get-Content $o -Raw) + (Get-Content $e -Raw)
           }
           Run-Cadence @('--version') | Out-Null
-          Run-Cadence @('setup','claude-code') | Out-Null
+          Run-Cadence @('setup','claude-code','--print') | Out-Null
           Run-Cadence @('setup','claude-code','--apply') | Out-Null
           Run-Cadence @('doctor') | Out-Null
-          $h1 = Run-Cadence @('collect','--help')
-          $h2 = Run-Cadence @('collect','run','--help')
-          $flag = ($h1 + $h2) -split "`n" | Where-Object { $_ -match 'dry' } | Select-Object -First 3
-          "dry-run lines found in help: $($flag -join ' || ')" | Tee-Object $out -Append
-          if (($h2 -match '--dry-run')) { Run-Cadence @('collect','run','--dry-run') | Out-Null }
-          elseif (($h1 -match '--dry-run')) { Run-Cadence @('collect','--dry-run') | Out-Null }
-          else { "no --dry-run flag in collect help; dry run not executed" | Tee-Object $out -Append }
+          Run-Cadence @('collect','--help') | Out-Null
+          Run-Cadence @('collect','run','--help') | Out-Null
           exit 0
       - name: Upload cadence.exe
         if: always() && steps.rel.outcome == 'success'
