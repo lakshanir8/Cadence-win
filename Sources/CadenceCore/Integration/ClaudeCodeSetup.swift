@@ -261,6 +261,11 @@ public struct ClaudeCodeSetup: Sendable {
                 "DISABLE_AUTOUPDATER": "1", "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1",
             ]
             if let tmp = environment["TMPDIR"] { childEnvironment["TMPDIR"] = tmp }
+            #if os(Windows)
+                for name in ["SystemRoot", "windir", "SystemDrive", "TEMP", "TMP", "ComSpec", "PATHEXT", "USERPROFILE"] {
+                    if let value = PlatformInfo.environmentValue(name, in: environment) { childEnvironment[name] = value }
+                }
+            #endif
             // Tell claude the folder setup reads, so it records the registration where doctor looks for it.
             if let folder = paths.configDir { childEnvironment["CLAUDE_CONFIG_DIR"] = folder.path }
             let request = ProcessRequest(

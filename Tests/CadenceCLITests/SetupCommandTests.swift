@@ -34,7 +34,14 @@ import Testing
     }
 
     static func environment(claude: URL?) -> [String: String] {
-        ["PATH": (claude.map { $0.path + String(PlatformInfo.pathListSeparator) } ?? "") + (isWindowsPlatform ? "C:\\Windows\\System32" : "/usr/bin:/bin")]
+        let separator = String(PlatformInfo.pathListSeparator)
+        let front = claude.map { $0.path + separator } ?? ""
+        // The CLI is started with exactly this PATH. On Windows it must still find the Swift runtime DLLs, which live
+        // on the inherited PATH, so the inherited PATH stays behind the fake claude folder there.
+        let rest = isWindowsPlatform
+            ? (PlatformInfo.environmentValue("PATH", in: ProcessInfo.processInfo.environment) ?? "C:\\Windows\\System32")
+            : "/usr/bin:/bin"
+        return ["PATH": front + rest]
     }
 
     static func write(_ text: String, to url: URL, mode: Int = 0o644) throws {

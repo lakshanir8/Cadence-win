@@ -106,7 +106,13 @@ struct DoctorCommand: ParsableCommand {
         } else if !missing.isEmpty {
             checks.append(Check(name: "folders", status: .fail, detail: "missing: " + missing.joined(separator: ", ")))
         } else {
-            checks.append(Check(name: "folders", status: .ok, detail: "mode 0700 on \(context.roots.folders.count) folders"))
+            #if os(Windows)
+                // Windows folders are protected by ACLs, not mode bits; doctor does not read the ACL yet, so it
+                // says only what it checked.
+                checks.append(Check(name: "folders", status: .ok, detail: "\(context.roots.folders.count) folders exist; Windows access rules (ACL) are not checked yet"))
+            #else
+                checks.append(Check(name: "folders", status: .ok, detail: "mode 0700 on \(context.roots.folders.count) folders"))
+            #endif
         }
         if let dbMode = mode(context.roots.database), dbMode & 0o077 != 0 {
             checks.append(

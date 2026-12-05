@@ -107,7 +107,15 @@ private struct Builder {
         /// The marker as the file shows it. It sits in the entry's payload in the chain, which only a public entry
         /// carries, so a digest entry's marker is unrecorded here even though the store has it.
         var aiAssisted: Bool? { isPublic ? marker : nil }
-        var isListed: Bool { status == .accepted && (export == .include || export == .digest) }
+        /// Written as a plain switch: the single compound expression crashed the Swift 6.4.3 release optimizer
+        /// (SimplifyCFG) on Windows.
+        var isListed: Bool {
+            if status != .accepted { return false }
+            switch export {
+            case .some(.include), .some(.digest): return true
+            default: return false
+            }
+        }
     }
 
     /// Whether an in-range event of a known type may carry its payload. Everything not named here,

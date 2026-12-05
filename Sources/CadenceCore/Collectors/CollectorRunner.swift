@@ -314,7 +314,15 @@ public struct CollectorRunner {
 
     func processEnvironment(_ plan: CollectorPlan) -> [String: String] {
         var env = plan.env
-        env["PATH"] = Self.path
+        #if os(Windows)
+            // Programs on Windows need the system folder variables to start (Python fails without SystemRoot).
+            env["PATH"] = PlatformInfo.defaultChildPath
+            for name in ["SystemRoot", "windir", "SystemDrive", "TEMP", "TMP", "ComSpec", "PATHEXT"] {
+                if let value = PlatformInfo.environmentValue(name, in: environment) { env[name] = value }
+            }
+        #else
+            env["PATH"] = Self.path
+        #endif
         env["HOME"] = environment["HOME"] ?? NSHomeDirectory()
         env["LANG"] = environment["LANG"] ?? "en_US.UTF-8"
         env["TZ"] = journal.config.profile.timezone
