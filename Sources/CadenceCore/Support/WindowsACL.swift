@@ -47,14 +47,15 @@ public enum WindowsACL {
     nonisolated(unsafe) public static var lastFailure = ""
 
     public static func broadAccounts(of path: String, user: String, runner: any ProcessRunner, workingDirectory: URL, environment: [String: String]) -> [String]? {
-        var env = ["PATH": PlatformInfo.defaultChildPath]
-        // A caller's environment may be trimmed (tests); icacls needs SystemRoot, so fall back to this process's.
-        if let root = PlatformInfo.environmentValue("SystemRoot", in: environment)
-            ?? PlatformInfo.environmentValue("SystemRoot", in: ProcessInfo.processInfo.environment)
-        { env["SystemRoot"] = root }
+        // Resolve icacls under the real Windows folder, and run it from there: the caller's working folder (a test's
+        // home, locked down by the very test that reads it) is not a safe place to start a child from.
+        let root = PlatformInfo.environmentValue("SystemRoot", in: environment)
+            ?? PlatformInfo.environmentValue("SystemRoot", in: ProcessInfo.processInfo.environment) ?? "C:\\Windows"
+        let system32 = root + "\\System32"
+        let env = ["PATH": system32, "SystemRoot": root]
         let request = ProcessRequest(
-            executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path.replacingOccurrences(of: "/", with: "\\")], environment: env,
-            workingDirectory: workingDirectory, timeout: .seconds(10))
+            executable: system32 + "\\icacls.exe", arguments: [path.replacingOccurrences(of: "/", with: "\\")], environment: env,
+            workingDirectory: URL(fileURLWithPath: system32), timeout: .seconds(10))
         let result: ProcessResult
         do { result = try runner.run(request) } catch {
             lastFailure = "icacls could not start: \(error)"
