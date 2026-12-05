@@ -484,3 +484,22 @@ import Testing
         #expect(task.plan.contains("when you sign in"))
     }
 }
+
+@Suite struct WindowsACLTests {
+    @Test func onlyBroadGroupsCount() {
+        let output = """
+            C:\\data NT AUTHORITY\\SYSTEM:(OI)(CI)(F)
+                    BUILTIN\\Administrators:(OI)(CI)(F)
+                    PC\\lakshan:(OI)(CI)(F)
+
+            Successfully processed 1 files; Failed processing 0 files
+            """
+        #expect(WindowsACL.broadAccounts(icaclsOutput: output, user: "lakshan").isEmpty)
+        let loose = output.replacingOccurrences(of: "PC\\lakshan", with: "Everyone")
+        #expect(WindowsACL.broadAccounts(icaclsOutput: loose, user: "lakshan") == ["everyone"])
+        let users = output.replacingOccurrences(of: "BUILTIN\\Administrators:(OI)(CI)(F)", with: "BUILTIN\\Users:(OI)(CI)(RX)")
+        #expect(WindowsACL.broadAccounts(icaclsOutput: users, user: "lakshan") == ["builtin\\users"])
+        let firstLine = "C:\\data BUILTIN\\Users:(R)\n"
+        #expect(WindowsACL.broadAccounts(icaclsOutput: firstLine, user: "lakshan") == ["builtin\\users"])
+    }
+}

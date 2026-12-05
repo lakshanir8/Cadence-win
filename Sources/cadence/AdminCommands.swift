@@ -107,9 +107,27 @@ struct DoctorCommand: ParsableCommand {
             checks.append(Check(name: "folders", status: .fail, detail: "missing: " + missing.joined(separator: ", ")))
         } else {
             #if os(Windows)
-                // Windows folders are protected by ACLs, not mode bits; doctor does not read the ACL yet, so it
-                // says only what it checked.
-                checks.append(Check(name: "folders", status: .ok, detail: "\(context.roots.folders.count) folders exist; Windows access rules (ACL) are not checked yet"))
+                // Windows folders use ACLs, not mode bits: ask icacls who besides you, SYSTEM and Administrators can open them.
+                let user = PlatformInfo.environmentValue("USERNAME", in: context.environment) ?? ""
+                var open: [String] = []
+                var unknown = 0
+                for folder in context.roots.folders {
+                    if let broad = WindowsACL.broadAccounts(
+                        of: folder.path, user: user, runner: SystemProcessRunner(), workingDirectory: context.userHome,
+                        environment: context.environment)
+                    {
+                        if !broad.isEmpty { open.append("\(folder.lastPathComponent) is open to \(Set(broad).sorted().joined(separator: ", "))") }
+                    } else {
+                        unknown += 1
+                    }
+                }
+                if !open.isEmpty {
+                    checks.append(Check(name: "folders", status: .warn, detail: open.joined(separator: "; ")))
+                } else if unknown > 0 {
+                    checks.append(Check(name: "folders", status: .warn, detail: "could not read the access rules of \(unknown) folders"))
+                } else {
+                    checks.append(Check(name: "folders", status: .ok, detail: "\(context.roots.folders.count) folders: only you, SYSTEM and Administrators can open them"))
+                }
             #else
                 checks.append(Check(name: "folders", status: .ok, detail: "mode 0700 on \(context.roots.folders.count) folders"))
             #endif

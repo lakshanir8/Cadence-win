@@ -1,0 +1,55 @@
+import Foundation
+
+/// Reads who can open a file or folder on Windows, from `icacls <path>` (read-only). The Windows counterpart of the
+/// POSIX mode check. Account names are the English ones icacls prints; other languages are not handled yet.
+public enum WindowsACL {
+    /// The accounts that may hold access without it counting as exposure: the owner, the system and administrators.
+    static let expected: Set<String> = ["nt authority\\system", "builtin\\administrators", "creator owner"]
+    /// Accounts that make a folder open to people other than its owner.
+    static let broad: Set<String> = ["everyone", "builtin\\users", "nt authority\\authenticated users", "nt authority\\interactive"]
+
+    /// The accounts in `icacls` output that have any access and are broad groups. `user` is the current account name
+    /// (with or without its domain); it never counts. Deny entries `(DENY)` are ignored.
+    public static func broadAccounts(icaclsOutput: String, user: String) -> [String] {
+        var found: [String] = []
+        let me = user.lowercased()
+        for rawLine in icaclsOutput.split(whereSeparator: { $0 == "\n" || $0 == "\r\n" }) {
+            var line = String(rawLine).trimmingCharacters(in: .whitespaces)
+            if line.hasPrefix("Successfully processed") || line.hasPrefix("Failed processing") || line.isEmpty { continue }
+            // The first line starts with the path; keep only what follows the last space before an account name.
+            guard let colon = line.range(of: ":(") else { continue }
+            line = String(line[line.startIndex..<colon.lowerBound])
+            let upper = line.lowercased()
+            // Find the account inside "<path> <ACCOUNT>" on the first line.
+            let account = Self.account(in: upper)
+            if account.isEmpty || expected.contains(account) || account == me || account.hasSuffix("\\" + me) { continue }
+            let rest = String(rawLine)
+            if rest.contains("(DENY)") { continue }
+            if broad.contains(account) { found.append(account) }
+        }
+        return found
+    }
+
+    /// The account name at the end of a line's text before `:(`. On the first line the path comes first, so the
+    /// account is the longest known suffix; otherwise the whole text is the account.
+    static func account(in text: String) -> String {
+        for known in expected.union(broad) where text == known || text.hasSuffix(" " + known) { return known }
+        // An unknown account such as DOMAIN\someone: take from the last space before a backslash.
+        if let slash = text.lastIndex(of: "\\") {
+            let start = text[..<slash].lastIndex(of: " ").map { text.index(after: $0) } ?? text.startIndex
+            return String(text[start...])
+        }
+        return text.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Broad accounts that can open `path`, or nil when icacls could not be run or failed.
+    public static func broadAccounts(of path: String, user: String, runner: any ProcessRunner, workingDirectory: URL, environment: [String: String]) -> [String]? {
+        var env = ["PATH": PlatformInfo.defaultChildPath]
+        if let root = PlatformInfo.environmentValue("SystemRoot", in: environment) { env["SystemRoot"] = root }
+        let request = ProcessRequest(
+            executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path], environment: env,
+            workingDirectory: workingDirectory, timeout: .seconds(10))
+        guard let result = try? runner.run(request), result.succeeded, !result.timedOut else { return nil }
+        return broadAccounts(icaclsOutput: String(decoding: result.stdout, as: UTF8.self), user: user)
+    }
+}

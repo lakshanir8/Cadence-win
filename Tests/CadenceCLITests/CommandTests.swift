@@ -300,7 +300,8 @@ import Testing
         let result = try cli.run(["doctor"])
         #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("ok    store: opens, schema version 1"))
-        #expect(result.stdout.contains("ok    folders"))
+        // Windows reports the real ACL state of the runner's temp folder, which this test does not control.
+        #expect(result.stdout.contains("ok    folders") || (isWindowsPlatform && result.stdout.contains("folders: ")))
         #expect(result.stdout.contains("warn  config: no config file"))
         let json = try cli.json(["doctor"])
         #expect(json["ok"]?.boolValue == true)
@@ -349,6 +350,33 @@ import Testing
         let result = try cli.run(["doctor"])
         #expect(result.status == 2, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("fail  folders"))
+    }
+
+    /// Windows twin of doctorFailsOnLooseFolders: the folders are first limited to this user (icacls), doctor must say
+    /// ok; then Everyone is granted read access and doctor must warn about it. icacls is the only tool used.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsDoctorReadsFolderAccessRules() throws {
+        defer { cli.remove() }
+        try cli.run(["rebuild"])
+        func icacls(_ arguments: [String]) throws {
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "C:\\Windows\\System32\\icacls.exe")
+            process.arguments = arguments
+            process.standardOutput = FileHandle.nullDevice
+            process.standardError = FileHandle.nullDevice
+            try process.run()
+            process.waitUntilExit()
+            #expect(process.terminationStatus == 0, "icacls \(arguments)")
+        }
+        let user = ProcessInfo.processInfo.environment["USERNAME"] ?? ""
+        for folder in [cli.home] + ((try? FileManager.default.contentsOfDirectory(at: cli.home, includingPropertiesForKeys: nil)) ?? []).filter({ $0.hasDirectoryPath }) {
+            try icacls([folder.path, "/grant:r", "\(user):(OI)(CI)F"])
+            try icacls([folder.path, "/inheritance:r"])
+        }
+        let tight = try cli.run(["doctor"])
+        #expect(tight.stdout.contains("ok    folders"), "stdout: \(tight.stdout)")
+        try icacls([cli.home.path, "/grant", "Everyone:(RX)"])
+        let loose = try cli.run(["doctor"])
+        #expect(loose.stdout.contains("warn  folders") && loose.stdout.contains("everyone"), "stdout: \(loose.stdout)")
     }
 
     // MARK: config
