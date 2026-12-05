@@ -20,3 +20,6 @@
 - Smoke file now also records first_frame_ms and day_rendered_ms, both measured from the start of main() (excludes OS process launch and DLL load). Windows runner has no GPU (WARP), so numbers are a software-render bound. Not yet run.
 - Web demo: cli.rs gets an in-memory fake store on wasm32, main.rs gets a wasm main and a run_bg helper (inline on wasm), index.html for trunk, workflow ui-web-demo.yml. Not built yet at this commit.
 - UI restyled to the original Cadence menu-bar panel (ashwingopalsamy/Cadence, Sources/CadenceUI/Tokens and docs/snapshots/panel-states-*.png): colour tokens light/dark, 340 pt card r24 on canvas, round-check task rows 40 pt, track-colour inputs, black capsule primary action, footer links. Fonts are egui defaults, not SF Pro Rounded or Geist Mono.
+
+## 2026-12-06 HTML/CSS rebuild (web/)
+- User chose: rebuild Cadence UI as HTML/CSS screen by screen, modern stack. web/ = Vite 7 + React 19 + TypeScript, fonts bundled (Inter, Nunito, Geist Mono, all OFL). Tokens copied from the original Sources/CadenceUI/Tokens; panel sizes from Panel/PanelStyle.swift; the 12 panel states from Panel/PanelSpecimens.swift. Screen 1 of N (menu-bar panel) done. See docs in report for what differs.
