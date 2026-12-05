@@ -52,3 +52,9 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 ## Dec 5 2026, ownership read made faster (WRITTEN, CI pending)
 - Run 47534115162 (346a478): ownership via .NET in PowerShell passed, but the test took 256.9 s (PowerShell start, about 2 minutes per read, cause not confirmed).
 - Next change: the owner is read from `cmd /c dir /q` and parsed by `AccessControl.ownerFromDirLine` (Linux test `theOwnerIsReadFromADirLine` passes). Windows call WRITTEN (not run). Limit: Administrators is matched by its English group name.
+
+## Dec 5 2026, round 30 leftovers (WRITTEN, CI pending)
+- Doctor on Windows reads folder ACLs as mode bits (`FileSafety.windowsAclMode`, from `icacls /save` SDDL via `AccessControl`) instead of comparing English account names. The sidecar and private-file checks use `FileSafety.mode` (ACL-derived on Windows, the same `stat` mode on POSIX).
+- New twin windowsDoctorWarnsOnLooseSidecarsBackupsAndExports (CLI tests; a copy of `setTestMode` sits in Tests/CadenceCLITests/FileModes.swift because test targets cannot share files).
+- Finding: Windows does not tighten existing loose folders (restrictToUser is opt-in), so there is no twin for existingFoldersAreTightenedToOwnerOnly; it is recorded as a parity gap.
+- Linux: swift build --build-tests, then AuditTests, CommandTests, AccessControlTests and ConfigTests filters passed.

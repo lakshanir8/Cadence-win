@@ -136,3 +136,7 @@ The counts in this list overlap with the 27 in the docs; the exact per-test list
 - No diff-level read of every test body, only of the diff headlines and the changed lines listed above.
 - Linux full-suite result at 59ab43e (only `AccessControlTests` was run on Linux for this commit).
 - Anything that needs a second Windows machine or a real logon.
+
+## Update Dec 5 2026 10:15 PM (round 30 leftovers, WRITTEN, CI pending)
+- Doctor on Windows now reads ACLs as mode bits (no English account names). Sidecar and private-file checks use the same ACL-derived mode. New twin windowsDoctorWarnsOnLooseSidecarsBackupsAndExports. Linux filters pass; Windows UNTESTED until CI.
+- NEW GAP found: Windows never tightens an existing loose folder by default (`PlatformFS.restrictToUser` only runs with CADENCE_RESTRICT_ACL=1), so `existingFoldersAreTightenedToOwnerOnly` has no honest twin. Doctor warns instead. Status: NOT STARTED (a decision on turning restrictToUser on is open; it was a suspect for unopenable files in early runs, issue #17).

@@ -47,7 +47,7 @@ import Testing
 
     // MARK: folders
 
-    @Test(.disabled(if: isWindowsPlatform, "sets POSIX mode 0755 on folders and expects 0700 back; Windows folders have ACLs, not mode bits"))
+    @Test(.disabled(if: isWindowsPlatform, "sets POSIX mode 0755 on folders and expects 0700 back; on Windows existing folders are NOT rewritten by default (PlatformFS.restrictToUser needs CADENCE_RESTRICT_ACL=1), doctor warns instead: a parity gap, see docs/AUDIT.md"))
     func existingFoldersAreTightenedToOwnerOnly() throws {
         defer { cli.remove() }
         try FileManager.default.createDirectory(
@@ -92,6 +92,28 @@ import Testing
         #expect(result.stdout.contains("warn  database sidecars"))
         #expect(result.stdout.contains("cadence.db-wal") && result.stdout.contains("cadence.db-shm"))
         #expect(result.stdout.contains("warn  private files"))
+        #expect(result.stdout.contains("backups/old.db") && result.stdout.contains("exports/p.json"))
+    }
+
+    /// Windows twin of doctorWarnsOnLooseSidecarsBackupsAndExports: setTestMode writes the ACL that gives the files mode
+    /// 0644 (Users can read), and doctor must warn about them. UNTESTED on Windows until CI.
+    @Test(.enabled(if: isWindowsPlatform))
+    func windowsDoctorWarnsOnLooseSidecarsBackupsAndExports() throws {
+        defer { cli.remove() }
+        try cli.run(["rebuild"])
+        let files = [
+            cli.home.appendingPathComponent("cadence.db-wal"), cli.home.appendingPathComponent("cadence.db-shm"),
+            cli.home.appendingPathComponent("backups/old.db"), cli.home.appendingPathComponent("exports/p.json"),
+        ]
+        for file in files {
+            try Data("x".utf8).write(to: file)
+            #expect(setTestMode(file, 0o644))
+        }
+        let result = try cli.run(["doctor"])
+        #expect(result.status == 0, "stdout: \(result.stdout)")
+        #expect(result.stdout.contains("warn  database sidecars"), "stdout: \(result.stdout)")
+        #expect(result.stdout.contains("cadence.db-wal") && result.stdout.contains("cadence.db-shm"))
+        #expect(result.stdout.contains("warn  private files"), "stdout: \(result.stdout)")
         #expect(result.stdout.contains("backups/old.db") && result.stdout.contains("exports/p.json"))
     }
 }

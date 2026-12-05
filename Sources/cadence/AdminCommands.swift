@@ -78,12 +78,7 @@ struct DoctorCommand: ParsableCommand {
         if failed { throw ExitCode(CadenceError.validation("").exitCode) }
     }
 
-    static func mode(_ url: URL) -> Int? {
-        guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
-            let permissions = attributes[.posixPermissions] as? NSNumber
-        else { return nil }
-        return permissions.intValue & 0o7777
-    }
+    static func mode(_ url: URL) -> Int? { FileSafety.mode(of: url) }
 
     static func octal(_ mode: Int) -> String {
         let text = String(mode, radix: 8)
@@ -107,21 +102,21 @@ struct DoctorCommand: ParsableCommand {
             checks.append(Check(name: "folders", status: .fail, detail: "missing: " + missing.joined(separator: ", ")))
         } else {
             #if os(Windows)
-                // Windows folders use ACLs, not mode bits: ask icacls who besides you, SYSTEM and Administrators can open them.
-                let user = PlatformInfo.environmentValue("USERNAME", in: context.environment)
-                    ?? PlatformInfo.environmentValue("USERNAME", in: ProcessInfo.processInfo.environment) ?? ""
+                // Windows folders use ACLs, not mode bits: the DACL is read as mode bits (Users is the group digit,
+                // Everyone the other digit), so no account names are compared and other Windows languages work.
                 var open: [String] = []
                 var unknown = 0
                 var firstUnknown = ""
                 for folder in context.roots.folders {
-                    if let broad = WindowsACL.broadAccounts(
-                        of: folder.path, user: user, runner: SystemProcessRunner(), workingDirectory: context.userHome,
-                        environment: context.environment)
-                    {
-                        if !broad.isEmpty { open.append("\(folder.lastPathComponent) is open to \(Set(broad).sorted().joined(separator: ", "))") }
+                    let read = FileSafety.windowsAclMode(of: folder.path)
+                    if let mode = read.mode {
+                        var who: [String] = []
+                        if mode & 0o070 != 0 { who.append("users") }
+                        if mode & 0o007 != 0 { who.append("everyone") }
+                        if !who.isEmpty { open.append("\(folder.lastPathComponent) is open to \(who.joined(separator: ", "))") }
                     } else {
                         unknown += 1
-                        if firstUnknown.isEmpty { firstUnknown = folder.path + " - " + WindowsACL.lastFailure }
+                        if firstUnknown.isEmpty { firstUnknown = folder.path + " - " + read.failure }
                     }
                 }
                 if !open.isEmpty {

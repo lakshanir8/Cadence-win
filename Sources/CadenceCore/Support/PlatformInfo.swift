@@ -152,3 +152,26 @@ public enum PlatformInfo {
         #endif
     }
 }
+
+
+/// Public view of a file's permission bits for the CLI's doctor. POSIX: the real mode (same value as `stat`). Windows:
+/// derived from the DACL with `icacls /save` (see `AccessControl`), so Users and Everyone show up as group and other bits.
+/// STATUS: POSIX VERIFIED by the Linux suite; the Windows path is WRITTEN, proven by CI only through the doctor twins.
+public enum FileSafety {
+    /// Mode bits of the file at `url`, following links; nil when it does not exist. On Windows an unreadable ACL gives 0o600
+    /// (the old fixed answer); use `windowsAclMode` when "unknown" must be told apart.
+    public static func mode(of url: URL) -> Int? {
+        PlatformFS.$aclFacts.withValue(true) { PlatformFS.facts(url, followSymlinks: true)?.mode }
+    }
+
+    /// Windows: the DACL-derived mode of a file or folder, or nil with `WindowsACL.lastFailure` text when it could not
+    /// be read. Elsewhere always nil.
+    public static func windowsAclMode(of path: String) -> (mode: Int?, failure: String) {
+        #if os(Windows)
+            let mode = WindowsACL.posixMode(of: path)
+            return (mode, mode == nil ? WindowsACL.lastFailure : "")
+        #else
+            return (nil, "not Windows")
+        #endif
+    }
+}
