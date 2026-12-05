@@ -15,7 +15,7 @@ import Testing
     @Test func logThenTodayShowsIt() throws {
         defer { cli.remove() }
         let logged = try cli.run(["log", "Merged ACME-482913 retry budget at 10:30 ~45m #quality"])
-        #expect(logged.status == 0)
+        #expect(logged.status == 0, "stderr: \(logged.stderr) stdout: \(logged.stdout)")
         #expect(logged.stdout.contains("Logged for"))
         #expect(logged.stdout.contains("ACME-482913"))
         #expect(logged.stderr.isEmpty)
@@ -29,7 +29,7 @@ import Testing
         #expect(entries[0]["duration_s"]?.intValue == 2700)
 
         let human = try cli.run(["today"])
-        #expect(human.status == 0)
+        #expect(human.status == 0, "stderr: \(human.stderr) stdout: \(human.stdout)")
         #expect(human.stdout.contains("Merged ACME-482913 retry budget"))
         #expect(human.stdout.contains("First activity -, last activity -"))
         #expect(!human.stdout.contains("\u{2013}") && !human.stdout.contains("\u{2014}"))
@@ -98,7 +98,7 @@ import Testing
         #expect(done["task"]?["resolved_at"]?.stringValue != nil)
 
         let slip = try cli.run(["plan", "slip", secondID, "--json"])
-        #expect(slip.status == 2)
+        #expect(slip.status == 2, "stderr: \(slip.stderr) stdout: \(slip.stdout)")
         #expect(slip.stderr.hasPrefix("cadence: "))
         let slipped = try cli.json(["plan", "slip", secondID, "--reason", "reprioritised"])
         #expect(slipped["task"]?["status"]?.stringValue == "slipped")
@@ -216,12 +216,12 @@ import Testing
         try cli.run(["log", "Thinking about the roadmap"])
 
         let table = try cli.run(["query"])
-        #expect(table.status == 0)
+        #expect(table.status == 0, "stderr: \(table.stderr) stdout: \(table.stdout)")
         #expect(table.stdout.contains("KIND"))
         #expect(table.stdout.contains("Fixed the flaky test"))
 
         let nd = try cli.run(["query", "--ndjson"])
-        #expect(nd.status == 0)
+        #expect(nd.status == 0, "stderr: \(nd.stderr) stdout: \(nd.stdout)")
         let lines = nd.stdout.split(separator: "\n")
         #expect(lines.count == 3)
         for line in lines { _ = try JSONParser.parse(String(line)) }
@@ -297,7 +297,7 @@ import Testing
     @Test func doctorOnAFreshHomeIsHealthy() throws {
         defer { cli.remove() }
         let result = try cli.run(["doctor"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("ok    store: opens, schema version 1"))
         #expect(result.stdout.contains("ok    folders"))
         #expect(result.stdout.contains("warn  config: no config file"))
@@ -309,7 +309,7 @@ import Testing
     @Test func doctorReportsFileVaultAndNeverFailsOnIt() throws {
         defer { cli.remove() }
         let result = try cli.run(["doctor"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         let line = try #require(result.stdout.split(separator: "\n").first { $0.contains("filevault:") }, "no filevault line")
         #if os(macOS)
             // The real fdesetup answers on a Mac: on is ok, anything else only warns.
@@ -326,7 +326,7 @@ import Testing
         defer { cli.remove() }
         try cli.run(["log", "Fixed the flaky test"])
         let result = try cli.run(["doctor"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("chain verified over 2 events"))
     }
 
@@ -337,7 +337,7 @@ import Testing
         try db.execute("DROP TRIGGER events_no_update")
         try db.execute("UPDATE events SET data = replace(data, 'flaky', 'steady') WHERE type = 'entry.created'")
         let result = try cli.run(["doctor"])
-        #expect(result.status == 2)
+        #expect(result.status == 2, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("fail  ledger"))
     }
 
@@ -346,7 +346,7 @@ import Testing
         try cli.run(["rebuild"])
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: cli.home.path)
         let result = try cli.run(["doctor"])
-        #expect(result.status == 2)
+        #expect(result.status == 2, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("fail  folders"))
     }
 
@@ -356,7 +356,7 @@ import Testing
         defer { cli.remove() }
         try cli.run(["config", "set", "sounds", "full"])
         let doctor = try cli.run(["doctor"])
-        #expect(doctor.status == 0)
+        #expect(doctor.status == 0, "stderr: \(doctor.stderr) stdout: \(doctor.stdout)")
         #expect(doctor.stdout.contains("ok    config: valid, mode 0600"))
         try Data("{ not json".utf8).write(to: cli.configFile)
         try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: cli.configFile.path)
@@ -386,14 +386,14 @@ import Testing
         #expect(try cli.run(["plan", "done", "NOPE"]).status == 4)
         #expect(try cli.run(["inbox", "accept", "NOPE"]).status == 4)
         let missing = try cli.run(["plan", "drop", "NOPE", "--json"])
-        #expect(missing.status == 4)
+        #expect(missing.status == 4, "stderr: \(missing.stderr) stdout: \(missing.stdout)")
         #expect(missing.stdout.isEmpty)
     }
 
     @Test func todayJsonIsOneCanonicalLine() throws {
         defer { cli.remove() }
         let result = try cli.run(["today", "--json"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.hasSuffix("}\n"))
         #expect(result.stdout.dropLast().firstIndex(of: "\n") == nil)
         #expect(try CanonicalJSON.string(try result.json()) + "\n" == result.stdout)
@@ -419,12 +419,12 @@ import Testing
         try blocker.execute("BEGIN IMMEDIATE")
         let quick = ["CADENCE_BUSY_TIMEOUT_MS": "200"]
         let write = try cli.run(["log", "Fixed the secret flaky test"], environment: quick)
-        #expect(write.status == 3)
+        #expect(write.status == 3, "stderr: \(write.stderr) stdout: \(write.stdout)")
         #expect(write.stderr.hasPrefix("cadence: "))
         // Titles never reach stderr.
         #expect(!write.stderr.contains("secret"))
         let read = try cli.run(["today", "--json"], environment: quick)
-        #expect(read.status == 0)
+        #expect(read.status == 0, "stderr: \(read.stderr) stdout: \(read.stdout)")
         try blocker.execute("ROLLBACK")
         #expect(try cli.run(["log", "Fixed the secret flaky test"], environment: quick).status == 0)
     }
@@ -448,7 +448,7 @@ import Testing
         #expect(sealed["streak"]?["best"] != nil)
 
         let again = try cli.run(["day", "seal"])
-        #expect(again.status == 2)
+        #expect(again.status == 2, "stderr: \(again.stderr) stdout: \(again.stdout)")
         #expect(again.stderr.contains("already wrapped up at"))
         #expect(try cli.run(["day", "seal", "--date", "2999-01-01"]).status == 2)
         #expect(try cli.run(["day", "seal", "--date", "nope"]).status == 2)
@@ -458,7 +458,7 @@ import Testing
         defer { cli.remove() }
         try cli.run(["plan", "add", "Leftover task"])
         let result = try cli.run(["day", "seal"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("Wrapped up"))
         #expect(result.stdout.contains("Carried to"))
         #expect(result.stdout.contains("Leftover task"))
@@ -481,7 +481,7 @@ import Testing
         defer { cli.remove() }
         try cli.run(["log", "Reviewed the settlement RFC", "--kind", "doc.reviewed"])
         let text = try cli.run(["standup"])
-        #expect(text.status == 0)
+        #expect(text.status == 0, "stderr: \(text.stderr) stdout: \(text.stdout)")
         let lines = text.stdout.split(separator: "\n").map(String.init)
         #expect(lines.first?.hasPrefix("*") == true)
         #expect(lines.contains("Blockers: none"))
@@ -499,7 +499,7 @@ import Testing
     @Test func summaryOfAnEmptyHomeShowsDashesAndNulls() throws {
         defer { cli.remove() }
         let text = try cli.run(["summary"])
-        #expect(text.status == 0)
+        #expect(text.status == 0, "stderr: \(text.stderr) stdout: \(text.stdout)")
         #expect(text.stdout.hasPrefix("Week: "))
         #expect(text.stdout.contains("No counted data in this range yet."))
         #expect(text.stdout.contains("Findings: none for this range."))
@@ -543,7 +543,7 @@ import Testing
         defer { cli.remove() }
         for bad in ["year", "2026-10-31..2026-10-01", "2026-10-01"] {
             let result = try cli.run(["summary", "--range", bad])
-            #expect(result.status == 2)
+            #expect(result.status == 2, "stderr: \(result.stderr) stdout: \(result.stdout)")
             #expect(result.stderr.contains("--range"))
         }
     }

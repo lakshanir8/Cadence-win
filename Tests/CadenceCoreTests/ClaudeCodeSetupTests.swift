@@ -84,7 +84,7 @@ import Testing
                 .write(to: paths.userConfig)
         }
         let result = try home.setup(path: bin).apply()
-        #expect(result.mcp == .registered)
+        #expect(result.mcp == .registered, "mcp outcome: \(result.mcp), plan: \(result.plan.mcp)")
 
         // hooks: exactly the embedded block, a private file, no backup because there was nothing to save
         let settings = try Self.parse(home.read(home.paths.settings))
@@ -511,7 +511,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: home.paths.claudeFolder.path))
 
         let result = try setup.apply()
-        #expect(result.mcp == .registered)
+        #expect(result.mcp == .registered, "mcp outcome: \(result.mcp), plan: \(result.plan.mcp)")
         #expect(try Self.parse(home.read(setup.paths.settings)) == (try Self.parse(ClaudeCodeIntegration.hooksJSON)))
         #expect(home.read(setup.paths.skillFile) == ClaudeCodeIntegration.skillMarkdown)
         // Nothing goes to ~/.claude or ~/.claude.json.

@@ -55,7 +55,7 @@ import Testing
         defer { cli.remove() }
         let claude = try Self.fakeClaude()
         let result = try cli.run(["setup", "claude-code", "--print"], environment: Self.environment(claude: claude))
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.hasPrefix("Nothing was changed. Run cadence setup claude-code --apply to make these changes."))
         #expect(result.stdout.contains("hooks: add SessionStart, SessionEnd, Stop and TaskCompleted to ~/.claude/settings.json"))
         #expect(result.stdout.contains(#"claude mcp add --transport stdio --scope user cadence -- "$HOME/.local/bin/cadence" mcp"#))
@@ -74,7 +74,7 @@ import Testing
         try Self.write("{}", to: cli.userHome.appendingPathComponent(".claude.json"))
         let before = Self.snapshot(cli.userHome)
         let result = try cli.run(["setup", "claude-code", "--print"], environment: Self.environment(claude: claude))
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("The current file is saved first as ~/.claude/settings.json.cadence-backup, mode 0600."))
         #expect(result.stdout.contains("skill: replace ~/.claude/skills/cadence/SKILL.md"))
         #expect(Self.snapshot(cli.userHome) == before)
@@ -85,7 +85,7 @@ import Testing
         defer { cli.remove() }
         let claude = try Self.fakeClaude()
         let result = try cli.run(["setup", "claude-code", "--print", "--json"], environment: Self.environment(claude: claude))
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         let json = try result.json()
         #expect(json["mode"]?.stringValue == "print")
         #expect(json["changed"]?.boolValue == false)
@@ -132,7 +132,7 @@ import Testing
 
         // doctor now finds all three
         let doctor = try cli.run(["doctor"], environment: environment)
-        #expect(doctor.status == 0)
+        #expect(doctor.status == 0, "stderr: \(doctor.stderr) stdout: \(doctor.stdout)")
         #expect(doctor.stdout.contains("ok    mcp server: registered for your user in ~/.claude.json and runs ~/.local/bin/cadence mcp"))
         #expect(doctor.stdout.contains("ok    hooks: all four events run cadence in ~/.claude/settings.json"))
         #expect(doctor.stdout.contains("ok    skill: installed at ~/.claude/skills/cadence/SKILL.md"))
@@ -140,7 +140,7 @@ import Testing
         // a second apply changes nothing and does not run claude again
         let before = Self.snapshot(cli.userHome)
         let second = try cli.run(["setup", "claude-code", "--apply"], environment: environment)
-        #expect(second.status == 0)
+        #expect(second.status == 0, "stderr: \(second.stderr) stdout: \(second.stdout)")
         #expect(second.stdout.hasPrefix("Nothing to change."))
         #expect(Self.snapshot(cli.userHome) == before)
         #expect(Self.lines(cli.userHome.appendingPathComponent("claude-calls.log")).count == 1)
@@ -183,7 +183,7 @@ import Testing
         let cli = CLIHome()
         defer { cli.remove() }
         let result = try cli.run(["setup", "claude-code", "--apply"], environment: Self.environment(claude: nil))
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("mcp server: skipped, claude is not on your PATH"))
         #expect(FileManager.default.fileExists(atPath: cli.userHome.appendingPathComponent(Self.settingsPath).path))
         #expect(result.stdout.contains("note: ~/.local/bin/cadence is not installed yet"))
@@ -195,7 +195,7 @@ import Testing
         let settings = cli.userHome.appendingPathComponent(Self.settingsPath)
         try Self.write("{ not json", to: settings)
         let result = try cli.run(["setup", "claude-code", "--apply"], environment: Self.environment(claude: nil))
-        #expect(result.status == 2)
+        #expect(result.status == 2, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stderr.hasPrefix("cadence: ~/.claude/settings.json is not valid JSON"))
         #expect(try String(contentsOf: settings, encoding: .utf8) == "{ not json")
         #expect(!FileManager.default.fileExists(atPath: cli.userHome.appendingPathComponent(".claude/settings.json.cadence-backup").path))
@@ -213,7 +213,7 @@ import Testing
         try Self.write("#!/bin/sh\n", to: cli.userHome.appendingPathComponent(".local/bin/cadence"), mode: 0o755)
 
         let printed = try cli.run(["setup", "claude-code", "--print"], environment: environment)
-        #expect(printed.status == 0)
+        #expect(printed.status == 0, "stderr: \(printed.stderr) stdout: \(printed.stdout)")
         #expect(printed.stdout.contains("hooks: add SessionStart, SessionEnd, Stop and TaskCompleted to \(config.path)/settings.json"))
         #expect(printed.stdout.contains("skill: copy the cadence skill to \(config.path)/skills/cadence/SKILL.md"))
         #expect(!FileManager.default.fileExists(atPath: config.path))
@@ -230,7 +230,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: cli.userHome.appendingPathComponent(".claude.json").path))
 
         let doctor = try cli.run(["doctor"], environment: environment)
-        #expect(doctor.status == 0)
+        #expect(doctor.status == 0, "stderr: \(doctor.stderr) stdout: \(doctor.stdout)")
         #expect(doctor.stdout.contains("ok    mcp server: registered for your user in \(config.path)/.claude.json and runs ~/.local/bin/cadence mcp"))
         #expect(doctor.stdout.contains("ok    hooks: all four events run cadence in \(config.path)/settings.json"))
         #expect(doctor.stdout.contains("ok    skill: installed at \(config.path)/skills/cadence/SKILL.md"))
@@ -247,7 +247,7 @@ import Testing
         var environment = Self.environment(claude: nil)
         environment["CLAUDE_CONFIG_DIR"] = "relative/claude"
         let printed = try cli.run(["setup", "claude-code", "--print"], environment: environment)
-        #expect(printed.status == 0)
+        #expect(printed.status == 0, "stderr: \(printed.stderr) stdout: \(printed.stdout)")
         #expect(printed.stdout.contains("hooks: add SessionStart, SessionEnd, Stop and TaskCompleted to ~/.claude/settings.json"))
         #expect(printed.stdout.contains("note: CLAUDE_CONFIG_DIR is not an absolute path, so ~/.claude is used"))
     }
@@ -277,7 +277,7 @@ import Testing
         let cli = CLIHome()
         defer { cli.remove() }
         let result = try cli.run(["doctor"], environment: Self.environment(claude: nil))
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("warn  mcp server: not registered; run cadence setup claude-code --apply"))
         #expect(result.stdout.contains("warn  hooks: ~/.claude/settings.json does not exist; run cadence setup claude-code --apply"))
         #expect(result.stdout.contains("warn  skill: not installed; run cadence setup claude-code --apply"))
@@ -302,7 +302,7 @@ import Testing
         #expect(try cli.run(["doctor"]).stdout.contains("ok    transcript retention: cleanupPeriodDays is 400 in ~/.claude/settings.json"))
         try Self.write(#"{"cleanupPeriodDays": 30}"#, to: settings, mode: 0o600)
         let low = try cli.run(["doctor"])
-        #expect(low.status == 0)
+        #expect(low.status == 0, "stderr: \(low.stderr) stdout: \(low.stdout)")
         #expect(low.stdout.contains("warn  transcript retention: cleanupPeriodDays is 30, below 400"))
         try Self.write("{ nope", to: settings, mode: 0o600)
         #expect(try cli.run(["doctor"]).stdout.contains("warn  transcript retention: unknown, ~/.claude/settings.json is not valid JSON"))
@@ -317,7 +317,7 @@ import Testing
         let line = #"{"at":"\#(stamp)","event":"stop","session_id":"s-1","v":1}"# + "\n"
         try Self.write(line, to: cli.home.appendingPathComponent("spool/hooks-\(stamp.prefix(10)).ndjson"), mode: 0o600)
         let result = try cli.run(["doctor"])
-        #expect(result.status == 0)
+        #expect(result.status == 0, "stderr: \(result.stderr) stdout: \(result.stdout)")
         #expect(result.stdout.contains("warn  spool: 1 hook line in 1 file is waiting, the oldest is 3 days old; run cadence spool drain"))
         // Draining clears it.
         #expect(try cli.run(["spool", "drain"]).status == 0)

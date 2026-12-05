@@ -120,7 +120,7 @@ import Testing
 
         try leaveSession(home, "s-name")
         let named = try home.run(["collect", "run", "--name", "oncall"])
-        #expect(named.status == 0 && named.stdout.contains("oncall: ran for"))
+        #expect(named.status == 0 && named.stdout.contains("oncall: ran for"), "stderr: \(named.stderr) stdout: \(named.stdout)")
         #expect(try sessionEvents(home).count == 2)
         // A run with nothing waiting drains nothing and says so in the JSON.
         let again = try home.json(["collect", "run", "--name", "oncall"])

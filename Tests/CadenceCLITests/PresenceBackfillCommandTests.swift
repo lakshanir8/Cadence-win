@@ -22,7 +22,7 @@ import Testing
             2025-03-0 oops
 
             """
-        try text.write(to: path, atomically: true, encoding: .utf8)
+        try text.write(to: path, atomically: false, encoding: .utf8)
         return path.path
     }
 

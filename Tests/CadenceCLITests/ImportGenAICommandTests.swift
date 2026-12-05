@@ -40,7 +40,7 @@ import Testing
         // The importer actor may write under any valid name, so seed the other source as a second import.
         let seed = home.home.appendingPathComponent("seed.csv")
         try FileManager.default.createDirectory(at: home.home, withIntermediateDirectories: true)
-        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,95880,1.00\n".write(to: seed, atomically: true, encoding: .utf8)
+        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,95880,1.00\n".write(to: seed, atomically: false, encoding: .utf8)
         let seeded = try home.run(["import", "genai", seed.path, "--map", Self.map, "--name", "other-app"])
         #expect(seeded.status == 0)
         _ = try home.run(["day", "holiday", "2026-10-02"])
@@ -60,8 +60,8 @@ import Testing
         let big = "9007199254740991"
         let small = home.home.appendingPathComponent("small.csv")
         let large = home.home.appendingPathComponent("large.csv")
-        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,1,0.10\n".write(to: small, atomically: true, encoding: .utf8)
-        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,\(big),0.10\n".write(to: large, atomically: true, encoding: .utf8)
+        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,1,0.10\n".write(to: small, atomically: false, encoding: .utf8)
+        try "date,model,requests,input,output,cost_usd\n\(day),model-a,1,1,\(big),0.10\n".write(to: large, atomically: false, encoding: .utf8)
         #expect(try home.run(["import", "genai", small.path, "--map", Self.map, "--name", "a-small"]).status == 0)
         #expect(try home.run(["import", "genai", large.path, "--map", Self.map, "--name", "b-large"]).status == 0)
 
