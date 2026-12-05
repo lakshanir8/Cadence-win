@@ -33,7 +33,7 @@ public enum PrivateFile {
     /// The bytes of a regular file inside the user-only data folder, or nil. Windows has no uid or mode to check; the
     /// folder ACL set by `PlatformFS.restrictToUser` is the protection.
     public static func readOwned(_ url: URL, limit: Int = 1024 * 1024) -> [UInt8]? {
-        guard let facts = PlatformFS.facts(url, followSymlinks: false), facts.regular,
+        guard let facts = PlatformFS.facts(url, followSymlinks: false), facts.regular, facts.mode & 0o077 == 0,
             let data = try? Data(contentsOf: url), data.count <= limit
         else { return nil }
         return [UInt8](data)

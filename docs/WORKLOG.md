@@ -40,3 +40,5 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 
 
 - round 29b: CI run 47507063554 (e976a35, 27 skips, 9 issues) showed icacls /save gave no DACL (mode fell back to 384 = 0o600). Cause NOT measured (log not read by me). Hypothesis: saved file encoding (UTF-16 without BOM or similar). decodeSaved now also handles UTF-16 without BOM, UTF-8 BOM and stray NULs; the failure message now carries the file length and first 24 bytes in hex so the next CI log shows the real layout. Linux: 979 tests pass. Windows UNTESTED.
+
+- round 29c: CI run 47509936144 (868b3a5, 979 tests, 27 skips): ACL decode fixed (measured: the 'no DACL' line gone); one issue left, windowsApprovalsInAFileEveryoneCanWriteAreNotTrusted (loose approvals still trusted). Measured cause by code reading plus that result: the Windows branch of PrivateFile.readOwned never looked at the mode, only the POSIX branch did. Fix: Windows readOwned now requires mode & 0o077 == 0 (Windows-only code, not compiled on Linux). Windows UNTESTED until CI.
