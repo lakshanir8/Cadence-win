@@ -19,6 +19,10 @@
   window.addEventListener('load', async () => {
     await sleep(1200);
     try {
+      if (st.phase === 'live' && !st.fresh) {
+        // Start from the seeded demo state: earlier runs share this WebView2 profile.
+        localStorage.clear(); st.fresh = true; save(); location.reload(); return;
+      }
       if (st.phase === 'live') {
         const input = document.querySelector('.cb-field.live');
         const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
