@@ -62,7 +62,7 @@ struct ClaudeHome {
     func installFakeClaude() -> URL {
         let bin = TestStore.tempDirectory("bin")
         let claude = bin.appendingPathComponent(PlatformInfo.claudeFileNames[0])
-        _ = FileManager.default.createFile(
+        _ = testCreateFile(
             atPath: claude.path, contents: Data("#!/bin/sh\nexit 0\n".utf8), attributes: [.posixPermissions: 0o755])
         return bin
     }
@@ -82,7 +82,7 @@ struct ClaudeHome {
     @discardableResult
     func write(_ text: String, to url: URL, mode: Int = 0o644) -> URL {
         try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        _ = FileManager.default.createFile(atPath: url.path, contents: Data(text.utf8), attributes: [.posixPermissions: mode])
+        _ = testCreateFile(atPath: url.path, contents: Data(text.utf8), attributes: [.posixPermissions: mode])
         return url
     }
 

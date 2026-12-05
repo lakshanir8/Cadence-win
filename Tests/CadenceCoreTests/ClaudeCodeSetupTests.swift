@@ -456,7 +456,7 @@ import Testing
     @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {
         let folder = TestStore.tempDirectory("modes")
         let file = folder.appendingPathComponent("real.json")
-        _ = FileManager.default.createFile(atPath: file.path, contents: Data("{}".utf8), attributes: [.posixPermissions: 0o640])
+        _ = testCreateFile(atPath: file.path, contents: Data("{}".utf8), attributes: [.posixPermissions: 0o640])
         let working = folder.appendingPathComponent("working.json")
         let dangling = folder.appendingPathComponent("dangling.json")
         let loop = folder.appendingPathComponent("loop.json")

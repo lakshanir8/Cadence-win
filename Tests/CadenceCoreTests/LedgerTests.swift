@@ -168,7 +168,7 @@ import Testing
     @Test func storeAndBackupFilesArePrivate() throws {
         let dir = TestStore.tempDirectory()
         let path = dir.appendingPathComponent("cadence.db").path
-        FileManager.default.createFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0o644])
+        testCreateFile(atPath: path, contents: nil, attributes: [.posixPermissions: 0o644])
         let store = try TestStore.make(path: path)
         try store.ensureGenesis(profile: [:])
         func mode(_ p: String) throws -> Int {

@@ -12,14 +12,24 @@ import Testing
     static func fakeClaude() throws -> URL {
         let bin = CLIHome.root.appendingPathComponent("bin-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
-        let script = """
-            #!/bin/sh
-            printf '%s\\n' "$*" >> "$HOME/claude-calls.log"
-            printf '{"mcpServers":{"cadence":{"type":"stdio","command":"%s","args":["mcp"]}}}' "$9" > "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
+        // POSIX gets a /bin/sh script; Windows gets a batch file, which CreateProcess starts through cmd.exe.
+        let script: String
+        if isWindowsPlatform {
+            script = [
+                "@echo off", "echo %*>>\"%HOME%\\claude-calls.log\"", "set \"T=%HOME%\\.claude.json\"",
+                "if defined CLAUDE_CONFIG_DIR set \"T=%CLAUDE_CONFIG_DIR%\\.claude.json\"",
+                ">\"%T%\" echo {\"mcpServers\":{\"cadence\":{\"type\":\"stdio\",\"command\":\"%9\",\"args\":[\"mcp\"]}}}", "",
+            ].joined(separator: "\r\n")
+        } else {
+            script = """
+                #!/bin/sh
+                printf '%s\\n' "$*" >> "$HOME/claude-calls.log"
+                printf '{"mcpServers":{"cadence":{"type":"stdio","command":"%s","args":["mcp"]}}}' "$9" > "${CLAUDE_CONFIG_DIR:-$HOME}/.claude.json"
 
-            """
-        let file = bin.appendingPathComponent(PlatformInfo.claudeFileNames[0])
-        _ = FileManager.default.createFile(atPath: file.path, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755])
+                """
+        }
+        let file = bin.appendingPathComponent(cliFakeClaudeName)
+        _ = testCreateFile(atPath: file.path, contents: Data(script.utf8), attributes: [.posixPermissions: 0o755])
         return bin
     }
 
@@ -29,7 +39,7 @@ import Testing
 
     static func write(_ text: String, to url: URL, mode: Int = 0o644) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        _ = FileManager.default.createFile(atPath: url.path, contents: Data(text.utf8), attributes: [.posixPermissions: mode])
+        _ = testCreateFile(atPath: url.path, contents: Data(text.utf8), attributes: [.posixPermissions: mode])
     }
 
     static func lines(_ url: URL) -> [String] {
@@ -91,7 +101,7 @@ import Testing
         #expect(json["changed"]?.boolValue == false)
         #expect(json["hooks"]?["add"]?.arrayValue?.count == 4)
         #expect(json["mcp"]?["action"]?.stringValue == "register")
-        #expect(json["mcp"]?["command"]?.arrayValue?.first?.stringValue == claude.appendingPathComponent(PlatformInfo.claudeFileNames[0]).path)
+        #expect(json["mcp"]?["command"]?.arrayValue?.first?.stringValue == claude.appendingPathComponent(cliFakeClaudeName).path)
         #expect(json["skill"]?["action"]?.stringValue == "create")
     }
 

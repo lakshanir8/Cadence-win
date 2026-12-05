@@ -24,3 +24,16 @@ func pythonLauncher() -> (executable: URL, leading: [String]) {
     }
     return (URL(fileURLWithPath: "python.exe"), [])
 }
+
+/// Creates a file for a test. Foundation's atomic create-with-attributes left a temporary `.dat.nosync...` file
+/// behind on Windows instead of the real file, so Windows writes the bytes directly (modes do not apply there).
+@discardableResult
+func testCreateFile(atPath path: String, contents: Data?, attributes: [FileAttributeKey: Any]? = nil) -> Bool {
+    if !isWindowsPlatform { return FileManager.default.createFile(atPath: path, contents: contents, attributes: attributes) }
+    do {
+        try (contents ?? Data()).write(to: URL(fileURLWithPath: path), options: [])
+        return true
+    } catch {
+        return false
+    }
+}
