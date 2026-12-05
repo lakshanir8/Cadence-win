@@ -43,3 +43,4 @@
 .in-tiles b { font: 800 20px/24px var(--font-round); }
 .in-tiles span { font: 600 11px var(--font-text); color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
 .in-tiles i { width: 8px; height: 8px; border-radius: 2px; background: #7B61FF; }
+.in-col { width: 844px; }

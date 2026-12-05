@@ -8,6 +8,8 @@ import '@fontsource/geist-mono/500.css';
 import './tokens.css';
 import './panel/panel.css';
 import './insights/insights.css';
+import './recap/recap.css';
+import './proof/proof.css';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
 createRoot(document.getElementById('root')!).render(<App />);

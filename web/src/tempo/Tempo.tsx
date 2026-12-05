@@ -6,10 +6,11 @@ const C = { coral: '#FF7A45', shade: '#E2592B', ink: '#2A1710', sun: '#F5A524', 
 const P = { wood: '#8B5A2B', board: '#B07A47', clip: '#7A7A86', rule: '#C9C6D2', metal: '#9A9AA6', screen: '#2A2A33', cardboard: '#C8914F', cardShade: '#A9743A' };
 const f1 = (v: number) => Math.round(v * 10) / 10;
 
-export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise' | 'walk' | 'brisk' | 'mug' | 'stretch' | 'broom';
+export type PoseName = 'welcome' | 'lock' | 'plug' | 'laptop' | 'carry' | 'raise' | 'walk' | 'brisk' | 'mug' | 'stretch' | 'broom' | 'reviewer' | 'tick' | 'parcel' | 'friend' | 'chat';
 type Arm = [number, number, boolean?];
+type HeldName = 'plug' | 'mug' | 'paper' | 'clipboard' | 'pencil';
 type Legs = 'stand' | 'stride' | 'sit' | 'tiptoe';
-interface Pose { l: Arm; r: Arm; hr?: 'plug' | 'mug'; front?: 'lock' | 'laptop' | 'box' | 'broom'; legs: Legs; eyes: 'open' | 'happy' | 'down' | 'calm' | 'closed'; mouth: 'smile' | 'grin' | 'o' | 'yawn'; level: number; surface?: 'wave' | 'choppy' | 'calm'; badge?: 'sun' }
+interface Pose { l: Arm; r: Arm; hr?: HeldName; hl?: HeldName; head?: 'glasses'; front?: 'lock' | 'laptop' | 'box' | 'broom' | 'parcel'; legs: Legs; eyes: 'open' | 'happy' | 'down' | 'calm' | 'closed'; mouth: 'smile' | 'grin' | 'o' | 'yawn'; level: number; surface?: 'wave' | 'choppy' | 'calm'; badge?: 'sun' | 'heart' | 'bubble' }
 
 export const POSES: Record<PoseName, Pose> = {
   welcome: { l: [112, 6], r: [112, 6], legs: 'stand', eyes: 'happy', mouth: 'grin', level: 0.2 },
@@ -22,26 +23,35 @@ export const POSES: Record<PoseName, Pose> = {
   mug: { l: [22, 8], r: [20, -120, true], hr: 'mug', legs: 'stride', eyes: 'calm', mouth: 'smile', level: 0.4, surface: 'calm' },
   stretch: { l: [166, 6], r: [166, 6], legs: 'tiptoe', eyes: 'closed', mouth: 'yawn', level: 0, badge: 'sun' },
   broom: { l: [-46, -26, true], r: [-22, -30, true], front: 'broom', legs: 'stride', eyes: 'happy', mouth: 'smile', level: 0.3 },
+  reviewer: { l: [-56, -40, true], r: [24, 8], hl: 'paper', head: 'glasses', legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.5 },
+  tick: { l: [-30, -62, true], r: [-70, -24, true], hl: 'clipboard', hr: 'pencil', legs: 'stand', eyes: 'down', mouth: 'smile', level: 0.78 },
+  parcel: { l: [-34, -56, true], r: [-34, -56, true], front: 'parcel', legs: 'stride', eyes: 'happy', mouth: 'smile', level: 0.6 },
+  friend: { l: [150, 14], r: [150, 14], legs: 'stand', eyes: 'happy', mouth: 'grin', level: 0.6, badge: 'heart' },
+  chat: { l: [24, 8], r: [76, -60], legs: 'stand', eyes: 'open', mouth: 'o', level: 0.6, badge: 'bubble' },
   raise: { l: [-50, -60, true], r: [172, 0], legs: 'stand', eyes: 'open', mouth: 'smile', level: 0.2 },
 };
 
 const Rect = (x: number, y: number, w: number, h: number, rx: number, fill: string) => <rect x={x} y={y} width={w} height={h} rx={Math.min(rx, w / 2, h / 2)} fill={fill} />;
 const Line = (d: string, stroke: string, w: number, round = false) => <path d={d} fill="none" stroke={stroke} strokeWidth={w} strokeLinecap={round ? 'round' : 'butt'} strokeLinejoin={round ? 'round' : 'miter'} />;
 
-function Held({ prop, x, y }: { prop: 'plug' | 'mug'; x: number; y: number }) {
+function Held({ prop, x, y }: { prop: HeldName; x: number; y: number }) {
+  if (prop === 'paper') return <g transform={`rotate(-6 ${x} ${y})`}>{Rect(x - 7, y - 20, 16, 21, 1.6, '#fff')}{[0, 4, 8, 12].map((d) => <g key={d}>{Line(`M${x - 4} ${y - 16 + d}h${d === 12 ? 6 : 10}`, P.rule, 1.6, true)}</g>)}</g>;
+  if (prop === 'clipboard') return <g>{Rect(x - 2, y - 20, 18, 23, 2.5, P.board)}{Rect(x, y - 17, 14, 18, 1, '#fff')}{Rect(x + 4, y - 21.5, 6, 4, 1.4, P.clip)}{[0, 5, 10].map((d) => <g key={d}>{Line(`M${x + 3} ${y - 12 + d}h8`, P.rule, 1.8, true)}</g>)}</g>;
+  if (prop === 'pencil') return <g>{Line(`M${x} ${y}l-7-8`, C.sun, 3.2, true)}{Line(`M${x - 7} ${y - 8}l-2-2.4`, C.ink, 2, true)}</g>;
   if (prop === 'mug') return <g>{Line(`M${x + 4} ${y - 6}h3a3 3 0 010 6h-3`, '#5B93FF', 2)}{Rect(x - 5, y - 9, 10, 12, 2.4, '#5B93FF')}{Line(`M${x - 2} ${y - 13}q-2-2.5 0-5M${x + 2} ${y - 13}q-2-2.5 0-5`, 'rgba(42,23,16,.28)', 1.4, true)}</g>;
   return <g>{Line(`M${x + 4} ${y}q16 4 10 20t-26 15`, P.clip, 2.4, true)}{Rect(x + 2, y - 5, 10, 10, 2.4, P.metal)}{Line(`M${x + 12} ${y - 2.6}h4M${x + 12} ${y + 2.6}h4`, P.rule, 1.8, true)}</g>;
 }
 
-function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' | 'broom' }): ReactNode {
+function Front({ prop }: { prop: 'lock' | 'laptop' | 'box' | 'broom' | 'parcel' }): ReactNode {
   const k = C.ink;
+  if (prop === 'parcel') return <g>{Rect(36, 74, 28, 20, 2.4, P.cardboard)}{Line('M50 74v20M36 82h28', '#F1D9B5', 3)}</g>;
   if (prop === 'broom') return <g>{Line('M34 64l14 30', P.board, 3, true)}<path d="M42 92l14-6l6 14l-16 3z" fill="#FFD95A" /></g>;
   if (prop === 'lock') return <g>{Line('M43 76v-6a7 7 0 0114 0v6', P.metal, 3.6)}{Rect(38, 75, 24, 18, 4, C.sun)}<circle cx="50" cy="83" r="2.4" fill={k} />{Line('M50 84v4', k, 2, true)}</g>;
   if (prop === 'laptop') return <g><path d="M34 74h32l-3 16h-26z" fill={P.metal} /><path d="M36.5 76h27l-2.4 12h-22.2z" fill={P.screen} />{Line('M42 80h6M42 84h12', C.coral, 1.6, true)}{Rect(28, 89, 44, 4, 2, P.rule)}</g>;
   return <g>{Rect(30, 72, 40, 24, 2.4, P.cardboard)}{Line('M30 78h40', P.cardShade, 2)}{Rect(42, 81, 16, 8, 1.4, '#fff')}<text x="44" y="87.6" fontSize="6" fontWeight="900" fill={k} fontFamily="var(--font-text)">OCT</text></g>;
 }
 
-function ArmShape({ side, a, hr }: { side: -1 | 1; a: Arm; hr?: 'plug' | 'mug' }) {
+function ArmShape({ side, a, hr }: { side: -1 | 1; a: Arm; hr?: HeldName }) {
   const v = (deg: number) => { const r = (deg * Math.PI) / 180; return [side * Math.sin(r), Math.cos(r)]; };
   const sx = 50 + side * 33.5, sy = 66;
   const [ux, uy] = v(a[0]); const [wx, wy] = v(a[0] + a[1]);
@@ -105,7 +115,7 @@ export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
       <ellipse cx="50" cy="104" rx="28" ry="3.5" fill="rgba(0,0,0,.14)" />
       <g transform={shift}>
         <Legs kind={p.legs} front={false} />
-        {!p.l[2] && <ArmShape side={-1} a={p.l} />}
+        {!p.l[2] && <ArmShape side={-1} a={p.l} hr={p.hl} />}
         {!p.r[2] && <ArmShape side={1} a={p.r} hr={p.hr} />}
         <circle cx="50" cy={cy} r="36" fill={C.glass} />
         <g clipPath={`url(#${id})`}><path d={`${top}V104H2z`} fill={C.coral} />{Line(top, C.surf, 3)}</g>
@@ -114,11 +124,13 @@ export function Tempo({ pose, size = 150 }: { pose: PoseName; size?: number }) {
         <circle cx="50" cy={cy} r="36" fill="none" stroke={C.edge} strokeWidth="1.2" />
         {Line('M27.5 44A26 26 0 0 1 43 30.5', '#fff', 5, true)}<circle cx="48.5" cy="29.5" r="2.4" fill="#fff" />
         <Face p={p} />
+        {p.head === 'glasses' && <g><circle cx="39" cy="54" r="7" fill="rgba(207,232,255,.35)" /><circle cx="61" cy="54" r="7" fill="rgba(207,232,255,.35)" /><circle cx="39" cy="54" r="7" fill="none" stroke={C.ink} strokeWidth="2" /><circle cx="61" cy="54" r="7" fill="none" stroke={C.ink} strokeWidth="2" />{Line('M46 53h8', C.ink, 2)}</g>}
         <Legs kind={p.legs} front />
         {p.front && <Front prop={p.front} />}
-        {p.l[2] && <ArmShape side={-1} a={p.l} />}
+        {p.l[2] && <ArmShape side={-1} a={p.l} hr={p.hl} />}
         {p.r[2] && <ArmShape side={1} a={p.r} hr={p.hr} />}
       </g>
+      {(p.badge === 'heart' || p.badge === 'bubble') && <g><circle cx="83" cy="22.5" r="10.5" fill="rgba(0,0,0,.1)" /><circle cx="83" cy="21" r="10" fill="#fff" />{p.badge === 'heart' ? <path d="M83 26c-6-3.6-7.4-7-5.6-9.2c1.6-2 4.2-1.4 5.6.6c1.4-2 4-2.6 5.6-.6c1.8 2.2.4 5.6-5.6 9.2z" fill={C.blush} /> : [-4, 0, 4].map((dx) => <circle key={dx} cx={83 + dx} cy="21" r="1.5" fill={C.ink} />)}</g>}
       {p.badge === 'sun' && <g><circle cx="83" cy="22.5" r="10.5" fill="rgba(0,0,0,.1)" /><circle cx="83" cy="21" r="10" fill="#fff" /><circle cx="83" cy="21" r="3" fill={C.sun} />{[0,45,90,135,180,225,270,315].map((d) => { const a = d * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a); return <path key={d} d={`M${f1(83 + 4.8 * sn)} ${f1(21 - 4.8 * cs)}L${f1(83 + 6.6 * sn)} ${f1(21 - 6.6 * cs)}`} stroke={C.sun} strokeWidth="1.6" strokeLinecap="round" />; })}</g>}
     </svg>
   );

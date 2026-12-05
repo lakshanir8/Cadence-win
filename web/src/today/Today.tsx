@@ -42,8 +42,12 @@ const Card = ({ children, cls = '' }: { children: any; cls?: string }) => <div c
 const Label = ({ children, right }: { children: any; right?: any }) => <div className="td-label"><span>{children}</span>{right}</div>;
 const Table = () => <span className="td-twin">Table</span>;
 
+const darken = (hex: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('').toUpperCase();
+
 export function Today({ d, width = 900 }: { d: Day; width?: number }) {
-  const hero = d.world;
+  const dark = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
+  const night = d.world.ink.toUpperCase() === '#FFFFFF';
+  const hero = dark && !night ? { bg: darken(d.world.bg), ink: darken(d.world.ink) } : d.world;
   return (
     <div className="td" style={{ width }}>
       <div className="td-hero" style={{ background: hero.bg, color: hero.ink, ['--hero' as any]: hero.bg }}>
