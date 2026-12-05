@@ -19,6 +19,15 @@ public final class StoreVersionProbe: StoreVersionSource, @unchecked Sendable {
         self.path = path
     }
 
+    /// Closes the probe's connection. Windows will not delete a database file that any connection holds open, so
+    /// whatever deletes or replaces the store releases the probe first; the next `read()` reconnects.
+    public func release() {
+        lock.lock()
+        defer { lock.unlock() }
+        db = nil
+        identity = nil
+    }
+
     public func read() -> StoreReading {
         lock.lock()
         defer { lock.unlock() }

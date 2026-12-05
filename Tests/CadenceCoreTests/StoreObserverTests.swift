@@ -221,6 +221,8 @@ import Testing
             withExtendedLifetime(store) {}
         }
         guard case .version = probe.read() else { Issue.record("expected a version"); return }
+        // The probe keeps its own read connection; Windows refuses to delete a file any connection holds (error 32).
+        probe.release()
         // Windows releases a SQLite handle a moment after the last reference goes (close_v2), so retry for up to 3 s.
         var removeError: Error?
         for _ in 0..<30 {

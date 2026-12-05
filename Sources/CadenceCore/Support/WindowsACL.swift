@@ -50,7 +50,7 @@ public enum WindowsACL {
             ?? PlatformInfo.environmentValue("SystemRoot", in: ProcessInfo.processInfo.environment)
         { env["SystemRoot"] = root }
         let request = ProcessRequest(
-            executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path], environment: env,
+            executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path.replacingOccurrences(of: "/", with: "\\")], environment: env,
             workingDirectory: workingDirectory, timeout: .seconds(10))
         guard let result = try? runner.run(request), result.succeeded, !result.timedOut else { return nil }
         return broadAccounts(icaclsOutput: String(decoding: result.stdout, as: UTF8.self), user: user)
