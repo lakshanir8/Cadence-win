@@ -1,3 +1,4 @@
+import { Sym } from '../Sym';
 // Capture bar, four states. Layout from Sources/CadenceUI/Capture/CaptureBarView.swift: width 620, icon 26, padding 12,
 // field 18/24 w500, chips 24 high, keycaps 20 high, status 13/20 w600, choice buttons 32 high. Invented sample data.
 import './capture.css';
@@ -24,7 +25,7 @@ export function CaptureBar({ state }: { state: CaptureState }) {
       {state === 'parsed' && <div className="cb-chips"><Chip k="kind" v="Review" dot="#5B93FF" /><Chip k="count" v="3 PRs" /><Chip k="ticket" v="ACME-4821 assigned" focus /><Chip k="time" v="14:30" /><Chip k="duration" v="45m" /><Chip k="tag" v="#payments" /></div>}
       {state === 'duplicate' && <>
         <div className="cb-chips"><Chip k="kind" v="PR merged" dot="#22C98A" /><Chip k="ticket" v="ACME-4821 assigned" /><Chip k="time" v="14:30" /></div>
-        <div className="cb-msg"><span>Looks like the same merge GitHub already found. Link them and it counts once.</span><div><button className="cb-choice">Link them</button><button className="cb-choice">Log separately</button></div></div>
+        <div className="cb-msg"><span>Looks like the same merge GitHub already found. Link them and it counts once.</span><div><button className="cb-choice"><Sym name="link" size={14} /> Link them</button><button className="cb-choice">Log separately</button></div></div>
       </>}
       {state === 'nothing' && <div className="cb-msg warn"><span>Write a few words first, and I will work out the rest.</span></div>}
       {(state === 'empty' || state === 'nothing') && <div className="cb-hint">Kinds, tickets and times turn into chips as you type.</div>}

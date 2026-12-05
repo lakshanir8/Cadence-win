@@ -1,8 +1,9 @@
+import { Sym } from '../Sym';
 import type { PanelData, Row } from './data';
 
 function Tick({ status }: { status: Row['status'] }) {
-  if (status === 'done') return <span className="tick done"><svg viewBox="0 0 10 10" fill="none" stroke="var(--card)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.8 5.3 4 7.5 8.3 2.7" /></svg></span>;
-  if (status === 'dropped') return <span className="tick dropped"><svg width="12" height="12" viewBox="0 0 12 12" stroke="var(--ink-3)" strokeWidth="1.6" strokeLinecap="round"><path d="M2.5 2.5 9.5 9.5M9.5 2.5 2.5 9.5" /></svg></span>;
+  if (status === 'done') return <span className="tick done"><Sym name="checkmark" size={12} weight={3} style={{ color: "var(--card)" }} /></span>;
+  if (status === 'dropped') return <span className="tick dropped"><Sym name="xmark" size={12} weight={2.6} style={{ color: "var(--ink-3)" }} /></span>;
   return <span className={`tick ${status}`} />;
 }
 

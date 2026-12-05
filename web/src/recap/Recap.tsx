@@ -1,3 +1,4 @@
+import { Sym } from '../Sym';
 // Recap hub and the weekly frames, from Sources/CadenceUI/Recap. Sample numbers from the original specimen.
 import { Tempo, type PoseName } from '../tempo/Tempo';
 import './recap.css';
@@ -14,7 +15,7 @@ export function Frame({ f, i }: { f: (typeof FRAMES)[number]; i: number }) {
   return (
     <div className="rc-frame" style={{ background: f.bg, color: f.ink }}>
       <div className="bars">{FRAMES.map((_, k) => <i key={k} style={{ opacity: k <= i ? 1 : 0.28 }} />)}</div>
-      <div className="top"><span>{f.title}</span><svg width="14" height="14" viewBox="0 0 14 14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 2l10 10M12 2 2 12" /></svg></div>
+      <div className="top"><span>{f.title}</span><Sym name="xmark" size={16} weight={2} /></div>
       <div className="mid">
         <div className="words"><Tempo pose={f.pose} size={72} /><h2>{f.head}</h2>{f.sub && <p>{f.sub}</p>}</div>
         {f.blocks.n > 0 && <div className="blk"><div className="grid">{Array.from({ length: f.blocks.n }, (_, k) => <span key={k} className={k < f.blocks.filled ? 'on' : ''} style={f.blocks.dark ? { ['--b' as any]: '#1E1600' } : undefined} />)}</div><div className="lg">{f.legend.map((t) => <span key={t}><i />{t}</span>)}</div></div>}
@@ -43,11 +44,11 @@ export function Hub() {
   );
 }
 
-export function Recap() {
+export function Recap({ narrow }: { narrow?: boolean } = {}) {
   return (
     <div className="rc">
       <Hub />
-      <div className="rc-frames">{FRAMES.map((f, i) => <section key={i}><div className="rc-sec">Frame {i + 1} of 5</div><Frame f={f} i={i} /></section>)}</div>
+      <div className="rc-frames" style={narrow ? { gridTemplateColumns: '900px', width: 900 } : undefined}>{FRAMES.map((f, i) => <section key={i}><div className="rc-sec">Frame {i + 1} of 5</div><Frame f={f} i={i} /></section>)}</div>
     </div>
   );
 }

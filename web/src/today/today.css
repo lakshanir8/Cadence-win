@@ -71,3 +71,4 @@
 .td-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 50; }
 .td-sheet { width: 460px; background: var(--card); color: var(--ink); border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
 .td-mini, .td-primary { cursor: pointer; }
+.td-card.snd .snd-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.snd-agent{font:500 13px var(--font-text);display:inline-flex;gap:6px;align-items:center;margin:0 8px}

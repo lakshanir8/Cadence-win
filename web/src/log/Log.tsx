@@ -1,3 +1,4 @@
+import { Sym } from '../Sym';
 // Log and Inbox, from Sources/CadenceUI/Log and Inbox. Invented entries; click handlers not wired.
 import { useState } from 'react';
 import { Tempo } from '../tempo/Tempo';
@@ -28,7 +29,7 @@ function StaticLogInbox() {
   return (
     <div className="li">
       <section className="li-log">
-        <div className="li-top"><div className="li-sec">Log</div><label className="li-search"><svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><circle cx="6" cy="6" r="4.2" /><path d="m9.2 9.2 3 3" /></svg><input placeholder="Search titles, tickets, notes" /></label></div>
+        <div className="li-top"><div className="li-sec">Log</div><label className="li-search"><Sym name="magnifyingglass" size={16} /><input placeholder="Search titles, tickets, notes" /></label></div>
         <h2 className="li-h">Everything, in order.</h2>
         <div className="li-chips">
           {FILTERS.map(([n, f], i) => <button key={n} className={`li-chip${i === 0 ? ' on' : ''}`}>{f && <i style={{ background: FAM[f] }} />}{n}</button>)}
@@ -52,7 +53,7 @@ function StaticLogInbox() {
             ))}
           </div>
           <aside className="li-detail">
-            <div className="li-dh"><span>Initiative</span><button aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg></button></div>
+            <div className="li-dh"><span>Initiative</span><button aria-label="Close"><Sym name="xmark" size={14} /></button></div>
             <h3>Started the ACME webhook replay plan</h3>
             <p className="origin">Origin is set once and never changes: agent.</p>
             <div className="li-hist">History</div>
@@ -106,7 +107,7 @@ function LiveLogInbox() {
   return (
     <div className="li">
       <section className="li-log">
-        <div className="li-top"><div className="li-sec">Log</div><label className="li-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search titles, tickets, notes" /></label></div>
+        <div className="li-top"><div className="li-sec">Log</div><label className="li-search"><Sym name="magnifyingglass" size={16} /><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search titles, tickets, notes" /></label></div>
         <h2 className="li-h">{log.length ? 'Everything, in order.' : 'Nothing matches.'}</h2>
         <div className="li-chips">
           {FILTERS.map(([n, f]) => <button key={n} onClick={() => setFam(f)} className={`li-chip${fam === f ? ' on' : ''}`}>{f && <i style={{ background: FAM[f] }} />}{n}</button>)}
@@ -128,7 +129,7 @@ function LiveLogInbox() {
           </div>
           <aside className="li-detail">
             {cur ? (<>
-              <div className="li-dh"><span>{cur.fam[0].toUpperCase() + cur.fam.slice(1)}</span><button aria-label="Close" onClick={() => setSel(null)}>x</button></div>
+              <div className="li-dh"><span>{cur.fam[0].toUpperCase() + cur.fam.slice(1)}</span><button aria-label="Close" onClick={() => setSel(null)}><Sym name="xmark" size={14} /></button></div>
               {editing === cur.id ? <input className="li-edit" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} onBlur={commit} /> : <h3>{cur.title}</h3>}
               <p className="origin">Origin is set once and never changes: {cur.origin}.</p>
               <div className="li-btns"><button className="cb-choice" onClick={() => startEdit(cur.id, cur.title)}>Edit title</button><button className="cb-choice" onClick={() => actions.dismiss(cur.id)}>Delete</button></div>

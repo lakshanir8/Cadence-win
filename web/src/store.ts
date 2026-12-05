@@ -1,5 +1,6 @@
 // In-browser demo store: localStorage-backed, no backend. Seeds mirror the static specimen data.
 import { useSyncExternalStore } from 'react';
+import { play } from './sound';
 
 export type Fam = 'delivery' | 'review' | 'initiative' | 'ownership' | 'leadership' | 'ai';
 export const FAMC: Record<Fam, string> = { delivery: '#22C98A', review: '#5B93FF', initiative: '#FF8438', ownership: '#FFBE16', leadership: '#FF5FA2', ai: '#7B61FF' };
@@ -67,16 +68,18 @@ export function guessFam(text: string): Fam {
 export const actions = {
   log(text: string, opts?: { fam?: Fam; status?: 'log' | 'inbox'; origin?: Entry['origin'] }) {
     const e: Entry = { id: nid(), day: 'Today', time: now(), fam: opts?.fam ?? guessFam(text), title: text, origin: opts?.origin ?? 'self', status: opts?.status ?? 'log', sub: opts?.status === 'inbox' ? `Today, ${now()}. Logged by you.` : undefined };
+    const first = !state.entries.some((x) => x.day === 'Today' && x.status === 'log');
     set({ entries: [e, ...state.entries] });
+    if (opts?.origin === 'agent') play('agent.logged'); else play(first ? 'day.start' : 'capture.saved');
     return e;
   },
-  accept(id: string) { set({ entries: state.entries.map((e) => (e.id === id ? { ...e, status: 'log' as const, sub: undefined } : e)) }); },
+  accept(id: string) { play('capture.saved'); set({ entries: state.entries.map((e) => (e.id === id ? { ...e, status: 'log' as const, sub: undefined } : e)) }); },
   acceptAll() { set({ entries: state.entries.map((e) => (e.status === 'inbox' ? { ...e, status: 'log' as const, sub: undefined } : e)) }); },
   dismiss(id: string) { set({ entries: state.entries.filter((e) => e.id !== id) }); },
   retitle(id: string, title: string) { set({ entries: state.entries.map((e) => (e.id === id ? { ...e, title } : e)) }); },
   toggleTask(id: string) { set({ tasks: state.tasks.map((t) => (t.id === id ? { ...t, s: t.s === 'done' ? 'open' : 'done', note: t.s === 'done' ? t.note : undefined } : t)) }); },
-  addTask(t: string) { set({ tasks: [...state.tasks, { id: nid(), t, s: 'open' }] }); },
-  seal() { set({ sealed: true }); },
+  addTask(t: string) { play('plan.committed'); set({ tasks: [...state.tasks, { id: nid(), t, s: 'open' }] }); },
+  seal() { set({ sealed: true }); play('ring.closed'); setTimeout(() => play('streak.milestone'), 700); },
   undo() { const prev = state.past[state.past.length - 1]; if (!prev) return; state = { ...prev, past: state.past.slice(0, -1) }; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch { /* ignore */ } listeners.forEach((l) => l()); },
   reset() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } state = { ...seed, past: [] }; listeners.forEach((l) => l()); },
 };

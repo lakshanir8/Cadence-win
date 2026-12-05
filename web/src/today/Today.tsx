@@ -1,3 +1,4 @@
+import { Sym } from '../Sym';
 // Today window states, from Sources/CadenceUI/Window/Today (TodayHero, TodayCards, TodayGeometry). Static render of the
 // designed states; hero chart is an approximation of the rhythm band (see notes in the report).
 import { Tempo } from '../tempo/Tempo';
@@ -34,7 +35,7 @@ function Band({ d, w }: { d: Day; w: number }) {
 }
 
 function Tick({ s }: { s: 'done' | 'open' | 'slipped' }) {
-  if (s === 'done') return <span className="td-tick done"><svg viewBox="0 0 10 10" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1.8 5.3 4 7.5 8.3 2.7" /></svg></span>;
+  if (s === 'done') return <span className="td-tick done"><Sym name="checkmark" size={12} weight={3.2} style={{ color: "#fff" }} /></span>;
   return <span className={`td-tick ${s}`} />;
 }
 
@@ -44,12 +45,14 @@ const Table = () => <span className="td-twin">Table</span>;
 
 const darken = (hex: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('').toUpperCase();
 
-export function Today({ d, width = 900 }: { d: Day; width?: number }) {
+export function Today({ d, width: widthProp }: { d: Day; width?: number }) {
+  const width = widthProp ?? 900;
+  const fluid = widthProp === undefined;
   const dark = typeof document !== 'undefined' && document.documentElement.dataset.theme === 'dark';
   const night = d.world.ink.toUpperCase() === '#FFFFFF';
   const hero = dark && !night ? { bg: darken(d.world.bg), ink: darken(d.world.ink) } : d.world;
   return (
-    <div className="td" style={{ width }}>
+    <div className="td" style={fluid ? { width: '100%', maxWidth: 900 } : { width }}>
       <div className="td-hero" style={{ background: hero.bg, color: hero.ink, ['--hero' as any]: hero.bg }}>
         <div className="td-words">
           <div className="td-kicker">{d.kicker}</div>
