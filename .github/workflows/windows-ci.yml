@@ -211,12 +211,7 @@ jobs:
           if (-not $bash) { $bash = Get-Command 'C:\Program Files\Git\bin\bash.exe' -ErrorAction SilentlyContinue }
           if ($bash) {
             $scriptPath = Join-Path $env:USERPROFILE 'cadence-gitbash-smoke.sh'
-            @'
-"$HOME/.local/bin/cadence" --version
- echo "exit=$?"
-"$HOME/.local/bin/cadence" hook session-start </dev/null
- echo "exit=$?"
-'@ | Set-Content -Path $scriptPath -Encoding utf8
+            @('"$HOME/.local/bin/cadence" --version','echo "exit=$?"','"$HOME/.local/bin/cadence" hook session-start </dev/null','echo "exit=$?"') | Set-Content -Path $scriptPath -Encoding utf8
             'Git Bash script: cadence-gitbash-smoke.sh' | Tee-Object $out -Append
             $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
             $p = Start-Process -FilePath $bash.Source -ArgumentList @('cadence-gitbash-smoke.sh') -WorkingDirectory $env:USERPROFILE -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
