@@ -93,7 +93,15 @@ public struct ClaudeCodePaths: Sendable, Equatable {
     public var skillFile: URL { skillFolder.appendingPathComponent("SKILL.md") }
     public var skillBackup: URL { skillFolder.appendingPathComponent("SKILL.md.cadence-backup") }
     public var cadenceBinary: URL {
-        userHome.appendingPathComponent(".local/bin/cadence")
+        let plain = userHome.appendingPathComponent(".local/bin/cadence")
+        #if os(Windows)
+            // The Windows program is cadence.exe. Claude Code starts the MCP server directly, so it needs the
+            // extension; the hooks run through a POSIX shell, which finds cadence.exe from the plain name
+            // (hypothesis, checked on a Windows runner before it is claimed).
+            let exe = userHome.appendingPathComponent(".local/bin/cadence.exe")
+            if FileManager.default.fileExists(atPath: exe.path) { return exe }
+        #endif
+        return plain
     }
     public func launchAgentPlist(label: String) -> URL {
         userHome.appendingPathComponent("Library/LaunchAgents/\(label).plist")
@@ -115,11 +123,16 @@ public struct HookCommandLine: Sendable, Equatable {
     public let executable: String
     public let event: String
 
+    /// `cadence`, or `cadence.exe` in any letter case (a Windows file name).
+    static func isCadenceName(_ name: String) -> Bool {
+        name == "cadence" || name.lowercased() == "cadence.exe"
+    }
+
     /// Reads a command that runs `<path>/cadence hook <event>`. Nil for anything else, so a hook that merely
     /// mentions cadence in an argument does not count.
     public static func parse(_ command: String) -> HookCommandLine? {
         guard let words = ShellWords.split(command), words.count >= 3, words[1] == "hook",
-            (words[0] as NSString).lastPathComponent == "cadence"
+            HookCommandLine.isCadenceName((words[0] as NSString).lastPathComponent)
         else { return nil }
         return HookCommandLine(executable: words[0], event: words[2])
     }
@@ -132,6 +145,11 @@ public struct HookCommandLine: Sendable, Equatable {
         path = path.replacingOccurrences(of: "${HOME}", with: userHome.path)
         path = path.replacingOccurrences(of: "$HOME", with: userHome.path)
         guard PlatformInfo.isAbsolutePath(path), !path.contains("$") else { return nil }
+        #if os(Windows)
+            if !FileManager.default.fileExists(atPath: path), FileManager.default.fileExists(atPath: path + ".exe") {
+                return path + ".exe"
+            }
+        #endif
         return path
     }
 }
@@ -367,7 +385,7 @@ enum MCPRegistration: Equatable {
     /// True for a command whose program is called cadence and whose first argument is `mcp`.
     var runsCadenceMCP: Bool {
         guard case .registered(let command, let args) = self else { return false }
-        return (command as NSString).lastPathComponent == "cadence" && args.first == "mcp"
+        return HookCommandLine.isCadenceName((command as NSString).lastPathComponent) && args.first == "mcp"
     }
 
     var commandLine: String? {
