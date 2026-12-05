@@ -158,6 +158,48 @@ jobs:
           # DLL check: which non-system DLLs does cadence.exe import
           $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio","${env:ProgramFiles(x86)}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue | Select-Object -First 1
           if ($dumpbin) { & $dumpbin.FullName /dependents dist/cadence.exe 2>&1 | Tee-Object logs/13-build-release.txt -Append } else { "dumpbin not found, DLL dependency list not produced" | Tee-Object logs/13-build-release.txt -Append }
+      - name: Package and install development MSIX
+        if: always() && steps.rel.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          New-Item -ItemType Directory -Force -Path logs,$env:RUNNER_TEMP | Out-Null
+          $log = 'logs/14-msix-install.txt'
+          "RUNNER_TEMP=$env:RUNNER_TEMP" | Tee-Object $log
+          ">>> pwsh ./scripts/package-msix.ps1 -Exe dist/cadence.exe -Out dist/cadence-dev.msix" | Tee-Object $log -Append
+          try {
+            & ./scripts/package-msix.ps1 -Exe 'dist/cadence.exe' -Out 'dist/cadence-dev.msix' 2>&1 | Tee-Object $log -Append
+            $packageCode = if ($LASTEXITCODE -ne $null) { $LASTEXITCODE } else { 0 }
+          } catch {
+            $_ | Out-String | Tee-Object $log -Append
+            $packageCode = 1
+          }
+          "--- package exit code: $packageCode" | Tee-Object $log -Append
+          if ($packageCode -ne 0) { exit $packageCode }
+          $cert = Get-ChildItem Cert:\CurrentUser\My | Where-Object { $_.Subject -eq 'CN=Cadence Windows port dev' } | Sort-Object NotBefore -Descending | Select-Object -First 1
+          if (-not $cert) { 'ERROR: dev signing certificate not found in CurrentUser\My' | Tee-Object $log -Append; exit 1 }
+          $cer = Join-Path $env:RUNNER_TEMP 'cadence-dev.cer'
+          ">>> Export-Certificate to CurrentUser\TrustedPeople" | Tee-Object $log -Append
+          try {
+            Export-Certificate -Cert $cert -FilePath $cer -Force 2>&1 | Tee-Object $log -Append
+            $exportCode = 0
+          } catch { $_ | Out-String | Tee-Object $log -Append; $exportCode = 1 }
+          "--- export exit code: $exportCode" | Tee-Object $log -Append
+          if ($exportCode -ne 0) { exit $exportCode }
+          ">>> Import-Certificate Cert:\CurrentUser\TrustedPeople" | Tee-Object $log -Append
+          try {
+            Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\CurrentUser\TrustedPeople' 2>&1 | Tee-Object $log -Append
+            $importCode = 0
+          } catch { $_ | Out-String | Tee-Object $log -Append; $importCode = 1 }
+          "--- import exit code: $importCode" | Tee-Object $log -Append
+          if ($importCode -ne 0) { exit $importCode }
+          ">>> Add-AppxPackage -Path dist/cadence-dev.msix" | Tee-Object $log -Append
+          try {
+            Add-AppxPackage -Path 'dist/cadence-dev.msix' -ErrorAction Stop 2>&1 | Tee-Object $log -Append
+            $installCode = 0
+          } catch { $_ | Out-String | Tee-Object $log -Append; $installCode = 1 }
+          "--- Add-AppxPackage exit code: $installCode" | Tee-Object $log -Append
+          exit $installCode
       - name: Smoke test cadence.exe
         if: always() && steps.rel.outcome == 'success'
         shell: pwsh
