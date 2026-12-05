@@ -113,7 +113,7 @@ struct PresenceBackfill: ParsableCommand {
         if result.stdoutTruncated { throw .io("the power log is larger than 64 MB; use --file with a trimmed copy") }
         return String(decoding: result.stdout, as: UTF8.self)
         #else
-        throw .io("presence backfill reads the macOS power log (pmset) and has no Windows reader yet; hooks still record presence as you work, or pass --file with a saved pmset log")
+        throw .io("presence backfill needs macOS: it reads the power log (pmset) and has no Windows reader yet; hooks still record presence as you work, or pass --file with a saved pmset log")
         #endif
     }
 }

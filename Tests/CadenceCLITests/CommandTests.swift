@@ -517,6 +517,9 @@ import Testing
 
     @Test func summaryCountsWhatWasLoggedAndSealed() throws {
         defer { cli.remove() }
+        // Every day is a workday here: the default config has no weekend workdays, so on a Saturday or Sunday the
+        // plan-done finding is not produced (found when CI ran on a Saturday).
+        try cli.run(["config", "set", "workdays", #"["mon","tue","wed","thu","fri","sat","sun"]"#])
         let today = try cli.today()
         try cli.run(["log", "Reviewed the ACME retry budget", "--kind", "review.given"])
         try cli.run(["log", "Fixed the flaky test"])

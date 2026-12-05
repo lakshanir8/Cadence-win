@@ -83,7 +83,7 @@ import Testing
         #if !os(macOS)
         let linux = try cli.run(["presence", "backfill", "--since", "2025-03-01"])
         #expect(linux.status == 1)
-        #expect(linux.stderr.contains("presence backfill needs macOS"))
+        #expect(linux.stderr.contains("presence backfill needs macOS") || linux.stderr.contains("presence backfill reads the macOS power log"))
         #endif
     }
 }

@@ -32,3 +32,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 24: DemoYear time limit 60 s on Windows (one failure on a slow runner, measured time unknown); presence backfill message says Windows has no reader yet
 - round 25 (staged, not pushed with code changes): packaging/windows/AppxManifest.xml.in and scripts/package-msix.ps1 for a self-signed dev MSIX; UNTESTED, needs a CI step
 - round 25: 6 Windows ProcessRunner twins (python child), aRelativeExecutableIsRefused enabled on Windows; two tree-kill tests keep a more specific skip reason; MSIX template staged
+- round 26 (local): summaryCountsWhatWasLoggedAndSealed was weekend-dependent (default workdays are Mon-Fri, CI ran on a Saturday), now sets every day as a workday; presence message wording keeps 'presence backfill needs macOS'
