@@ -1,5 +1,7 @@
 // Log and Inbox, from Sources/CadenceUI/Log and Inbox. Invented entries; click handlers not wired.
+import { useState } from 'react';
 import { Tempo } from '../tempo/Tempo';
+import { useDemo, actions } from '../store';
 import './log.css';
 
 type Fam = 'delivery' | 'review' | 'initiative' | 'ownership' | 'leadership' | 'ai';
@@ -22,7 +24,7 @@ const INBOX = [
   { f: 'review' as Fam, title: 'Reviewed three ACME webhook PRs', sub: 'Mon 5 Oct. From the October backfill.', o: 'self', a: 'Edit' },
 ];
 
-export function LogInbox() {
+function StaticLogInbox() {
   return (
     <div className="li">
       <section className="li-log">
@@ -77,6 +79,78 @@ export function LogInbox() {
         <div className="li-sec" style={{ marginTop: 40 }}>Inbox</div>
         <h2 className="li-h">All clear.</h2>
         <div className="li-empty"><Tempo pose="broom" size={96} /><b>Nothing to review.</b><span>Entries from agents, dictation and backfill wait here for your yes.</span></div>
+      </section>
+    </div>
+  );
+}
+
+export function LogInbox({ live }: { live?: boolean }) {
+  if (!live) return <StaticLogInbox />;
+  return <LiveLogInbox />;
+}
+
+function LiveLogInbox() {
+  const st = useDemo();
+  const [fam, setFam] = useState<Fam | null>(null);
+  const [org, setOrg] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [draft, setDraft] = useState('');
+  const log = st.entries.filter((e) => e.status === 'log' && (!fam || e.fam === fam) && (!org || e.origin === org.toLowerCase()) && (!q || e.title.toLowerCase().includes(q.toLowerCase())));
+  const inbox = st.entries.filter((e) => e.status === 'inbox');
+  const days = Array.from(new Set(log.map((e) => e.day)));
+  const cur = st.entries.find((e) => e.id === sel);
+  const startEdit = (id: string, t: string) => { setEditing(id); setDraft(t); };
+  const commit = () => { if (editing && draft.trim()) actions.retitle(editing, draft.trim()); setEditing(null); };
+  return (
+    <div className="li">
+      <section className="li-log">
+        <div className="li-top"><div className="li-sec">Log</div><label className="li-search"><input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search titles, tickets, notes" /></label></div>
+        <h2 className="li-h">{log.length ? 'Everything, in order.' : 'Nothing matches.'}</h2>
+        <div className="li-chips">
+          {FILTERS.map(([n, f]) => <button key={n} onClick={() => setFam(f)} className={`li-chip${fam === f ? ' on' : ''}`}>{f && <i style={{ background: FAM[f] }} />}{n}</button>)}
+          <span className="li-sep" />
+          {ORIGINS.map((o) => <button key={o} onClick={() => setOrg(org === o ? null : o)} className={`li-chip${org === o ? ' on' : ''}`}>{o}</button>)}
+        </div>
+        <div className="li-body">
+          <div className="li-list">
+            {days.map((d) => (
+              <div key={d}><div className="li-day">{d}</div>
+                <div className="li-group">
+                  {log.filter((e) => e.day === d).map((r) => (
+                    <div key={r.id} onClick={() => setSel(r.id)} style={{ cursor: 'pointer' }} className={`li-row${sel === r.id ? ' sel' : ''}`}>
+                      <span className="time">{r.time}</span><i style={{ background: FAM[r.fam] }} /><span className="tt">{r.title}</span>
+                      {r.tag && <span className="late">{r.tag}</span>}<span className="org">{r.origin}</span>
+                    </div>))}
+                </div>
+              </div>))}
+          </div>
+          <aside className="li-detail">
+            {cur ? (<>
+              <div className="li-dh"><span>{cur.fam[0].toUpperCase() + cur.fam.slice(1)}</span><button aria-label="Close" onClick={() => setSel(null)}>x</button></div>
+              {editing === cur.id ? <input className="li-edit" autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} onBlur={commit} /> : <h3>{cur.title}</h3>}
+              <p className="origin">Origin is set once and never changes: {cur.origin}.</p>
+              <div className="li-btns"><button className="cb-choice" onClick={() => startEdit(cur.id, cur.title)}>Edit title</button><button className="cb-choice" onClick={() => actions.dismiss(cur.id)}>Delete</button></div>
+              <p className="foot">Edits add a version. Nothing is overwritten.</p>
+            </>) : <p className="origin">Select an entry to see it here.</p>}
+          </aside>
+        </div>
+      </section>
+      <section className="li-inbox">
+        <div className="li-top"><div className="li-sec">Inbox</div>{inbox.length > 0 && <button className="li-chip plain" onClick={() => actions.acceptAll()}>Accept all</button>}</div>
+        <h2 className="li-h">{inbox.length ? `${inbox.length} ${inbox.length === 1 ? 'entry' : 'entries'} waiting for you.` : 'All clear.'}</h2>
+        {inbox.map((e) => (
+          <div key={e.id} className="li-card">
+            <i style={{ background: FAM[e.fam] }} />
+            <div className="mid">{editing === e.id ? <input className="li-edit" autoFocus value={draft} onChange={(x) => setDraft(x.target.value)} onKeyDown={(x) => { if (x.key === 'Enter') commit(); }} /> : <b>{e.title}</b>}<small>{e.sub}</small></div>
+            <span className="org">{e.origin}</span>
+            <button className="li-q" onClick={() => (editing === e.id ? commit() : startEdit(e.id, e.title))}>{editing === e.id ? 'Done' : 'Edit'}</button>
+            <button className="li-q" onClick={() => actions.dismiss(e.id)}>Dismiss</button><button className="li-p" onClick={() => actions.accept(e.id)}>Accept</button>
+          </div>))}
+        {inbox.length > 0 && <p className="li-note">Proposed entries count for nothing until you accept them. Their origin never changes, even after you edit them.</p>}
+        {inbox.length === 0 && <div className="li-empty"><Tempo pose="broom" size={96} /><b>Nothing to review.</b><span>Entries from agents, dictation and backfill wait here for your yes.</span></div>}
+        <p className="li-note"><button className="li-q" onClick={() => actions.undo()}>Undo last</button> <button className="li-q" onClick={() => actions.reset()}>Reset demo data</button></p>
       </section>
     </div>
   );

@@ -47,3 +47,4 @@
 .li-empty b { font: 900 22px/28px var(--font-round); letter-spacing: -.02em; }
 .li-empty span { font: 400 13px var(--font-text); color: var(--ink-2); }
 .li-btns .cb-choice { background: var(--track); height: 32px; } .li-detail h3 { font-size: 26px; line-height: 30px; }
+.li-edit{font:inherit;border:1px solid var(--ink-3);border-radius:8px;padding:2px 6px;background:var(--card);color:var(--ink);width:100%}.li-search input{border:0;background:none;outline:0;font:inherit;color:inherit}

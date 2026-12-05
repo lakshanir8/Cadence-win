@@ -62,3 +62,12 @@
 .td-card.log .td-field span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .td-ticket { flex: none; white-space: nowrap; }
 .td-card { background: var(--card); border-radius: var(--r-card); padding: 16px; position: relative; min-width: 0; }
+.td-tickbtn { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--ink-2); background: none; flex: none; display: grid; place-items: center; box-sizing: border-box; padding: 0; cursor: pointer; }
+.td-tickbtn.done { background: var(--brand); border-color: var(--brand); }
+.td-tickbtn.done svg { width: 11px; height: 11px; }
+.td-tickbtn.slipped { border-style: dashed; border-color: var(--ink-3); }
+.td-field input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--ink); }
+.tt.struck { text-decoration: line-through; color: var(--ink-3); }
+.td-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: grid; place-items: center; z-index: 50; }
+.td-sheet { width: 460px; background: var(--card); color: var(--ink); border-radius: 24px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,.3); }
+.td-mini, .td-primary { cursor: pointer; }
