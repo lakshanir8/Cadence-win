@@ -45,7 +45,10 @@ public enum WindowsACL {
     /// Broad accounts that can open `path`, or nil when icacls could not be run or failed.
     public static func broadAccounts(of path: String, user: String, runner: any ProcessRunner, workingDirectory: URL, environment: [String: String]) -> [String]? {
         var env = ["PATH": PlatformInfo.defaultChildPath]
-        if let root = PlatformInfo.environmentValue("SystemRoot", in: environment) { env["SystemRoot"] = root }
+        // A caller's environment may be trimmed (tests); icacls needs SystemRoot, so fall back to this process's.
+        if let root = PlatformInfo.environmentValue("SystemRoot", in: environment)
+            ?? PlatformInfo.environmentValue("SystemRoot", in: ProcessInfo.processInfo.environment)
+        { env["SystemRoot"] = root }
         let request = ProcessRequest(
             executable: "C:\\Windows\\System32\\icacls.exe", arguments: [path], environment: env,
             workingDirectory: workingDirectory, timeout: .seconds(10))

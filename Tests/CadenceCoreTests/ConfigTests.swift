@@ -299,7 +299,7 @@ import Testing
         let dir = try tempDir()
         defer { try? FileManager.default.removeItem(at: dir) }
         let url = dir.appendingPathComponent("config.json")
-        try "SECRET-TOKEN-123".write(to: url, atomically: true, encoding: .utf8)
+        try Data("SECRET-TOKEN-123".utf8).write(to: url)  // not atomic: no temp file or handle left behind on Windows
         chmod(url.path, 0o600)
         do {
             _ = try ConfigStore.load(from: url, fallbackZone: "UTC")

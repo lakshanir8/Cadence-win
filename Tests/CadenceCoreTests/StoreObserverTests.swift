@@ -221,7 +221,15 @@ import Testing
             withExtendedLifetime(store) {}
         }
         guard case .version = probe.read() else { Issue.record("expected a version"); return }
-        try FileManager.default.removeItem(atPath: path)
+        // Windows releases a SQLite handle a moment after the last reference goes (close_v2), so retry for up to 3 s.
+        var removeError: Error?
+        for _ in 0..<30 {
+            do { try FileManager.default.removeItem(atPath: path); removeError = nil; break } catch {
+                removeError = error
+                Thread.sleep(forTimeInterval: 0.1)
+            }
+        }
+        #expect(removeError == nil, "could not remove the closed store: \(String(describing: removeError))")
         #expect(probe.read() == .unreadable)
     }
 

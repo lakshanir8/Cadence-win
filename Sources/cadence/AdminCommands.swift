@@ -108,9 +108,11 @@ struct DoctorCommand: ParsableCommand {
         } else {
             #if os(Windows)
                 // Windows folders use ACLs, not mode bits: ask icacls who besides you, SYSTEM and Administrators can open them.
-                let user = PlatformInfo.environmentValue("USERNAME", in: context.environment) ?? ""
+                let user = PlatformInfo.environmentValue("USERNAME", in: context.environment)
+                    ?? PlatformInfo.environmentValue("USERNAME", in: ProcessInfo.processInfo.environment) ?? ""
                 var open: [String] = []
                 var unknown = 0
+                var firstUnknown = ""
                 for folder in context.roots.folders {
                     if let broad = WindowsACL.broadAccounts(
                         of: folder.path, user: user, runner: SystemProcessRunner(), workingDirectory: context.userHome,
@@ -119,12 +121,13 @@ struct DoctorCommand: ParsableCommand {
                         if !broad.isEmpty { open.append("\(folder.lastPathComponent) is open to \(Set(broad).sorted().joined(separator: ", "))") }
                     } else {
                         unknown += 1
+                        if firstUnknown.isEmpty { firstUnknown = folder.path }
                     }
                 }
                 if !open.isEmpty {
                     checks.append(Check(name: "folders", status: .warn, detail: open.joined(separator: "; ")))
                 } else if unknown > 0 {
-                    checks.append(Check(name: "folders", status: .warn, detail: "could not read the access rules of \(unknown) folders"))
+                    checks.append(Check(name: "folders", status: .warn, detail: "could not read the access rules of \(unknown) folders (first: \(firstUnknown))"))
                 } else {
                     checks.append(Check(name: "folders", status: .ok, detail: "\(context.roots.folders.count) folders: only you, SYSTEM and Administrators can open them"))
                 }
