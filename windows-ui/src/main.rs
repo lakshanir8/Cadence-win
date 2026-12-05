@@ -65,6 +65,7 @@ impl App {
 impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let ctx = ui.ctx().clone();
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(sm) = &mut self.smoke {
             sm.frames += 1;
             if sm.first_frame_ms.is_none() { sm.first_frame_ms = Some(sm.started.elapsed().as_millis()); }
