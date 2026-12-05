@@ -1,0 +1,36 @@
+name: ui-web-demo
+
+on:
+  push:
+    branches: [ws/ui]
+    paths: ['windows-ui/**', '.github/workflows/ui-web-demo.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          rustup target add wasm32-unknown-unknown
+          rustc --version; cargo --version
+          curl -sL https://github.com/trunk-rs/trunk/releases/latest/download/trunk-x86_64-unknown-linux-gnu.tar.gz | tar xz -C /usr/local/bin
+          trunk --version
+      - name: Build wasm demo
+        working-directory: windows-ui
+        run: trunk build --release --public-url ./ 2>&1 | tee build.txt
+      - name: Sizes
+        working-directory: windows-ui
+        run: ls -l dist | tee dist/SIZES.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-web-demo
+          path: |
+            windows-ui/dist/
+            windows-ui/build.txt

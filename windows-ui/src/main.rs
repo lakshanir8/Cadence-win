@@ -2,6 +2,14 @@ use cadence_ui::{cli::{Cli, CliError}, model::{clock, DayView}};
 use eframe::egui;
 use std::sync::mpsc::{channel, Receiver, Sender};
 
+/// Native: worker thread. Browser demo: run inline (no threads in wasm, calls are in-memory).
+fn run_bg(f: impl FnOnce() + Send + 'static) {
+    #[cfg(not(target_arch = "wasm32"))]
+    { std::thread::spawn(f); }
+    #[cfg(target_arch = "wasm32")]
+    { f(); }
+}
+
 enum Msg { Day(Result<DayView, String>), Done(Result<String, String>) }
 
 struct App {
@@ -16,13 +24,13 @@ struct App {
     busy: bool,
     tx: Sender<Msg>,
     rx: Receiver<Msg>,
-    last_refresh: std::time::Instant,
+    last_refresh: web_time::Instant,
     smoke: Option<Smoke>,
 }
 
 /// `--smoke FILE`: open the window, draw some frames, write what happened to FILE, close.
 /// Used by the AppContainer test. Reports the GPU adapter eframe got.
-struct Smoke { file: String, started: std::time::Instant, frames: u32, first_frame_ms: Option<u128>, day_ms: Option<u128> }
+struct Smoke { file: String, started: web_time::Instant, frames: u32, first_frame_ms: Option<u128>, day_ms: Option<u128> }
 
 fn fetch(cli: &Cli) -> Result<DayView, String> {
     let v = cli.today().map_err(|e: CliError| e.message)?;
@@ -34,20 +42,20 @@ impl App {
         let (tx, rx) = channel();
         let mut a = App { cli: Cli::from_env(), day: None, error: None, status: String::new(), capture: String::new(),
             plan_new: String::new(), slip_reason: "reprioritised".into(), confirm_seal: false, busy: false, tx, rx,
-            last_refresh: std::time::Instant::now(), smoke: None };
+            last_refresh: web_time::Instant::now(), smoke: None };
         a.refresh();
         a
     }
     fn refresh(&mut self) {
-        self.last_refresh = std::time::Instant::now();
+        self.last_refresh = web_time::Instant::now();
         let (cli, tx) = (self.cli.clone(), self.tx.clone());
-        std::thread::spawn(move || { let _ = tx.send(Msg::Day(fetch(&cli))); });
+        run_bg(move || { let _ = tx.send(Msg::Day(fetch(&cli))); });
     }
     /// Runs a write through the CLI on a worker thread, then refreshes.
     fn act(&mut self, label: &str, f: impl FnOnce(&Cli) -> Result<serde_json::Value, CliError> + Send + 'static) {
         self.busy = true;
         let (cli, tx, label) = (self.cli.clone(), self.tx.clone(), label.to_string());
-        std::thread::spawn(move || {
+        run_bg(move || {
             let r = f(&cli).map(|_| label).map_err(|e| e.message);
             let _ = tx.send(Msg::Done(r));
         });
@@ -97,6 +105,8 @@ impl eframe::App for App {
         egui::CentralPanel::default().show(ui, |ui| {
             if let Some(e) = &self.error { ui.colored_label(egui::Color32::LIGHT_RED, format!("cadence: {e}")); }
             let Some(day) = self.day.clone() else { ui.label("Loading..."); return; };
+            #[cfg(target_arch = "wasm32")]
+            ui.colored_label(egui::Color32::from_rgb(230, 170, 60), "Web demo: invented sample data in your browser. The real app is a Windows tray app.");
             ui.heading(format!("Today {}", day.date));
             ui.label(format!("{} of {} planned tasks done{}", day.done_count(), day.tasks.len(), if day.sealed { " - day sealed" } else { "" }));
             ui.separator();
@@ -149,8 +159,9 @@ impl eframe::App for App {
     }
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     let args: Vec<String> = std::env::args().collect();
     let smoke_file = args.iter().position(|a| a == "--smoke").and_then(|i| args.get(i + 1)).cloned();
     let opts = eframe::NativeOptions {
@@ -169,4 +180,22 @@ fn main() {
         eprintln!("cadence-ui: {e}");
         std::process::exit(1);
     }
+}
+
+#[cfg(target_arch = "wasm32")]
+fn main() {
+    use eframe::wasm_bindgen::JsCast as _;
+    wasm_bindgen_futures::spawn_local(async {
+        let document = web_sys::window().expect("No window").document().expect("No document");
+        let canvas = document.get_element_by_id("the_canvas_id").expect("canvas missing")
+            .dyn_into::<web_sys::HtmlCanvasElement>().expect("not a canvas");
+        let r = eframe::WebRunner::new()
+            .start(canvas, eframe::WebOptions::default(), Box::new(|_| Ok(Box::new(App::new())))).await;
+        if let Some(l) = document.get_element_by_id("loading_text") {
+            match r {
+                Ok(()) => l.remove(),
+                Err(e) => { l.set_inner_html("<p>The demo could not start (needs WebGL or WebGPU).</p>"); panic!("start failed: {e:?}"); }
+            }
+        }
+    });
 }

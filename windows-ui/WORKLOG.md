@@ -18,3 +18,4 @@
 
 ## 2026-12-06
 - Smoke file now also records first_frame_ms and day_rendered_ms, both measured from the start of main() (excludes OS process launch and DLL load). Windows runner has no GPU (WARP), so numbers are a software-render bound. Not yet run.
+- Web demo: cli.rs gets an in-memory fake store on wasm32, main.rs gets a wasm main and a run_bg helper (inline on wasm), index.html for trunk, workflow ui-web-demo.yml. Not built yet at this commit.
