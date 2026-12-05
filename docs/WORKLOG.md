@@ -29,3 +29,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 21: doctor agent check on Windows asks Task Scheduler (schtasks /Query, read-only) instead of saying not applicable; registration of the task is NOT written yet
 - round 22: cadence setup startup-task --print|--apply|--remove (Windows, schtasks ONLOGON running collect run --due); Windows effect UNTESTED
 - round 23: hook/MCP lookups accept cadence.exe on Windows (cadenceBinary prefers ~/.local/bin/cadence.exe; hook parser accepts cadence.exe; doctor finds the .exe behind the plain hook path). Windows effect UNTESTED
+- round 24: DemoYear time limit 60 s on Windows (one failure on a slow runner, measured time unknown); presence backfill message says Windows has no reader yet
