@@ -1,0 +1,13 @@
+.mk-chip { width: 34px; height: 26px; display: flex; align-items: center; justify-content: center; box-sizing: border-box; flex: none; }
+.mk-mark { display: block; }
+.mk-page { max-width: 880px; margin: 0 auto; padding: 24px 16px 48px; font-family: var(--font-text); color: var(--ink); }
+.mk-page h1 { font-family: var(--font-round); font-weight: 900; font-size: 28px; line-height: 32px; letter-spacing: -0.025em; margin: 0 0 4px; }
+.mk-page p.mk-sub { margin: 0 0 20px; color: var(--ink-2); font-size: 14px; line-height: 20px; }
+.mk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.mk-card { background: var(--card); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; min-width: 0; }
+.mk-card b { font-size: 12px; line-height: 16px; font-weight: 600; display: block; }
+.mk-card span { font-size: 11px; line-height: 14px; color: var(--ink-3); font-family: var(--font-mono); }
+.mk-row { display: flex; gap: 4px; border-radius: 8px; overflow: hidden; }
+.mk-sec { font-size: 11px; line-height: 16px; letter-spacing: .05em; font-weight: 600; color: var(--ink-3); margin: 20px 0 8px; }
+.mk-crop { overflow: hidden; position: relative; }
+.mk-crop > .mk-chip { position: absolute; }
