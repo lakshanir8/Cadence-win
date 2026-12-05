@@ -5,7 +5,7 @@ import Foundation
 /// `cadence setup <integration>`: one-time wiring of Cadence into another tool (docs/SPEC.md sections 9.1 and 14.5).
 struct SetupCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "setup", abstract: "Set up Cadence for another tool.", subcommands: [ClaudeCodeSetupCommand.self])
+        commandName: "setup", abstract: "Set up Cadence for another tool.", subcommands: [ClaudeCodeSetupCommand.self, StartupTaskSetupCommand.self])
 }
 
 /// `cadence setup claude-code --print|--apply`: merge the hooks into `~/.claude/settings.json`, register
@@ -41,6 +41,42 @@ struct ClaudeCodeSetupCommand: ParsableCommand {
             }
             let plan = try setup.plan()
             return Rendered(human: plan.human, json: plan.json)
+        }
+    }
+}
+
+/// `cadence setup startup-task --print|--apply|--remove`: Windows only. Registers `cadence collect run --due` with
+/// Task Scheduler to run when you sign in.
+struct StartupTaskSetupCommand: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "startup-task",
+        abstract: "Windows: run collectors when you sign in, through Task Scheduler.",
+        discussion: "Choose one of --print, --apply and --remove. --print changes nothing.")
+
+    @Flag(name: .customLong("print"), help: "Show what --apply would do and change nothing.") var printOnly = false
+    @Flag(name: .customLong("apply"), help: "Register the task.") var apply = false
+    @Flag(name: .customLong("remove"), help: "Remove the task.") var remove = false
+    @OptionGroup var output: OutputOptions
+
+    func run() throws {
+        try output.run { context in
+            guard [printOnly, apply, remove].filter({ $0 }).count == 1 else {
+                throw CadenceError.usage("choose one of --print, --apply and --remove; --print changes nothing")
+            }
+            guard HostPlatform.current == .windows else {
+                throw CadenceError.usage("startup-task is for Windows; on macOS Cadence.app registers its launch agent")
+            }
+            var path = CommandLine.arguments[0]
+            if !PlatformInfo.isAbsolutePath(path) {
+                path = URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: FileManager.default.currentDirectoryPath)).standardized.path
+            }
+            let label = AgentChecks.label(environment: context.environment)
+            let task = WindowsStartupTask(
+                label: label, executable: path.replacingOccurrences(of: "/", with: "\\"),
+                environment: context.environment, workingDirectory: context.userHome, runner: SystemProcessRunner())
+            let text: String
+            if printOnly { text = task.plan } else if apply { text = try task.create() } else { text = try task.remove() }
+            return Rendered(human: text, json: ["label": .string(label), "command": .string(task.command), "changed": .bool(!printOnly)])
         }
     }
 }

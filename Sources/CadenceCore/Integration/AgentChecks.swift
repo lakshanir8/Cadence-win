@@ -212,7 +212,9 @@ public struct AgentChecks: Sendable {
     // MARK: collector agent
 
     /// The label, unless `CADENCE_AGENT_LABEL` names another one made of letters, digits, dots, dashes and underscores.
-    var agentLabel: String {
+    var agentLabel: String { Self.label(environment: environment) }
+
+    public static func label(environment: [String: String]) -> String {
         if let custom = environment["CADENCE_AGENT_LABEL"], (1...128).contains(custom.utf8.count),
             custom.utf8.allSatisfy({
                 ($0 >= 0x30 && $0 <= 0x39) || ($0 >= 0x41 && $0 <= 0x5A) || ($0 >= 0x61 && $0 <= 0x7A) || $0 == 0x2E

@@ -27,3 +27,4 @@ Status words: VERIFIED = ran and passed on the stated platform. WRITTEN = code e
 - round 19: child env keeps SystemRoot etc on Windows (setup, collectors); test PATH keeps inherited PATH; doctor folders honest on Windows; isListed rewritten (release compiler crash workaround, untested on Windows); empty --search arg and loose-folder test skipped on Windows (33 skips)
 - round 20: test-only fixes for the last 6 Windows failures: python collector literal used double quotes inside a double-quoted string (syntax error, exit 1); CRLF in fake claude log; PATH separator in the absolute-path test; Windows child PATH in the runner test
 - round 21: doctor agent check on Windows asks Task Scheduler (schtasks /Query, read-only) instead of saying not applicable; registration of the task is NOT written yet
+- round 22: cadence setup startup-task --print|--apply|--remove (Windows, schtasks ONLOGON running collect run --due); Windows effect UNTESTED

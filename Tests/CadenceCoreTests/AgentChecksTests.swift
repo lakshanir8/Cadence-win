@@ -473,3 +473,14 @@ import Testing
         }
     }
 }
+
+@Suite struct WindowsStartupTaskTests {
+    @Test func theTaskArgumentsAreExact() {
+        let task = WindowsStartupTask(
+            label: "x.agent", executable: "C:\\Tools\\cadence.exe", environment: [:],
+            workingDirectory: URL(fileURLWithPath: "/tmp"), runner: SystemProcessRunner())
+        #expect(task.createArguments == ["/Create", "/TN", "x.agent", "/SC", "ONLOGON", "/TR", "\"C:\\Tools\\cadence.exe\" collect run --due", "/RL", "LIMITED", "/F"])
+        #expect(task.removeArguments == ["/Delete", "/TN", "x.agent", "/F"])
+        #expect(task.plan.contains("when you sign in"))
+    }
+}
