@@ -1,8 +1,8 @@
 # Parity checklist
 
-Item count, not effort. Verified means a run was read, with its id. Updated 5 December 2026, 8:00 AM IST.
+Item count, not effort. Verified means a run was read, with its id. Updated 5 December 2026, 9:10 AM IST.
 
-Formula: verified / total = 8 / 16 = 50%. Items are unequal in size; items 6 and 11 to 16 are much larger than the rest.
+Formula: verified / total = 9 / 16 = 56.25%. Items are unequal in size; items 6 and 11 to 16 are much larger than the rest.
 
 | # | Item | State | Evidence |
 |---|---|---|---|
@@ -19,7 +19,7 @@ Formula: verified / total = 8 / 16 = 50%. Items are unequal in size; items 6 and
 | 11 | UI runs inside an AppContainer | NOT VERIFIED | no run |
 | 12 | AppContainer no-network proof read and agreed | NOT VERIFIED | proof job passes; see ws/ci-proofs proofs/RESULTS.md; not yet applied to the Cadence app |
 | 13 | Windows doctor, presence, Claude hook paths | NOT VERIFIED | not written |
-| 14 | Task Scheduler startup | NOT VERIFIED | not written |
+| 14 | Task Scheduler startup | VERIFIED | run 47471254278, port/cli 292eaf0: `cadence setup startup-task --apply` registered a logon task, doctor read it back as ok, `schtasks /Query` showed Ready with the right command, `--remove` removed it. NOT shown: the task actually firing at a real sign-in. |
 | 15 | Packaging, free signing route | NOT VERIFIED | not started |
 | 16 | Full app runs end to end on Windows | NOT VERIFIED | not started |
 
