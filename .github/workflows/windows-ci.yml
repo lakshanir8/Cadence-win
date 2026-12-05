@@ -184,6 +184,20 @@ jobs:
           Run-Cadence @('--version') | Out-Null
           Run-Cadence @('setup','claude-code','--print') | Out-Null
           Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          Run-Cadence @('setup','startup-task','--print') | Out-Null
+          Run-Cadence @('setup','startup-task','--apply') | Out-Null
+          Run-Cadence @('doctor') | Out-Null
+          $task = 'in.ashwingopalsamy.cadence.agent'
+          $line = "`n>>> schtasks /Query /TN $task /V /FO LIST"
+          $line | Tee-Object $out -Append
+          $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+          $p = Start-Process -FilePath 'schtasks.exe' -ArgumentList @('/Query','/TN',$task,'/V','/FO','LIST') -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+          "--- stdout" | Tee-Object $out -Append
+          (Get-Content $o -Raw) | Tee-Object $out -Append
+          "--- stderr" | Tee-Object $out -Append
+          (Get-Content $e -Raw) | Tee-Object $out -Append
+          "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+          Run-Cadence @('setup','startup-task','--remove') | Out-Null
           Run-Cadence @('doctor') | Out-Null
           Run-Cadence @('collect','--help') | Out-Null
           Run-Cadence @('collect','run','--help') | Out-Null
