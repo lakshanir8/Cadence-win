@@ -113,7 +113,7 @@ extension WindowsACL {
         let environment = ProcessInfo.processInfo.environment
         let root = PlatformInfo.environmentValue("SystemRoot", in: environment) ?? "C:\\Windows"
         let quoted = path.replacingOccurrences(of: "/", with: "\\").replacingOccurrences(of: "'", with: "''")
-        let script = "(Get-Acl -LiteralPath '\(quoted)').Owner; [Security.Principal.WindowsIdentity]::GetCurrent().Name"
+        let script = "$o=(Get-Acl -LiteralPath '\(quoted)').Owner; $u=[Security.Principal.WindowsIdentity]::GetCurrent().Name; Write-Output ('{0}|{1}' -f $o,$u)"
         let process = Process()
         process.executableURL = URL(fileURLWithPath: root + "\\System32\\WindowsPowerShell\\v1.0\\powershell.exe")
         process.arguments = ["-NoProfile", "-NonInteractive", "-Command", script]
@@ -127,7 +127,7 @@ extension WindowsACL {
         let data = out.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
         guard process.terminationStatus == 0, let parsed = AccessControl.ownerAndUser(from: String(decoding: data, as: UTF8.self)) else {
-            lastFailure = "powershell owner query ended with status \(process.terminationStatus), \(data.count) bytes"
+            lastFailure = "powershell owner query ended with status \(process.terminationStatus), \(data.count) bytes: \(AccessControl.describeSaved(data)), text \(String(decoding: data, as: UTF8.self).debugDescription)"
             return nil
         }
         return AccessControl.ownerIsUser(owner: parsed.owner, user: parsed.user)

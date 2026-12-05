@@ -164,6 +164,13 @@ enum AccessControl {
     /// Who owns a file, from the two lines `WindowsACL.ownedByUser` asks PowerShell for: the file owner, then the
     /// current account, both as `DOMAIN\name`. Nil when the text does not have two non-empty lines (unknown).
     static func ownerAndUser(from text: String) -> (owner: String, user: String)? {
+        let piped = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
+            .map { $0.trimmingCharacters(in: .whitespaces) }.first { $0.contains("|") }
+        if let piped, let bar = piped.firstIndex(of: "|") {
+            let owner = String(piped[..<bar]).trimmingCharacters(in: .whitespaces)
+            let user = String(piped[piped.index(after: bar)...]).trimmingCharacters(in: .whitespaces)
+            if !owner.isEmpty && !user.isEmpty { return (owner, user) }
+        }
         let lines = text.split(whereSeparator: { $0 == "\n" || $0 == "\r" || $0 == "\r\n" })
             .map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         guard lines.count >= 2 else { return nil }
