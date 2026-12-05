@@ -16,7 +16,7 @@ import { ScaleFit, useNarrow } from './ScaleFit';
 import { FirstRun } from './firstrun/FirstRun';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-type ScreenMod = { meta: { key: string; label: string; title?: string }; default: () => any; parity?: (n: string) => any };
+type ScreenMod = { meta: { key: string; label: string; title?: string; parityKind?: string }; default: () => any; parity?: (n: string) => any };
 const PLUGINS: ScreenMod[] = Object.values(import.meta.glob('./screens/*/index.tsx', { eager: true }) as Record<string, ScreenMod>).filter((m) => m && m.meta).sort((a, b) => a.meta.label.localeCompare(b.meta.label));
 
 function Parity({ c }: { c: string }) {
@@ -27,7 +27,7 @@ function Parity({ c }: { c: string }) {
   if (kind === 'today') { const d = DAYS.find((x) => slug(x.name) === name); el = d && <Today d={d} width={868} />; }
   if (kind === 'recap') { el = name === 'hub' ? <Hub /> : <Frame f={FRAMES[Number(name.slice(-1)) - 1]} i={Number(name.slice(-1)) - 1} />; }
   if (kind === 'proof') el = <ProofOne state={name === 'ok' ? 'ok' : 'bad'} />;
-  const plug = PLUGINS.find((m) => m.meta.key === kind); if (plug?.parity) el = plug.parity(name);
+  for (const m of PLUGINS) { if ((m.meta.parityKind ?? m.meta.key) !== kind || !m.parity) continue; const r = m.parity(name); if (r) { el = r; break; } }
   if (kind === 'insights') el = name === 'month' ? <InsightsMonth /> : <InsightsForming />;
   return <div id="parity" style={{ display: 'inline-block' }}>{el}</div>;
 }

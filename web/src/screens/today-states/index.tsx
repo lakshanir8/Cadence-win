@@ -3,7 +3,7 @@ import { ScaleFit, useNarrow } from '../../ScaleFit';
 import { STATES, byKey } from './model';
 import { StateView } from './StateView';
 
-export const meta = { key: 'today-states', label: 'Today states', title: 'Today, 23 day states' };
+export const meta = { key: 'today-states', parityKind: 'today', label: 'Today states', title: 'Today, 23 day states' };
 
 const WIDTHS = { '900': 868, full: 1168 } as const;
 
