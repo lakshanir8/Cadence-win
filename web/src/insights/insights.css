@@ -1,0 +1,46 @@
+.in-wrap { display: grid; grid-template-columns: 640px 640px; gap: 48px; align-items: start; }
+.in-col { display: grid; gap: 12px; }
+.in-head { display: flex; justify-content: space-between; align-items: center; font: 600 11px/16px var(--font-text); color: var(--ink-3); letter-spacing: .02em; height: 28px; }
+.in-h { font: 900 28px/32px var(--font-round); letter-spacing: -.025em; margin: 0 0 4px; }
+.in-seg { display: flex; background: var(--track); border-radius: 99px; padding: 2px; }
+.in-seg span { padding: 0 10px; height: 24px; line-height: 24px; border-radius: 99px; font: 600 12px/24px var(--font-text); color: var(--ink-2); }
+.in-seg span.on { background: var(--card); color: var(--ink); }
+.in-card { background: var(--card); border-radius: 24px; padding: 16px; display: grid; grid-template-columns: 5fr 7fr; gap: 24px; }
+.in-card .r { padding-top: 16px; min-width: 0; }
+.in-label { font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); }
+.in-num { font: 800 44px/48px var(--font-round); letter-spacing: -.025em; margin-top: 4px; }
+.in-num small { font: 800 22px/28px var(--font-round); letter-spacing: -.01em; }
+.in-sent { font: 700 15px/20px var(--font-round); letter-spacing: -.01em; margin-top: 4px; }
+.in-hint { font: 400 12px/16px var(--font-text); color: var(--ink-3); margin-top: 4px; }
+.in-table { margin-top: 12px; height: 24px; padding: 0 10px; border: 0; border-radius: 99px; background: var(--track); color: var(--ink-2); font: 600 11px var(--font-text); }
+.in-bars { display: flex; gap: 6px; align-items: flex-end; height: 70px; }
+.in-bars .b { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; }
+.in-bars .v { font: 800 11px var(--font-round); }
+.in-bars .w { font: 500 10px var(--font-mono); color: var(--ink-2); margin-top: 3px; }
+.in-bars i { display: block; border-radius: 4px 4px 0 0; background: var(--c); }
+.in-bars i.hatch { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 40%, transparent) 0 2px, var(--c) 2px 5px); opacity: .85; }
+.in-cal { display: grid; gap: 4px; }
+.in-cal .dow, .in-cal .wk { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.in-cal .dow span { text-align: center; font: 600 10px var(--font-text); color: var(--ink-2); }
+.in-cal .wk span { height: 18px; border-radius: 6px; text-align: center; font: 800 10px/18px var(--font-round); color: var(--ink-2); }
+.in-cal .wk span.sealed { background: var(--brand); color: #fff; }
+.in-split { display: flex; height: 58px; border-radius: 12px; overflow: hidden; margin-top: 6px; color: #121116; }
+.in-split div { padding: 8px 10px; display: grid; align-content: space-between; }
+.in-split b { font: 800 13px var(--font-round); } .in-split span { font: 700 11px var(--font-text); }
+.in-strata { display: grid; gap: 2px; border-radius: 12px; overflow: hidden; }
+.in-strata div { display: flex; justify-content: space-between; align-items: center; height: 28px; padding: 0 10px; color: #121116; font: 700 11px var(--font-text); }
+.in-strata b { font: 800 12px var(--font-round); }
+.in-slip { display: grid; gap: 4px; }
+.in-slip i { display: block; height: 24px; border-radius: 6px; background: var(--brand); color: #fff; font: 800 11px/24px var(--font-round); padding-left: 8px; }
+.in-slip span { font: 400 11px var(--font-text); color: var(--ink-2); }
+.in-shape > div:not(.ax) { display: grid; grid-template-columns: 28px 1fr 96px; align-items: center; gap: 6px; height: 18px; font: 500 10px var(--font-mono); color: var(--ink-2); }
+.in-shape > div div { position: relative; height: 8px; border-radius: 99px; background: var(--track); }
+.in-shape i { position: absolute; top: 0; bottom: 0; border-radius: 99px; background: var(--brand); }
+.in-shape em { font-style: normal; white-space: nowrap; }
+.in-shape .ax { display: flex; justify-content: space-between; padding: 4px 34px 0 34px; font: 500 10px var(--font-mono); color: var(--ink-2); }
+.in-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.in-tiles > div { background: var(--track); border-radius: 12px; padding: 10px 12px; display: grid; }
+.in-tiles b { font: 800 20px/24px var(--font-round); }
+.in-tiles span { font: 600 11px var(--font-text); color: var(--ink-2); display: flex; align-items: center; gap: 6px; }
+.in-tiles i { width: 8px; height: 8px; border-radius: 2px; background: #7B61FF; }
+.in-col { width: 844px; }
