@@ -1,21 +1,26 @@
 // Cadence Windows shell. The real app is a tray (notification area) app, like the macOS menu-bar app:
-//   * a tray icon; left click toggles the 340 px panel above it, right click opens a menu
-//   * the global shortcut Ctrl+Alt+L opens the panel with the log field focused
+//   * a tray icon whose mark follows the day state (open, inbox, paused, sealed, discreet)
+//   * left click toggles the 340 px panel above it, right click opens a menu
+//   * Ctrl+Alt+L opens the floating capture bar, Ctrl+Alt+N opens it as a note, Ctrl+Alt+D toggles discreet mode
+//     (same mapping as the original macOS app: docs/SPEC.md section 4.8)
 //   * the panel's footer buttons open the full screens (Today, Insights, Recap) in their own windows
-//   * clicking away or Esc hides the panel
+//   * clicking away or Esc hides the panel or the capture bar
+//   * "Start at login" writes the Registry Run key; captures and pauses raise a toast notification
 // The UI is the React app (web/dist) embedded in the exe, served from a custom protocol (no network). The page talks
-// to Rust through window.ipc.postMessage.
+// to Rust through window.ipc.postMessage. If a cadence.exe CLI sits next to this exe, bridge| requests are run
+// against it and the answer is posted back to the page.
 //
 // Flags:
-//   --demo           the old gallery window (1100x800, demo tabs), no tray
-//   --smoke FILE     demo window plus the in-page click-through (selftest.js); writes SMOKE-OK or SMOKE-FAIL and exits
-//   --selftest FILE  tray mode plus a timed script that exercises tray, panel, hotkey and secondary windows, logs each
-//                    step to FILE and exits after 18 s. A real Ctrl+Alt+L must be sent from outside (CI does it).
+//   --demo                 the old gallery window (1100x800, demo tabs), no tray
+//   --smoke FILE           demo window plus the in-page click-through (selftest.js); writes SMOKE-OK or SMOKE-FAIL and exits
+//   --selftest FILE        tray mode plus a timed script (panel, marks, bridge, login item), logging each step to
+//                          FILE with epoch-ms stamps; real keys and clicks are sent from outside (CI does it)
+//   --login-item MODE      print | apply | remove the Registry Run entry, then exit
 use global_hotkey::{hotkey::{Code, HotKey, Modifiers}, GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState};
 use include_dir::{include_dir, Dir};
 use std::borrow::Cow;
 use std::io::Write;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 use tao::{
     dpi::{LogicalSize, PhysicalPosition},
     event::{Event, WindowEvent},
@@ -23,10 +28,10 @@ use tao::{
     window::{Window, WindowBuilder, WindowId},
 };
 #[cfg(windows)]
-use tao::platform::windows::WindowBuilderExtWindows;
+use tao::platform::windows::{WindowBuilderExtWindows, WindowExtWindows};
 use tray_icon::{
-    menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
-    Icon, MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent,
+    menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem},
+    Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
 };
 use wry::{
     http::{header::CONTENT_TYPE, Response},
@@ -37,6 +42,94 @@ static UI: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../web/dist");
 
 const PANEL_W: f64 = 340.0;
 const PANEL_H: f64 = 580.0;
+const CAPTURE_W: f64 = 668.0; // 620 bar + shadow margin
+const CAPTURE_H: f64 = 320.0;
+
+#[cfg(windows)]
+mod win {
+    pub type Hwnd = *mut core::ffi::c_void;
+    pub type Hrgn = *mut core::ffi::c_void;
+    #[link(name = "user32")]
+    extern "system" {
+        pub fn SetWindowRgn(hWnd: Hwnd, hRgn: Hrgn, bRedraw: i32) -> i32;
+    }
+    #[link(name = "gdi32")]
+    extern "system" {
+        pub fn CreateRoundRectRgn(x1: i32, y1: i32, x2: i32, y2: i32, w: i32, h: i32) -> Hrgn;
+    }
+    #[link(name = "dwmapi")]
+    extern "system" {
+        pub fn DwmSetWindowAttribute(hwnd: Hwnd, attr: u32, pv: *const core::ffi::c_void, cb: u32) -> i32;
+    }
+}
+
+/// Round the window's corners: DWM corner preference where it exists (Windows 11+), plus a rounded region as a
+/// clip on every version. The page itself draws a 24 px radius card on a transparent background.
+#[cfg(windows)]
+fn round_corners(window: &Window) {
+    let hwnd = window.hwnd() as *mut core::ffi::c_void;
+    let size = window.outer_size();
+    let (w, h) = (size.width as i32, size.height as i32);
+    unsafe {
+        let pref: u32 = 2; // DWMWCP_ROUND
+        let _ = win::DwmSetWindowAttribute(hwnd, 33, &pref as *const u32 as *const core::ffi::c_void, 4);
+        let rgn = win::CreateRoundRectRgn(0, 0, w + 1, h + 1, 48, 48);
+        if !rgn.is_null() {
+            let _ = win::SetWindowRgn(hwnd, rgn, 1); // the system owns the region after this call
+        }
+    }
+}
+#[cfg(not(windows))]
+fn round_corners(_window: &Window) {}
+
+#[cfg(windows)]
+fn toast(title: &str, body: &str) -> Result<(), String> {
+    use winrt_notification::{Duration as TDuration, Toast};
+    Toast::new(Toast::POWERSHELL_APP_ID)
+        .title(title)
+        .text1(body)
+        .duration(TDuration::Short)
+        .show()
+        .map_err(|e| e.to_string())
+}
+#[cfg(not(windows))]
+fn toast(_title: &str, _body: &str) -> Result<(), String> { Err("not windows".into()) }
+
+#[cfg(windows)]
+fn login_item_get() -> bool {
+    winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+        .open_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run")
+        .and_then(|k| k.get_value::<String, _>("Cadence"))
+        .is_ok()
+}
+#[cfg(not(windows))]
+fn login_item_get() -> bool { false }
+
+#[cfg(windows)]
+fn login_item_set(on: bool) -> Result<(), String> {
+    use winreg::enums::HKEY_CURRENT_USER;
+    let hkcu = winreg::RegKey::predef(HKEY_CURRENT_USER);
+    let (k, _) = hkcu.create_subkey("Software\\Microsoft\\Windows\\CurrentVersion\\Run").map_err(|e| e.to_string())?;
+    if on {
+        let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+        k.set_value("Cadence", &exe.to_string_lossy().to_string()).map_err(|e| e.to_string())
+    } else {
+        k.delete_value("Cadence").map_err(|e| e.to_string())
+    }
+}
+#[cfg(not(windows))]
+fn login_item_set(_on: bool) -> Result<(), String> { Err("not windows".into()) }
+
+/// The tray mark, following the day state the panel reports.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Mark {
+    Ready,
+    Open,
+    Inbox,
+    Paused,
+    Sealed,
+    Discreet,
+}
 
 #[derive(Debug)]
 enum Ev {
@@ -44,6 +137,10 @@ enum Ev {
     Menu(MenuEvent),
     Hotkey(GlobalHotKeyEvent),
     TogglePanel,
+    HideCapture,
+    CycleMark(Mark),
+    BridgeTest,
+    LoginPrint,
     Script(&'static str),
     Ipc(String),
     Quit,
@@ -78,28 +175,47 @@ fn serve(path: &str) -> Response<Cow<'static, [u8]>> {
     }
 }
 
-fn webview(window: &Window, url: &str, init: &str, proxy: EventLoopProxy<Ev>) -> WebView {
+fn webview(window: &Window, url: &str, init: &str, proxy: EventLoopProxy<Ev>, transparent: bool) -> WebView {
     WebViewBuilder::new()
         .with_custom_protocol("cadence".into(), |_id, req| serve(req.uri().path()))
         .with_initialization_script(init)
         .with_ipc_handler(move |req| {
             let _ = proxy.send_event(Ev::Ipc(req.body().to_string()));
         })
+        .with_transparent(transparent)
         .with_url(url)
         .build(window)
         .expect("webview (WebView2 runtime missing?)")
 }
 
-/// The tray icon: a dark disc with a light check, drawn here so no image file is needed.
-fn icon() -> Icon {
+/// One tray mark, drawn in code so no image file is needed. A dark disc with a light check is the resting face;
+/// a small dot top-right carries the day state, discreet is the ring alone.
+fn mark_icon(mark: Mark) -> Icon {
     let n = 32usize;
     let mut px = vec![0u8; n * n * 4];
+    let set = |px: &mut [u8], x: usize, y: usize, c: [u8; 4]| { let i = (y * n + x) * 4; px[i..i + 4].copy_from_slice(&c); };
+    let in_disc = |x: usize, y: usize, cx: f32, cy: f32, r: f32| {
+        let (dx, dy) = (x as f32 + 0.5 - cx, y as f32 + 0.5 - cy);
+        dx * dx + dy * dy <= r * r
+    };
     for y in 0..n {
         for x in 0..n {
-            let (dx, dy) = (x as f32 + 0.5 - 16.0, y as f32 + 0.5 - 16.0);
-            let i = (y * n + x) * 4;
-            if dx * dx + dy * dy <= 15.0 * 15.0 {
-                px[i..i + 4].copy_from_slice(&[20, 20, 24, 255]);
+            let disc = in_disc(x, y, 16.0, 16.0, 15.0);
+            match mark {
+                Mark::Discreet => {
+                    // Ring alone: light stroke where 12..15 from the centre.
+                    let (dx, dy) = (x as f32 + 0.5 - 16.0, y as f32 + 0.5 - 16.0);
+                    let r = (dx * dx + dy * dy).sqrt();
+                    if (12.0..=15.0).contains(&r) { set(&mut px, x, y, [245, 245, 247, 255]); }
+                }
+                _ => {
+                    let base = match mark {
+                        Mark::Sealed => [18, 148, 96, 255],
+                        Mark::Paused => [110, 110, 118, 255],
+                        _ => [20, 20, 24, 255],
+                    };
+                    if disc { set(&mut px, x, y, base); }
+                }
             }
             // check mark: two line segments
             let seg = |ax: f32, ay: f32, bx: f32, by: f32| {
@@ -108,8 +224,24 @@ fn icon() -> Icon {
                 let (cx, cy) = (ax + t * vx - x as f32, ay + t * vy - y as f32);
                 cx * cx + cy * cy <= 2.2 * 2.2
             };
-            if seg(9.0, 17.0, 14.0, 22.0) || seg(14.0, 22.0, 23.0, 11.0) {
-                px[i..i + 4].copy_from_slice(&[245, 245, 247, 255]);
+            let check_color = if mark == Mark::Sealed { [20, 20, 24, 255] } else { [245, 245, 247, 255] };
+            if !matches!(mark, Mark::Discreet | Mark::Paused) && (seg(9.0, 17.0, 14.0, 22.0) || seg(14.0, 22.0, 23.0, 11.0)) {
+                set(&mut px, x, y, check_color);
+            }
+            if mark == Mark::Paused {
+                // two pause bars
+                if (12..14).contains(&x) || (18..20).contains(&x) {
+                    if (10..22).contains(&y) { set(&mut px, x, y, [245, 245, 247, 255]); }
+                }
+            }
+            // state dot, top-right
+            let dot = match mark {
+                Mark::Open => Some([255, 190, 22, 255]),
+                Mark::Inbox => Some([91, 147, 255, 255]),
+                _ => None,
+            };
+            if let Some(c) = dot {
+                if in_disc(x, y, 24.0, 8.0, 5.0) { set(&mut px, x, y, c); }
             }
         }
     }
@@ -119,18 +251,40 @@ fn icon() -> Icon {
 struct App {
     panel: Window,
     panel_view: WebView,
+    capture: Option<(Window, WebView)>,
     others: Vec<(Window, WebView)>,
     last_hide: Instant,
     anchor: Option<PhysicalPosition<i32>>, // top-centre of the tray icon, physical px
     log: Option<std::fs::File>,
+    tray: TrayIcon,
+    mark: Mark,
+    discreet: bool,
+    login_item: CheckMenuItem,
+    capture_rect: Option<String>,
 }
 
 impl App {
     fn note(&mut self, s: &str) {
         if let Some(f) = self.log.as_mut() {
-            let _ = writeln!(f, "{s}");
+            let ms = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+            let _ = writeln!(f, "{ms} {s}");
             let _ = f.flush();
         }
+    }
+    fn set_mark(&mut self, mark: Mark, why: &str) {
+        self.mark = mark;
+        let shown = if self.discreet { Mark::Discreet } else { mark };
+        if let Err(e) = self.tray.set_icon(Some(mark_icon(shown))) {
+            self.note(&format!("mark {:?} FAILED {e}", shown));
+        } else {
+            self.note(&format!("mark {:?} ({why})", shown));
+        }
+    }
+    fn set_discreet(&mut self, on: bool) {
+        self.discreet = on;
+        self.note(if on { "discreet-on" } else { "discreet-off" });
+        let m = self.mark;
+        self.set_mark(m, "discreet toggle");
     }
     fn place(&self) {
         let size = self.panel.outer_size();
@@ -154,9 +308,12 @@ impl App {
         self.place();
         self.panel.set_visible(true);
         self.panel.set_focus();
+        let pos = self.panel.outer_position();
+        let size = self.panel.outer_size();
         if focus_log {
             let _ = self.panel_view.evaluate_script("window.cadenceFocus && window.cadenceFocus()");
         }
+        self.note(&format!("panel-rect {} {} {} {}", pos.x, pos.y, size.width, size.height));
         self.note(if focus_log { "panel-shown (log focused)" } else { "panel-shown" });
     }
     fn hide(&mut self) {
@@ -173,18 +330,90 @@ impl App {
             self.show(false);
         }
     }
+    fn show_capture(&mut self, target: &EventLoopWindowTarget<Ev>, proxy: &EventLoopProxy<Ev>, note: bool, via: &str) {
+        if self.capture.is_none() {
+            let builder = WindowBuilder::new()
+                .with_title("Cadence capture")
+                .with_inner_size(LogicalSize::new(CAPTURE_W, CAPTURE_H))
+                .with_decorations(false)
+                .with_resizable(false)
+                .with_always_on_top(true)
+                .with_visible(false);
+            #[cfg(windows)]
+            let builder = builder.with_skip_taskbar(true);
+            let w = builder.build(target).expect("capture window");
+            round_corners(&w);
+            let mode = if note { "&mode=note" } else { "" };
+            let v = webview(&w, &format!("cadence://localhost/index.html?app=capture{mode}"), "", proxy.clone(), true);
+            self.capture = Some((w, v));
+        }
+        if let Some((w, _)) = &self.capture {
+            let size = w.outer_size();
+            if let Some(m) = w.primary_monitor() {
+                let (mp, ms) = (m.position(), m.size());
+                let x = mp.x + (ms.width as i32 - size.width as i32) / 2;
+                let y = mp.y + ms.height as i32 / 4;
+                w.set_outer_position(PhysicalPosition::new(x, y));
+            }
+            w.set_visible(true);
+            w.set_focus();
+            let pos = w.outer_position();
+            self.capture_rect = Some(format!("capture-rect {} {} {} {}", pos.x, pos.y, size.width, size.height));
+        }
+        if let Some(r) = self.capture_rect.take() {
+            self.note(&r);
+        }
+        self.note(&format!("capture-shown ({via})"));
+    }
+    fn hide_capture(&mut self) {
+        if let Some((w, _)) = &self.capture {
+            if w.is_visible() {
+                w.set_visible(false);
+                self.note("capture-hidden");
+            }
+        }
+    }
     fn open_screen(&mut self, target: &EventLoopWindowTarget<Ev>, proxy: &EventLoopProxy<Ev>, screen: &str) {
         self.hide();
         let w = WindowBuilder::new().with_title(format!("Cadence, {screen}")).with_inner_size(LogicalSize::new(1100.0, 800.0)).build(target).expect("window");
-        let v = webview(&w, &format!("cadence://localhost/index.html?screen={screen}"), "", proxy.clone());
+        let v = webview(&w, &format!("cadence://localhost/index.html?screen={screen}"), "", proxy.clone(), false);
         self.others.push((w, v));
         self.note(&format!("window-opened {screen}"));
+    }
+    fn bridge(&mut self, cmdline: &str) {
+        // Run the cadence CLI that sits next to this exe, when it is installed.
+        let cli = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("cadence.exe")));
+        match cli {
+            Some(c) if c.exists() => {
+                let out = std::process::Command::new(&c).args(cmdline.split_whitespace()).output();
+                match out {
+                    Ok(o) => {
+                        let so = String::from_utf8_lossy(&o.stdout);
+                        let first = so.lines().next().unwrap_or("").chars().take(80).collect::<String>();
+                        self.note(&format!("bridge exit {} {}", o.status.code().unwrap_or(-1), first));
+                    }
+                    Err(e) => self.note(&format!("bridge FAILED {e}")),
+                }
+            }
+            _ => self.note("bridge cli-not-found"),
+        }
     }
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let flag_val = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+
+    if let Some(mode) = flag_val("--login-item") {
+        match mode.as_str() {
+            "print" => println!("{}", if login_item_get() { "enabled" } else { "disabled" }),
+            "apply" => match login_item_set(true) { Ok(()) => println!("applied"), Err(e) => { eprintln!("{e}"); std::process::exit(1); } },
+            "remove" => match login_item_set(false) { Ok(()) => println!("removed"), Err(e) => { eprintln!("{e}"); std::process::exit(1); } },
+            _ => { eprintln!("usage: --login-item print|apply|remove"); std::process::exit(2); }
+        }
+        return;
+    }
+
     let smoke = flag_val("--smoke");
     let selftest = flag_val("--selftest");
     let demo = smoke.is_some() || args.iter().any(|a| a == "--demo");
@@ -195,9 +424,7 @@ fn main() {
     if demo {
         let window = WindowBuilder::new().with_title("Cadence").with_inner_size(LogicalSize::new(1100.0, 800.0)).build(&event_loop).expect("window");
         let smoke_path = smoke.clone();
-        let (tx, rx) = std::sync::mpsc::channel::<String>();
         let init = if smoke.is_some() { include_str!("selftest.js") } else { "" };
-        let p2 = proxy.clone();
         let _view = WebViewBuilder::new()
             .with_custom_protocol("cadence".into(), |_id, req| serve(req.uri().path()))
             .with_initialization_script(init)
@@ -208,21 +435,14 @@ fn main() {
                     let _ = std::fs::write(p, format!("{verdict} {body}\n"));
                     std::process::exit(0);
                 }
-                let _ = tx.send(body);
-                let _ = p2.send_event(Ev::Quit); // unused in demo, keeps channel alive
             })
             .with_url("cadence://localhost/index.html?screen=live")
             .build(&window)
             .expect("webview (WebView2 runtime missing?)");
-        let _ = rx;
         event_loop.run(move |event, _, flow| {
             *flow = ControlFlow::Wait;
-            match event {
-                Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(Ev::Quit) => {
-                    if matches!(event, Event::UserEvent(_)) { return; }
-                    *flow = ControlFlow::Exit
-                }
-                _ => {}
+            if let Event::WindowEvent { event: WindowEvent::CloseRequested, .. } = event {
+                *flow = ControlFlow::Exit
             }
         });
     }
@@ -241,16 +461,22 @@ fn main() {
     let mi_ins = MenuItem::new("Insights", true, None);
     let mi_rec = MenuItem::new("Recap", true, None);
     let mi_pause = MenuItem::new("Pause or resume capture", true, None);
+    let mi_login = CheckMenuItem::new("Start at login", true, login_item_get(), None);
     let mi_quit = MenuItem::new("Quit Cadence", true, None);
-    menu.append_items(&[&mi_panel, &mi_open, &mi_ins, &mi_rec, &mi_pause, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
-    let (id_panel, id_open, id_ins, id_rec, id_pause, id_quit) =
-        (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_quit.id().clone());
+    menu.append_items(&[&mi_panel, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
+    let (id_panel, id_open, id_ins, id_rec, id_pause, id_login, id_quit) =
+        (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_login.id().clone(), mi_quit.id().clone());
 
-    let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(icon()).build();
+    let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(mark_icon(Mark::Ready)).build();
 
     let manager = GlobalHotKeyManager::new().expect("hotkey manager");
-    let hotkey = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyL);
-    let hotkey_res = manager.register(hotkey);
+    let hk_capture = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyL);
+    let hk_note = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyN);
+    let hk_discreet = HotKey::new(Some(Modifiers::CONTROL | Modifiers::ALT), Code::KeyD);
+    let (id_hk_capture, id_hk_note, id_hk_discreet) = (hk_capture.id(), hk_note.id(), hk_discreet.id());
+    let r_capture = manager.register(hk_capture);
+    let r_note = manager.register(hk_note);
+    let r_discreet = manager.register(hk_discreet);
 
     let builder = WindowBuilder::new()
         .with_title("Cadence panel")
@@ -262,44 +488,75 @@ fn main() {
     #[cfg(windows)]
     let builder = builder.with_skip_taskbar(true);
     let panel = builder.build(&event_loop).expect("panel window");
-    let panel_view = webview(&panel, "cadence://localhost/index.html?app=panel", "", proxy.clone());
+    round_corners(&panel);
+    let panel_view = webview(&panel, "cadence://localhost/index.html?app=panel", "", proxy.clone(), true);
     let panel_id: WindowId = panel.id();
 
     let log = selftest.as_ref().and_then(|p| std::fs::File::create(p).ok());
-    let mut app = App { panel, panel_view, others: vec![], last_hide: Instant::now() - Duration::from_secs(5), anchor: None, log };
-    app.note(&format!("tray-icon: {}", if tray.is_ok() { "created" } else { "FAILED" }));
-    app.note(&format!("hotkey Ctrl+Alt+L: {}", if hotkey_res.is_ok() { "registered" } else { "FAILED" }));
-    let hotkey_id = hotkey.id();
+    let mut app = App {
+        panel, panel_view, capture: None, others: vec![], last_hide: Instant::now() - Duration::from_secs(5),
+        anchor: None, log,
+        tray: tray.expect("tray icon"),
+        mark: Mark::Ready, discreet: false, login_item: mi_login, capture_rect: None,
+    };
+    app.note("tray-icon: created");
+    app.note(&format!("hotkey capture Ctrl+Alt+L: {}", if r_capture.is_ok() { "registered" } else { "FAILED" }));
+    app.note(&format!("hotkey note Ctrl+Alt+N: {}", if r_note.is_ok() { "registered" } else { "FAILED" }));
+    app.note(&format!("hotkey discreet Ctrl+Alt+D: {}", if r_discreet.is_ok() { "registered" } else { "FAILED" }));
 
     if selftest.is_some() {
-        // Timed script. The tray click is simulated here (a real one needs the shell's notification area); the hotkey
-        // is sent for real by the CI step with keybd_event.
+        // Timed script. The keystrokes (Ctrl+Alt+L at ~9s, typed text at ~12s, Ctrl+Alt+D at ~37s) and the mouse
+        // clicks (away at ~28s, tray icon at ~31s) are real, sent by the CI step; everything else runs here.
         let p = proxy.clone();
         std::thread::spawn(move || {
             let s = |ms: u64| std::thread::sleep(Duration::from_millis(ms));
-            s(1500);
-            let _ = p.send_event(Ev::TogglePanel); // show
-            s(1500);
-            let _ = p.send_event(Ev::Script(include_str!("panel_test.js")));
-            s(3500);
-            let _ = p.send_event(Ev::TogglePanel); // hide
-            s(3000); // real Ctrl+Alt+L arrives around here
-            s(6000);
-            let _ = p.send_event(Ev::Quit);
+            s(2000);
+            let _ = p.send_event(Ev::TogglePanel); // T2 panel-shown
+            s(2000);
+            let _ = p.send_event(Ev::Script(include_str!("panel_test.js"))); // T4
+            s(3000);
+            let _ = p.send_event(Ev::TogglePanel); // T7 panel-hidden
+            s(8000);
+            let _ = p.send_event(Ev::HideCapture); // T15
+            s(1000);
+            let _ = p.send_event(Ev::CycleMark(Mark::Open)); // T16
+            s(1200);
+            let _ = p.send_event(Ev::CycleMark(Mark::Inbox));
+            s(1200);
+            let _ = p.send_event(Ev::CycleMark(Mark::Paused));
+            s(1200);
+            let _ = p.send_event(Ev::CycleMark(Mark::Sealed));
+            s(1200);
+            let _ = p.send_event(Ev::CycleMark(Mark::Ready)); // T22
+            s(1000);
+            let _ = p.send_event(Ev::BridgeTest); // T23
+            s(1000);
+            let _ = p.send_event(Ev::LoginPrint); // T24
+            s(1000);
+            let _ = p.send_event(Ev::TogglePanel); // T25 panel-shown for the real-click tests
+            s(20000);
+            let _ = p.send_event(Ev::Quit); // T45
         });
     }
 
     event_loop.run(move |event, target, flow| {
         *flow = ControlFlow::Wait;
-        let _keep = (&tray, &manager);
+        let _keep = &manager;
         match event {
             Event::WindowEvent { window_id, event, .. } => match event {
-                WindowEvent::Focused(false) if window_id == panel_id => {
-                    if selftest.is_none() { app.hide(); }
+                WindowEvent::Focused(false) => {
+                    let is_capture = app.capture.as_ref().map(|(w, _)| w.id()) == Some(window_id);
+                    if window_id == panel_id {
+                        app.hide();
+                    } else if is_capture {
+                        app.hide_capture();
+                    }
                 }
                 WindowEvent::CloseRequested => {
                     if window_id == panel_id {
                         app.hide();
+                    } else if app.capture.as_ref().map(|(w, _)| w.id()) == Some(window_id) {
+                        app.hide_capture();
                     } else {
                         app.others.retain(|(w, _)| w.id() != window_id);
                     }
@@ -314,10 +571,26 @@ fn main() {
                 }
                 Ev::Tray(_) => {}
                 Ev::TogglePanel => app.toggle(),
+                Ev::HideCapture => app.hide_capture(),
+                Ev::CycleMark(m) => app.set_mark(m, "selftest"),
+                Ev::BridgeTest => app.bridge("--version"),
+                Ev::LoginPrint => {
+                    let state = login_item_get();
+                    app.note(&format!("login-item {}", if state { "enabled" } else { "disabled" }));
+                }
                 Ev::Hotkey(e) => {
-                    if e.id == hotkey_id && e.state == HotKeyState::Pressed {
-                        app.note("hotkey-pressed");
-                        app.show(true);
+                    if e.state == HotKeyState::Pressed {
+                        if e.id == id_hk_capture {
+                            app.note("hotkey-pressed capture");
+                            app.show_capture(target, &proxy, false, "hotkey");
+                        } else if e.id == id_hk_note {
+                            app.note("hotkey-pressed note");
+                            app.show_capture(target, &proxy, true, "hotkey note");
+                        } else if e.id == id_hk_discreet {
+                            app.note("hotkey-pressed discreet");
+                            let on = !app.discreet;
+                            app.set_discreet(on);
+                        }
                     }
                 }
                 Ev::Menu(e) => {
@@ -327,12 +600,41 @@ fn main() {
                     else if id == id_ins { app.open_screen(target, &proxy, "insights"); }
                     else if id == id_rec { app.open_screen(target, &proxy, "recap"); }
                     else if id == id_pause { let _ = app.panel_view.evaluate_script("window.cadenceTogglePause && window.cadenceTogglePause()"); }
+                    else if id == id_login {
+                        let on = !login_item_get();
+                        match login_item_set(on) {
+                            Ok(()) => {
+                                app.login_item.set_checked(on);
+                                app.note(&format!("login-item {}", if on { "applied" } else { "removed" }));
+                            }
+                            Err(e) => app.note(&format!("login-item FAILED {e}")),
+                        }
+                    }
                     else if id == id_quit { *flow = ControlFlow::Exit; }
                 }
                 Ev::Script(js) => { let _ = app.panel_view.evaluate_script(js); }
                 Ev::Ipc(m) => {
                     if m == "hide" { app.hide(); }
+                    else if m == "hide-capture" { app.hide_capture(); }
+                    else if m == "capture-saved" {
+                        app.note("capture-saved");
+                        match toast("Cadence", "Saved to the log.") {
+                            Ok(()) => app.note("toast ok"),
+                            Err(e) => app.note(&format!("toast failed {e}")),
+                        }
+                    }
                     else if let Some(s) = m.strip_prefix("open|") { let s = s.to_string(); app.open_screen(target, &proxy, &s); }
+                    else if let Some(s) = m.strip_prefix("state|") {
+                        let mark = match s {
+                            "open" => Mark::Open,
+                            "inbox" => Mark::Inbox,
+                            "paused" => Mark::Paused,
+                            "sealed" => Mark::Sealed,
+                            _ => Mark::Ready,
+                        };
+                        app.set_mark(mark, "page state");
+                    }
+                    else if let Some(cmd) = m.strip_prefix("bridge|") { let cmd = cmd.to_string(); app.bridge(&cmd); }
                     else if let Some(r) = m.strip_prefix("panel-test|") { app.note(&format!("panel-test {r}")); }
                     else { app.note(&format!("ipc {m}")); }
                 }

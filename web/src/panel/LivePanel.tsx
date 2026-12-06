@@ -24,6 +24,12 @@ export function LivePanel() {
     const k = (e: KeyboardEvent) => { if (e.key === 'Escape') ipc('hide'); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) actions.seal(); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
+  // Report the day state to the shell so the tray mark can follow it (state|open, state|inbox, ...).
+  const inbox = d.entries.some((e) => e.status === 'inbox');
+  useEffect(() => {
+    const s = paused ? 'paused' : d.sealed ? 'sealed' : inbox ? 'inbox' : d.tasks.some((t) => t.s === 'open') ? 'open' : 'done';
+    ipc(`state|${s}`);
+  }, [d, paused, inbox]);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;
   const logged = d.entries.filter((e) => e.day === 'Today' && e.status === 'log').length;

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Tempo, POSES, type PoseName } from './tempo/Tempo';
 import { PANELS } from './panel/data';
 import { Panel } from './panel/Panel';
@@ -33,11 +33,20 @@ function Parity({ c }: { c: string }) {
   return <div id="parity" style={{ display: 'inline-block' }}>{el}</div>;
 }
 
+function CaptureApp() {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') { const w = window as any; if (w.ipc) w.ipc.postMessage('hide-capture'); } };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, []);
+  return <div style={{ padding: 24 }}><LiveCapture onSaved={() => { const w = window as any; if (w.ipc) w.ipc.postMessage('capture-saved'); }} /></div>;
+}
+
 export function App() {
   const narrow = useNarrow();
   const qs = new URLSearchParams(location.search);
   if (qs.get('parity')) { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; return <Parity c={qs.get('parity')!} />; }
   if (qs.get('app') === 'panel') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; document.body.style.background = 'transparent'; return <div style={{ width: 340 }}><LivePanel /></div>; }
+  if (qs.get('app') === 'capture') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; document.body.style.background = 'transparent'; return <CaptureApp />; }
   const screen = new URLSearchParams(location.search).get('screen') ?? 'panel';
   const [dark, setDark] = useState(new URLSearchParams(location.search).get('theme') === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
