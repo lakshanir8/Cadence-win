@@ -347,6 +347,18 @@ jobs:
           $res | ConvertTo-Json | Tee-Object out/e2e-ground-truth.txt
           & $cli verify 2>&1 | Tee-Object out/e2e-verify.txt
           & $cli doctor 2>&1 | Tee-Object out/e2e-doctor.txt
+          $d = Get-Date -Format yyyy-MM-dd
+          & $cli export proof --from $d --to $d -o "$PWD/out/proof.json" 2>&1 | Tee-Object out/e2e-proof-export.txt
+          & $cli verify "$PWD/out/proof.json" --json 2>&1 | Tee-Object out/e2e-proof-verify.txt
+          $pv = (Get-Content out/e2e-proof-verify.txt -Raw | ConvertFrom-Json)
+          if (-not $pv.passed) { Write-Host "proof verify did not pass"; exit 1 }
+          & $cli config set reminders '[{"kind":"wrap","at":"17:30"}]' 2>&1 | Out-Null
+          $env:CADENCE_REMINDER_TEST = '1'
+          $rp = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -PassThru
+          Start-Sleep -Seconds 12
+          Stop-Process -Id $rp.Id -Force -ErrorAction SilentlyContinue
+          $rf = Join-Path $env:TEMP 'cadence-reminder.txt'
+          if (Test-Path $rf) { Get-Content $rf | Tee-Object out/e2e-reminder.txt } else { Write-Host "reminder did not fire"; "no reminder" | Out-File out/e2e-reminder.txt; exit 1 }
           $e2e = Get-Content out/e2e-result.txt -Raw -ErrorAction SilentlyContinue
           if (-not $e2e -or -not $e2e.StartsWith('SMOKE-OK')) { Write-Host "page test did not pass"; exit 1 }
           if (-not $res.entry_in_sqlite -or -not $res.task_in_sqlite) { exit 1 }

@@ -4,6 +4,7 @@
 // and Check a file re-reads a chosen file and re-runs the digest and chain checks in the browser. No network.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import './proof.css';
+import { realProof } from '../store';
 
 // MARK: - Dates and ranges (ProofModel.ProofRange, fixed clock Fri 30 Oct 2026 as in ProofSpecimens)
 
@@ -248,6 +249,14 @@ export function One({ state }: { state: 'ok' | 'bad' }) {
     try {
       const text = await buildProofFile(snap);
       const name = `${iso(snap.range.from)}_${iso(snap.range.to)}.cadence-proof.json`;
+      const real = await realProof(iso(snap.range.from), iso(snap.range.to), name);
+      if (real) {
+        // Real store: the file and the verdict come from cadence.exe, not the page.
+        (window as unknown as { __lastProofExport?: string }).__lastProofExport = real.text;
+        setOutcome({ action: 'exported', fileName: name, passed: real.passed, codes: 0, failure: real.fails[0] ?? (real.passed ? undefined : 'Verify failed.') });
+        setWorking(null);
+        return;
+      }
       // The save panel's destination is a browser download in this demo.
       const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
       const a = document.createElement('a'); a.href = url; a.download = name; a.click();

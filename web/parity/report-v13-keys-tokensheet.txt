@@ -1,0 +1,7 @@
+component | theme | original box | our box | mean abs diff | % pixels close
+tokensheet/sheet | light | missing |  |  | 
+tokensheet/sheet | dark | missing |  |  | 
+Traceback (most recent call last):
+  File "/home/sandbox/w/win/web/parity/diff.py", line 40, in <module>
+    print(f'\nmean of "% close" over {len(ok)} comparisons: {sum(ok)/len(ok):.1f}')
+ZeroDivisionError: division by zero

@@ -191,3 +191,14 @@ export async function configSet(path: string, value: string): Promise<boolean> {
   return (await cliJson(['config', 'set', path, value])) !== null;
 }
 export async function whenBackendReady(): Promise<boolean> { return detectBackend(); }
+
+/// Real proof: `cadence export proof` writes the file, `cadence verify` checks it. Null when there is no real store.
+export async function realProof(from: string, to: string, name: string): Promise<{ passed: boolean; text: string; fails: string[] } | null> {
+  if (!backend.real) return null;
+  const w = await cliRaw(['export', 'proof', '--from', from, '--to', to, '-o', name]);
+  if (w.code !== 0) return { passed: false, text: '', fails: [w.err.slice(0, 160) || 'export failed'] };
+  const v = await cliRaw(['verify', name, '--json']);
+  const text = (await cliRaw(['export', 'proof', '--from', from, '--to', to, '-o', '-'])).out;
+  let j: any = {}; try { j = JSON.parse(v.out); } catch { /* keep empty */ }
+  return { passed: v.code === 0 && j.passed === true, text, fails: (j.fails ?? []).map(String) };
+}

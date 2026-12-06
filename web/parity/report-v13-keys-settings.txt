@@ -1,0 +1,19 @@
+component | theme | original box | our box | mean abs diff | % pixels close
+settings/general | light | 860x455 | 860x455 | 3.49 | 96.4
+settings/general | dark | 860x455 | 860x455 | 3.21 | 96.5
+settings/reminders | light | 860x361 | 860x371 | 8.82 | 93.5
+settings/reminders | dark | 860x361 | 860x371 | 9.18 | 93.3
+settings/capture | light | 860x328 | 860x339 | 7.17 | 94.9
+settings/capture | dark | 860x328 | 860x339 | 7.32 | 94.8
+settings/sources | light | 860x401 | 860x412 | 12.06 | 89.3
+settings/sources | dark | 860x401 | 860x412 | 10.94 | 89.6
+settings/tickets | light | 860x290 | 860x300 | 9.65 | 92.1
+settings/tickets | dark | 860x290 | 860x300 | 9.47 | 92.1
+settings/privacy | light | 860x284 | 860x295 | 8.93 | 92.9
+settings/privacy | dark | 860x284 | 860x295 | 9.03 | 92.7
+settings/data | light | 860x302 | 860x312 | 8.26 | 94.0
+settings/data | dark | 860x302 | 860x312 | 8.41 | 93.8
+settings/about | light | 860x372 | 860x383 | 7.98 | 94.0
+settings/about | dark | 860x372 | 860x383 | 8.59 | 93.7
+
+mean of "% close" over 16 comparisons: 93.4
