@@ -1,0 +1,8 @@
+1796538689253 send real Ctrl+Alt+L (capture bar)
+1796538692482 type real text into capture bar
+1796538709376 real click away at screen centre
+1796538712556 find tray icon for a real click
+1796538716770 TRAY ICON NOT FOUND
+1796538720778 screenshot 1
+1796538722913 send real Ctrl+Alt+D (discreet)
+1796538726076 screenshot 2

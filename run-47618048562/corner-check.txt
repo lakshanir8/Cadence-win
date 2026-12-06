@@ -1,0 +1,1 @@
+corner pixel Color [A=255, R=147, G=160, B=192] vs centre Color [A=255, R=255, G=255, B=255], distance 266
