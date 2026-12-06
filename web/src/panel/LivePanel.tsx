@@ -18,10 +18,28 @@ export function LivePanel() {
   const [dayOff, setDayOff] = useState(false);
   const [undo, setUndo] = useState(false);
   const input = useRef<HTMLInputElement>(null);
+  const [sel, setSel] = useState(-1); // -1 is the log field, 0.. are plan rows (Down, Up, Space like the Mac panel)
+  const selRef = useRef(-1); selRef.current = sel;
+  const rowsRef = useRef<{ id: string; s: string }[]>([]);
+  const sealedRef = useRef(false);
   useEffect(() => {
     (window as any).cadenceFocus = () => input.current?.focus();
     (window as any).cadenceTogglePause = () => setPaused((p) => !p);
-    const k = (e: KeyboardEvent) => { if (e.key === 'Escape') ipc('hide'); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) actions.seal(); };
+    (window as any).cadenceDayOff = () => setDayOff(true);
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') ipc('hide');
+      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) actions.seal();
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'o') { e.preventDefault(); ipc('open|today'); return; }
+      const rows = rowsRef.current;
+      if (e.key === 'ArrowDown' && rows.length) { e.preventDefault(); const n = Math.min(rows.length - 1, selRef.current + 1); setSel(n); input.current?.blur(); }
+      else if (e.key === 'ArrowUp' && selRef.current >= 0) { e.preventDefault(); const n = selRef.current - 1; setSel(n); if (n < 0) input.current?.focus(); }
+      else if (e.key === ' ' && selRef.current >= 0) {
+        e.preventDefault(); const r = rows[selRef.current];
+        if (r && !sealedRef.current) { actions.toggleTask(r.id); setUndo(true); }
+      } else if (selRef.current >= 0 && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setSel(-1); input.current?.focus(); // typing anywhere goes to the log field
+      }
+    };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, []);
   // Report the day state to the shell so the tray mark can follow it (state|open, state|inbox, ...).
@@ -36,6 +54,7 @@ export function LivePanel() {
   const head = dayOff ? 'You are on leave.' : d.sealed ? 'Plan settled, day closed.' : open === 0 ? 'Everything is ticked.' : done >= 3 ? 'Right in your rhythm.' : 'Good, keep going.';
   const line = dayOff ? 'Nothing expected today.' : d.sealed ? `Sealed, ${logged} items logged.` : `${logged} items logged today.`;
   const shown = d.tasks.slice(0, 6);
+  rowsRef.current = shown; sealedRef.current = d.sealed;
   const add = () => { const t = text.trim(); if (!t || paused) return; actions.log(t); setText(''); };
   return (
     <div className="panel" data-testid="live-panel">
@@ -49,8 +68,8 @@ export function LivePanel() {
             <span className="count">{done} of {d.tasks.length}{undo && <button className="p-small p-strong" onClick={() => { actions.undo(); setUndo(false); }}>Undo</button>}</span>
           </div>
           <div className="p-rows">
-            {shown.map((t) => (
-              <div key={t.id} className={`p-row ${t.s}`} onClick={() => { if (!d.sealed) { actions.toggleTask(t.id); setUndo(true); } }}>
+            {shown.map((t, i) => (
+              <div key={t.id} data-sel={i === sel ? 'true' : undefined} style={i === sel ? { outline: '2px solid var(--accent, #5B93FF)', outlineOffset: -2, borderRadius: 8 } : undefined} className={`p-row ${t.s}`} onClick={() => { if (!d.sealed) { actions.toggleTask(t.id); setUndo(true); } }}>
                 <Tick s={t.s} /><span className="title">{t.t}</span>
               </div>
             ))}

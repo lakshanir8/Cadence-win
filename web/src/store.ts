@@ -179,3 +179,15 @@ export async function parseReal(text: string): Promise<[string, string][] | null
   const chips: [string, string][] = (v.tokens ?? []).map((t: any) => [t.kind === 'ticket' ? 'ticket' : t.kind, String(t.text)]);
   return chips;
 }
+
+/// Settings that have a real key in config.json go there (`cadence config set`); the rest persist in the app profile.
+export async function configGet(path: string): Promise<any | null> {
+  if (!backend.real) return null;
+  const v = await cliJson(['config', 'get', path]);
+  return v ? v.value : null;
+}
+export async function configSet(path: string, value: string): Promise<boolean> {
+  if (!backend.real) return false;
+  return (await cliJson(['config', 'set', path, value])) !== null;
+}
+export async function whenBackendReady(): Promise<boolean> { return detectBackend(); }

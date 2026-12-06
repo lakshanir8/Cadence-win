@@ -1,4 +1,5 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { configGet, configSet, whenBackendReady } from '../../store';
 import { Tempo } from '../../tempo/Tempo';
 import { Sym } from '../../Sym';
 import './settings.css';
@@ -35,9 +36,19 @@ const SOURCES: Src[] = [
 ];
 
 function PaneBody({ pane }: { pane: Pane }) {
-  const [t, setT] = useState<Record<string, boolean>>({ login: true, tempo: true, streak: true, discreet: false, agent: false, titles: false, weekends: false });
-  const tog = (k: string) => (v: boolean) => setT((o) => ({ ...o, [k]: v }));
-  const [sound, setSound] = useState('Subtle');
+  const SKEY = 'cadence-settings-v1';
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch { return {}; } })();
+  const [t, setT] = useState<Record<string, boolean>>({ login: true, tempo: true, streak: true, discreet: false, agent: false, titles: false, weekends: false, ...(saved.t ?? {}) });
+  const [sound, setSoundRaw] = useState<string>(saved.sound ?? 'Subtle');
+  const persist = (nt: Record<string, boolean>, ns: string) => { try { localStorage.setItem(SKEY, JSON.stringify({ t: nt, sound: ns })); } catch { /* ignore */ } };
+  const tog = (k: string) => (v: boolean) => setT((o) => { const n = { ...o, [k]: v }; persist(n, sound); if (k === 'titles') void configSet('privacy.notificationTitles', String(v)); return n; });
+  const setSound = (s: string) => { setSoundRaw(s); persist(t, s); void configSet('sounds', s.toLowerCase()); };
+  // With the real store on, config.json is the source for the two settings it has keys for.
+  useEffect(() => { void whenBackendReady().then(async (real) => {
+    if (!real) return;
+    const snd = await configGet('sounds'); if (typeof snd === 'string') setSoundRaw(snd[0].toUpperCase() + snd.slice(1));
+    const ti = await configGet('privacy.notificationTitles'); if (typeof ti === 'boolean') setT((o) => ({ ...o, titles: ti }));
+  }); }, []);
   const [wraps, setWraps] = useState<string[]>(['17:30', '18:00']);
   const [shown, setShown] = useState(['16:00', '17:30', '18:00']);
   const addTime = () => { const x = prompt('Wrap-up time (HH:MM)', '19:00'); if (x && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && !shown.includes(x)) { setShown([...shown, x]); setWraps([...wraps, x]); } };

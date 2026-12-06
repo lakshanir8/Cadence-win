@@ -495,15 +495,19 @@ fn main() {
 
     let menu = Menu::new();
     let mi_panel = MenuItem::new("Open panel", true, None);
+    let mi_log = MenuItem::new("Log something\tCtrl+Alt+L", true, None);
     let mi_open = MenuItem::new("Open Cadence", true, None);
     let mi_ins = MenuItem::new("Insights", true, None);
     let mi_rec = MenuItem::new("Recap", true, None);
     let mi_pause = MenuItem::new("Pause or resume capture", true, None);
+    let mi_off = MenuItem::new("Not working today", true, None);
+    let mi_set = MenuItem::new("Settings", true, None);
     let mi_login = CheckMenuItem::new("Start at login", true, login_item_get(), None);
     let mi_quit = MenuItem::new("Quit Cadence", true, None);
-    menu.append_items(&[&mi_panel, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
+    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
     let (id_panel, id_open, id_ins, id_rec, id_pause, id_login, id_quit) =
         (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_login.id().clone(), mi_quit.id().clone());
+    let (id_log, id_off, id_set) = (mi_log.id().clone(), mi_off.id().clone(), mi_set.id().clone());
 
     let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(mark_icon(Mark::Ready)).build();
 
@@ -654,6 +658,9 @@ fn main() {
                 Ev::Menu(e) => {
                     let id = e.id;
                     if id == id_panel { app.show(false); }
+                    else if id == id_log { app.show_capture(target, &proxy, false, "menu"); }
+                    else if id == id_off { let _ = app.panel_view.evaluate_script("window.cadenceDayOff && window.cadenceDayOff()"); app.show(false); }
+                    else if id == id_set { app.open_screen(target, &proxy, "settings"); }
                     else if id == id_open { app.open_screen(target, &proxy, "today"); }
                     else if id == id_ins { app.open_screen(target, &proxy, "insights"); }
                     else if id == id_rec { app.open_screen(target, &proxy, "recap"); }
