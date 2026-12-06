@@ -1,78 +1,343 @@
-// First run, six steps on the lilac world. Strings from Sources/CadenceUI/FirstRun/FirstRunView.swift, layout from
-// FirstRunMetrics (SettingsStyle.swift). Invented sample values for the commands, as the original's specimens.
-import { useState } from 'react';
+// First run, six steps on the lilac world. Port of Sources/CadenceUI/FirstRun/FirstRunView.swift and
+// FirstRunModel.swift (docs/SPEC.md section 4.6), layout from FirstRunMetrics (SettingsStyle.swift). State
+// machine mirrors the model: welcome, yourData, github, claudeCode, history, permissions; the optional steps
+// (GitHub, Claude Code, History) offer "Skip for now" only while their own action is pending. Specimen values
+// match FirstRunSpecimens: FileVault on, GitHub offer present, open at login true, notifications not asked.
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Tempo, type PoseName } from '../tempo/Tempo';
 import './firstrun.css';
 
 const STEPS = ['Welcome', 'Your data', 'GitHub', 'Claude Code', 'History', 'Permissions'] as const;
 const POSE: PoseName[] = ['welcome', 'lock', 'plug', 'laptop', 'carry', 'raise'];
-const HEAD = ['Hello. I keep time for your work.', 'Your log lives here.', 'Bring in your GitHub work?', 'Log your Claude Code sessions?', 'Start with some history?', 'Two small permissions.'];
+const HEAD = [
+  'Hello. I keep time for your work.',
+  'Your log lives here.',
+  'Bring in your GitHub work?',
+  'Log your Claude Code sessions?',
+  'Start with some history?',
+  'Two small permissions.',
+];
+// FirstRunModel.GitHubOffer, built from the specimen config.json (ACME fixture).
 const GH = '/Users/you/Applications/Cadence.app/Contents/Helpers/cadence collector github --since {since} --until {until} --name github --gh /opt/homebrew/bin/gh\nGH_HOST=git.example.com';
+const GH_SCHEDULE = 'Every 30 min';
+const GH_HOST = 'git.example.com';
+// FirstRunModel.claudeCodeCommand.
+const CLAUDE_CMD = 'cadence setup claude-code --apply';
+// FirstRunModel.importCommand, with the one map in the specimen fixture.
+const IMPORT_CMD = 'cadence import genai ~/Downloads/october-usage.csv --map maps/october-app.json --dry-run';
+const FOLDER = '~/Library/Application Support/Cadence';
 
-function Switch({ on, onChange }: { on: boolean; onChange: (v: boolean) => void }) {
-  return <button role="switch" aria-checked={on} className={`fr-switch${on ? ' on' : ''}`} onClick={() => onChange(!on)}><i /></button>;
+const SKIPPABLE = new Set([2, 3, 4]);
+// CadenceSize.compactWidth.
+const COMPACT = 480;
+const SETUP_KEY = 'cadence-demo-setup-finished';
+
+type FileVault = 'on' | 'off' | 'unknown';
+type Notifications = 'notAsked' | 'allowed' | 'denied';
+
+function copyText(text: string) {
+  if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+  fallbackCopy(text);
+}
+function fallbackCopy(text: string) {
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch { /* clipboard unavailable in this context */ }
+  ta.remove();
 }
 
-function Content({ step, copied, setCopied, approved, setApproved, login, setLogin, notes, setNotes }: any) {
-  switch (step) {
-    case 0: return <p className="fr-p">I log what you plan and what you do, then help you tell the story at review time. Your log stays on this Mac. This app makes no network calls, and any source you connect runs only a command you approve.</p>;
-    case 1: return <>
-      <p className="fr-p">A private folder on this Mac, with daily backups. You can read it with the command-line tool whenever you like.</p>
-      <pre className="fr-code">~/Library/Application Support/Cadence</pre>
-      <div className="fr-status good"><span>✓</span><span>FileVault is on, so your log is encrypted at rest.</span></div>
-    </>;
-    case 2: return <>
-      <p className="fr-p">Merges and reviews can log themselves, if you approve this exact command.</p>
-      <pre className="fr-code">{GH}</pre>
-      <p className="fr-hint">Every 30 min. Talks to git.example.com. Reads your PRs and reviews, and sends nothing from your log.</p>
-      {approved ? <div className="fr-status good"><span>✓</span><span>Approved. GitHub syncs on the next run of the collector agent.</span></div>
-        : <div className="fr-action"><button className="fr-btn" onClick={() => setApproved(true)}>Approve this command</button></div>}
-    </>;
-    case 3: return <>
-      <p className="fr-p">A small hook records when sessions start and end, and a skill lets Claude log what it did. Nothing from your code or prompts is read.</p>
-      <pre className="fr-code">cadence setup claude-code --apply</pre>
-      <p className="fr-hint">Cadence cannot change Claude Code's settings from inside its sandbox, so run this once in Terminal. It saves a backup of your settings first.</p>
-      {copied[3] ? <div className="fr-status good"><span>✓</span><span>Copied. Paste it in Terminal, then carry on here.</span></div>
-        : <div className="fr-action"><button className="fr-btn" onClick={() => setCopied({ ...copied, 3: true })}>Copy the command</button></div>}
-    </>;
-    case 4: return <>
-      <p className="fr-p">Bring in October so your usual range starts sooner. Backfilled entries are always labelled as backfilled.</p>
-      <pre className="fr-code">cadence import genai ~/Downloads/october-usage.csv --map maps/october-app.json --dry-run</pre>
-      <p className="fr-hint">Run it in Terminal with your own export file. The dry run writes nothing; run it again without --dry-run to import. It reads only that file and sends nothing.</p>
-      {copied[4] ? <div className="fr-status good"><span>✓</span><span>Copied. Paste it in Terminal, then carry on here.</span></div>
-        : <div className="fr-action"><button className="fr-btn" onClick={() => setCopied({ ...copied, 4: true })}>Copy the import command</button></div>}
-    </>;
-    default: return <>
-      <p className="fr-p">Both are optional, and you can change them in Settings.</p>
-      <div className="fr-row"><div><div className="t">Open Cadence at login</div><div className="d">So your day is tracked without you thinking about it.</div></div><Switch on={login} onChange={setLogin} /></div>
-      <div className="fr-row"><div><div className="t">Plan and wrap-up reminders</div><div className="d">Counts only, never titles. macOS will ask you once.</div></div><Switch on={notes} onChange={setNotes} /></div>
-    </>;
-  }
-}
-
-export function FirstRun({ start = 0, width = 760 }: { start?: number; width?: number }) {
-  const [step, setStep] = useState(start);
-  const [copied, setCopied] = useState<Record<number, boolean>>({});
-  const [approved, setApproved] = useState(false);
-  const [login, setLogin] = useState(true);
-  const [notes, setNotes] = useState(false);
-  const pending = (step === 2 && !approved) || (step === 3 && !copied[3]) || (step === 4 && !copied[4]);
-  const skippable = step >= 2 && step <= 4;
+function Switch({ on, onChange, disabled = false, label }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean; label: string }) {
   return (
-    <div className="fr-card" style={{ width }}>
-      <div className="fr-art"><Tempo key={step} pose={POSE[step]} size={150} /></div>
+    <button role="switch" aria-checked={on} aria-label={label} disabled={disabled} className={`fr-switch${on ? ' on' : ''}`} onClick={() => onChange(!on)}>
+      <i />
+    </button>
+  );
+}
+
+export function FirstRun({
+  start = 0,
+  width = 760,
+  fileVault = 'on' as FileVault,
+  githubOffer = true,
+  openAtLoginAvailable = true,
+}: {
+  start?: number;
+  width?: number;
+  fileVault?: FileVault;
+  githubOffer?: boolean;
+  openAtLoginAvailable?: boolean;
+}) {
+  const [step, setStep] = useState(start);
+  const [skipped, setSkipped] = useState<number[]>([]);
+  const [finished, setFinished] = useState(false);
+  const [copied, setCopied] = useState<Set<number>>(new Set());
+  const [approved, setApproved] = useState(false);
+  const [openAtLogin, setOpenAtLogin] = useState<boolean | null>(openAtLoginAvailable ? true : null);
+  const [notifications, setNotifications] = useState<Notifications>('notAsked');
+  // Content animates on a step change (CadenceMotion.open: 0.18 s, ease curve), never on first render, so the
+  // parity shots and the gallery cards render still. Reduced motion turns the animation off in CSS.
+  const [swap, setSwap] = useState(0);
+  const mounted = useRef(false);
+  useEffect(() => {
+    if (mounted.current) setSwap((n) => n + 1);
+    else mounted.current = true;
+  }, [step]);
+
+  const importCommand = IMPORT_CMD;
+  // FirstRunModel.stepActionPending: the step has an action of its own that has not happened yet.
+  const pending =
+    (step === 2 && githubOffer && !approved) ||
+    (step === 3 && !copied.has(3)) ||
+    (step === 4 && importCommand != null && !copied.has(4));
+
+  const next = () => setStep((s) => (s === 5 ? s : s + 1));
+  const back = () => setStep((s) => Math.max(0, s - 1));
+  const skip = () => {
+    if (!SKIPPABLE.has(step)) return;
+    setSkipped((sk) => (sk.includes(step) ? sk : [...sk, step]));
+    next();
+  };
+  const approveGitHub = () => setApproved(true);
+  const copyCommand = (s: number) => {
+    copyText(s === 3 ? CLAUDE_CMD : importCommand);
+    setCopied((c) => new Set(c).add(s));
+  };
+  // setReminders: reminders need notifications, which the system asks about once; turning off here is a no-op.
+  const setReminders = (on: boolean) => {
+    if (!on) return;
+    setNotifications('allowed');
+  };
+  // finish(): records that setup is done, then the window's first run closes (Today replaces it).
+  const finish = () => {
+    if (finished) return;
+    try { localStorage.setItem(SETUP_KEY, '1'); } catch { /* private mode */ }
+    setFinished(true);
+  };
+
+  const primaryTitle = step === 0 ? 'Get started' : step === 5 ? 'Finish' : 'Continue';
+  const primary = () => (step === 5 ? finish() : next());
+  // The action button of the current step, when it is the one holding the primary place.
+  const stepAction: (() => void) | null =
+    step === 2 && pending ? approveGitHub : (step === 3 || step === 4) && pending ? () => copyCommand(step) : null;
+
+  // The Swift keyboard shortcut: the step's action and the primary are both Return with the command modifier.
+  // Scoped to the card that holds focus (the demo page shows several cards at once).
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault();
+      (stepAction ?? primary)();
+    }
+  };
+
+  if (finished) return null;
+
+  const compact = width > 0 && width < COMPACT;
+
+  return (
+    <div className={`fr-card${compact ? ' compact' : ''}`} style={{ width }} onKeyDown={onKey} data-step={step}>
+      {!compact && (
+        <div className="fr-art" aria-hidden="true">
+          <Tempo key={step} pose={POSE[step]} size={150} />
+        </div>
+      )}
       <div className="fr-main">
-        <div className="fr-bars" role="img" aria-label={`Step ${step + 1} of 6`}>{STEPS.map((s, i) => <i key={s} className={i <= step ? 'on' : ''} />)}</div>
-        <h2 className="fr-h">{HEAD[step]}</h2>
-        <Content {...{ step, copied, setCopied, approved, setApproved, login, setLogin, notes, setNotes }} />
-        <div className="fr-nav">
-          <button className="fr-link" style={{ visibility: step === 0 ? 'hidden' : 'visible' }} onClick={() => setStep(step - 1)}>Back</button>
-          <span style={{ flex: 1 }} />
-          {skippable && pending
-            ? <button className="fr-btn quiet" onClick={() => setStep(step + 1)}>Skip for now</button>
-            : <button className="fr-btn" onClick={() => setStep(Math.min(5, step + 1))}>{step === 0 ? 'Get started' : step === 5 ? 'Finish' : 'Continue'}</button>}
+        <div className="fr-bars" role="img" aria-label={`Step ${step + 1} of 6`}>
+          {STEPS.map((s, i) => (
+            <i key={s} className={i <= step ? 'on' : ''} />
+          ))}
+        </div>
+        <div className="fr-swap" key={`${step}-${swap}`} data-anim={swap > 0 ? '' : undefined}>
+          <h2 className="fr-h">{HEAD[step]}</h2>
+          <Content
+            step={step}
+            copied={copied}
+            approved={approved}
+            fileVault={fileVault}
+            githubOffer={githubOffer}
+            openAtLogin={openAtLogin}
+            setOpenAtLogin={setOpenAtLogin}
+            notifications={notifications}
+            setReminders={setReminders}
+            approveGitHub={approveGitHub}
+            copyCommand={copyCommand}
+            importCommand={importCommand}
+          />
+          <div className="fr-nav">
+            <button
+              className="fr-link"
+              style={{ opacity: step === 0 ? 0 : 1 }}
+              disabled={step === 0}
+              aria-hidden={step === 0}
+              tabIndex={step === 0 ? -1 : 0}
+              onClick={back}
+            >
+              Back
+            </button>
+            <span style={{ flex: 1 }} />
+            {SKIPPABLE.has(step) && pending ? (
+              <button className="fr-btn quiet" onClick={skip}>
+                Skip for now
+              </button>
+            ) : (
+              <button className="fr-btn" onClick={primary}>
+                {primaryTitle}
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
   );
+}
+
+function Content(props: {
+  step: number;
+  copied: Set<number>;
+  approved: boolean;
+  fileVault: FileVault;
+  githubOffer: boolean;
+  openAtLogin: boolean | null;
+  setOpenAtLogin: (v: boolean) => void;
+  notifications: Notifications;
+  setReminders: (on: boolean) => void;
+  approveGitHub: () => void;
+  copyCommand: (step: number) => void;
+  importCommand: string;
+}) {
+  const { step, copied, approved, fileVault, githubOffer, openAtLogin, setOpenAtLogin, notifications, setReminders, approveGitHub, copyCommand, importCommand } = props;
+  switch (step) {
+    case 0:
+      return (
+        <p className="fr-p">
+          I log what you plan and what you do, then help you tell the story at review time. Your log stays on this Mac. This app makes no network
+          calls, and any source you connect runs only a command you approve.
+        </p>
+      );
+    case 1:
+      return (
+        <>
+          <p className="fr-p">A private folder on this Mac, with daily backups. You can read it with the command-line tool whenever you like.</p>
+          <pre className="fr-code">{FOLDER}</pre>
+          {fileVault === 'on' && (
+            <div className="fr-status good">
+              <span>✓</span>
+              <span>FileVault is on, so your log is encrypted at rest.</span>
+            </div>
+          )}
+          {fileVault === 'off' && (
+            <div className="fr-status warn">
+              <span>!</span>
+              <span>FileVault is off, so your log is not encrypted at rest. Turn it on in System Settings, Privacy &amp; Security.</span>
+            </div>
+          )}
+          {fileVault === 'unknown' && <p className="fr-hint">Cadence could not read the FileVault state. Run cadence doctor in Terminal to check.</p>}
+        </>
+      );
+    case 2:
+      return githubOffer ? (
+        <>
+          <p className="fr-p">Merges and reviews can log themselves, if you approve this exact command.</p>
+          <pre className="fr-code">{GH}</pre>
+          <p className="fr-hint">
+            {GH_SCHEDULE}. Talks to {GH_HOST}. Reads your PRs and reviews, and sends nothing from your log.
+          </p>
+          {approved ? (
+            <div className="fr-status good">
+              <span>✓</span>
+              <span>Approved. GitHub syncs on the next run of the collector agent.</span>
+            </div>
+          ) : (
+            <div className="fr-action">
+              <button className="fr-btn" onClick={approveGitHub}>
+                Approve this command
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <p className="fr-p">Merges and reviews can log themselves through gh, once a GitHub source is in config.json.</p>
+          <p className="fr-hint">There is none yet. Add it whenever you like, and approve it in Settings, Sources.</p>
+        </>
+      );
+    case 3:
+      return (
+        <>
+          <p className="fr-p">A small hook records when sessions start and end, and a skill lets Claude log what it did. Nothing from your code or prompts is read.</p>
+          <pre className="fr-code">{CLAUDE_CMD}</pre>
+          <p className="fr-hint">
+            Cadence cannot change Claude Code&apos;s settings from inside its sandbox, so run this once in Terminal. It saves a backup of your
+            settings first.
+          </p>
+          {copied.has(3) ? (
+            <div className="fr-status good">
+              <span>✓</span>
+              <span>Copied. Paste it in Terminal, then carry on here.</span>
+            </div>
+          ) : (
+            <div className="fr-action">
+              <button className="fr-btn" onClick={() => copyCommand(3)}>
+                Copy the command
+              </button>
+            </div>
+          )}
+        </>
+      );
+    case 4:
+      return (
+        <>
+          <p className="fr-p">Bring in October so your usual range starts sooner. Backfilled entries are always labelled as backfilled.</p>
+          <pre className="fr-code">{importCommand}</pre>
+          <p className="fr-hint">
+            Run it in Terminal with your own export file. The dry run writes nothing; run it again without --dry-run to import. It reads only that
+            file and sends nothing.
+          </p>
+          {copied.has(4) ? (
+            <div className="fr-status good">
+              <span>✓</span>
+              <span>Copied. Paste it in Terminal, then carry on here.</span>
+            </div>
+          ) : (
+            <div className="fr-action">
+              <button className="fr-btn" onClick={() => copyCommand(4)}>
+                Copy the import command
+              </button>
+            </div>
+          )}
+        </>
+      );
+    default:
+      return (
+        <>
+          <p className="fr-p">Both are optional, and you can change them in Settings.</p>
+          <div className="fr-row">
+            <div>
+              <div className="t">Open Cadence at login</div>
+              <div className="d">So your day is tracked without you thinking about it.</div>
+            </div>
+            <Switch on={openAtLogin ?? false} onChange={setOpenAtLogin} disabled={openAtLogin == null} label="Open Cadence at login" />
+          </div>
+          <div className="fr-row">
+            <div>
+              <div className="t">Plan and wrap-up reminders</div>
+              <div className="d">
+                {notifications === 'denied'
+                  ? 'Notifications are off for Cadence. Turn them on in System Settings, Notifications.'
+                  : 'Counts only, never titles. macOS will ask you once.'}
+              </div>
+            </div>
+            <Switch
+              on={notifications === 'allowed'}
+              onChange={setReminders}
+              disabled={notifications === 'allowed' || notifications === 'denied'}
+              label="Plan and wrap-up reminders"
+            />
+          </div>
+        </>
+      );
+  }
 }
