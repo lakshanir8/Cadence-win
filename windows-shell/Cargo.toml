@@ -9,6 +9,8 @@ license = "MIT"
 wry = "0.53"
 tao = "0.34"
 include_dir = "0.7"
+tray-icon = { version = "0.21", default-features = false }
+global-hotkey = "0.7"
 
 [[bin]]
 name = "cadence-shell"

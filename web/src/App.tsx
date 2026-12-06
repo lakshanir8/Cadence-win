@@ -14,6 +14,7 @@ import { LiveToday } from './today/LiveToday';
 import { Sym, SYMBOL_NAMES } from './Sym';
 import { ScaleFit, useNarrow } from './ScaleFit';
 import { FirstRun } from './firstrun/FirstRun';
+import { LivePanel } from './panel/LivePanel';
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 type ScreenMod = { meta: { key: string; label: string; title?: string; parityKind?: string }; default: () => any; parity?: (n: string) => any };
@@ -36,6 +37,7 @@ export function App() {
   const narrow = useNarrow();
   const qs = new URLSearchParams(location.search);
   if (qs.get('parity')) { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; return <Parity c={qs.get('parity')!} />; }
+  if (qs.get('app') === 'panel') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; document.body.style.background = 'transparent'; return <div style={{ width: 340 }}><LivePanel /></div>; }
   const screen = new URLSearchParams(location.search).get('screen') ?? 'panel';
   const [dark, setDark] = useState(new URLSearchParams(location.search).get('theme') === 'dark');
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
@@ -49,6 +51,7 @@ export function App() {
       </header>
       <p style={{ color: 'var(--ink-2)', fontSize: 12, marginTop: -12 }}>Web demo of the Cadence for Windows UI. Invented sample data. Layout follows the original Cadence design.</p>
       <nav className="app-nav" style={{ display: 'flex', gap: 8, marginBottom: 24 }}>{[['panel','Menu-bar panel'],['live','Live demo'],['icons','Icons'],['poses','Tempo poses'],['capture','Capture bar'],['firstrun','First run'],['today','Today'],['log','Log and Inbox'],['insights','Insights'],['recap','Recap'],['proof','Proof'],...PLUGINS.map((m) => [m.meta.key, m.meta.label])].map(([k,l]) => <a key={k} className="p-small" href={`?screen=${k}${dark ? '&theme=dark' : ''}`} style={{ textDecoration: 'none', background: screen === k ? 'var(--track)' : undefined }}>{l}</a>)}</nav>
+      {screen === 'panel' && <div style={{ marginBottom: 28 }}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>Working panel (tick, undo, log, pause, day off, wrap up)</div><LivePanel /></div>}
       {screen === 'capture' && <div style={{ display: 'grid', gap: 28, justifyItems: narrow ? 'stretch' : 'start', gridTemplateColumns: narrow ? 'minmax(0,1fr)' : undefined }}>{(['empty','parsed','duplicate','nothing'] as const).map((st) => <section key={st} data-state={st}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>{st}</div><CaptureBar state={st} /></section>)}</div>}
       {screen === 'firstrun' && <div style={{ display: 'grid', gridTemplateColumns: narrow ? '100%' : 'repeat(2, 760px)', gap: 40 }}>{[0,1,2,3,4,5].map((i) => <section key={i} data-state={`step${i}`}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>Step {i + 1}</div>{narrow ? <ScaleFit width={760}><FirstRun start={i} /></ScaleFit> : <FirstRun start={i} />}</section>)}</div>}
       {screen === 'today' && <div style={{ display: 'grid', gridTemplateColumns: narrow ? '100%' : 'repeat(2, 900px)', gap: 40, alignItems: 'start' }}>{DAYS.map((d) => <section key={d.name} data-state={d.name}><div style={{ font: '600 11px/16px var(--font-text)', color: 'var(--ink-3)', marginBottom: 8 }}>{d.name}</div><Today d={d} width={narrow ? undefined : 900} /></section>)}</div>}
