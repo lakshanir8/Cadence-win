@@ -133,8 +133,10 @@ export async function refreshReal(): Promise<void> {
     listeners.forEach((l) => l());
   } finally { refreshing = false; }
 }
-export async function detectBackend(): Promise<boolean> {
-  if (backend.detected) return backend.real;
+let detecting: Promise<boolean> | null = null;
+/// One shared detection: a second caller waits for the first instead of reading `backend.real` before it is set.
+export function detectBackend(): Promise<boolean> { return (detecting ??= detectOnce()); }
+async function detectOnce(): Promise<boolean> {
   backend.detected = true;
   if (typeof window === 'undefined' || !(window as any).ipc) return false;
   const v = await cliRaw(['--version']);
