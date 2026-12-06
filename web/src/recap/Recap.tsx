@@ -1,6 +1,7 @@
 import { Sym } from '../Sym';
 // Recap hub and the weekly frames, from Sources/CadenceUI/Recap. Sample numbers from the original specimen.
 import { Tempo, type PoseName } from '../tempo/Tempo';
+import { RecapLive } from './Hub';
 import './recap.css';
 
 export const FRAMES: { title: string; bg: string; ink: string; pose: PoseName; head: string; sub: string; blocks: { n: number; filled: number; dark?: boolean; round?: boolean }; legend: string[]; back: boolean; next: string }[] = [
@@ -44,11 +45,12 @@ export function Hub() {
   );
 }
 
-export function Recap({ narrow }: { narrow?: boolean } = {}) {
+// The Recap screen behaves as the app does (RecapView): the hub, with each card and earlier row opening the
+// story pager. The static Hub and Frame exports above stay for the parity snapshots.
+export function Recap({ narrow: _narrow }: { narrow?: boolean } = {}) {
   return (
     <div className="rc">
-      <Hub />
-      <div className="rc-frames" style={narrow ? { gridTemplateColumns: '900px', width: 900 } : undefined}>{FRAMES.map((f, i) => <section key={i}><div className="rc-sec">Frame {i + 1} of 5</div><Frame f={f} i={i} /></section>)}</div>
+      <RecapLive />
     </div>
   );
 }
