@@ -93,17 +93,23 @@ public struct FileVaultCheck: Sendable {
         let request = ProcessRequest(
             executable: Self.powershell, arguments: ["-NoProfile", "-NonInteractive", "-Command", script],
             environment: ["SystemRoot": "C:\\Windows", "SystemDrive": "C:"], workingDirectory: workingDirectory,
-            timeout: .seconds(15))
+            timeout: .seconds(25))
         let result: ProcessResult
         do { result = try runner.run(request) } catch {
             return AgentChecks.Result(name: name, level: .warn, detail: "unknown, PowerShell could not be run")
         }
-        if result.timedOut { return AgentChecks.Result(name: name, level: .warn, detail: "unknown, BitLocker did not answer in time") }
-        guard result.succeeded, !result.stdoutTruncated else {
-            return AgentChecks.Result(name: name, level: .warn, detail: "unknown, the BitLocker status could not be read")
+        var text = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        var state = Self.parseBitLocker(text)
+        if result.timedOut || !result.succeeded || result.stdoutTruncated || state == .unknown {
+            // The shell property did not give a clear answer (it can hang without a desktop). manage-bde answers
+            // only to an administrator and in the display language, so its text is read for the English words only.
+            if let fallback = manageBde() { state = fallback; text = "manage-bde" }
+            else if result.timedOut { return AgentChecks.Result(name: name, level: .warn, detail: "unknown, BitLocker did not answer in time") }
+            else if !result.succeeded || result.stdoutTruncated {
+                return AgentChecks.Result(name: name, level: .warn, detail: "unknown, the BitLocker status could not be read")
+            }
         }
-        let text = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
-        switch Self.parseBitLocker(text) {
+        switch state {
         case .on:
             return AgentChecks.Result(name: name, level: .ok, detail: "BitLocker is on for the system drive, so the work log is encrypted at rest")
         case .off:
@@ -113,6 +119,17 @@ public struct FileVaultCheck: Sendable {
         case .unknown:
             return AgentChecks.Result(name: name, level: .warn, detail: "unknown, BitLocker is in a state this cadence does not call on or off (\(text))")
         }
+    }
+
+    func manageBde() -> Status? {
+        let request = ProcessRequest(
+            executable: "C:\\Windows\\System32\\manage-bde.exe", arguments: ["-status", "C:"],
+            environment: ["SystemRoot": "C:\\Windows"], workingDirectory: workingDirectory, timeout: .seconds(20))
+        guard let result = try? runner.run(request), result.succeeded, !result.timedOut, !result.stdoutTruncated else { return nil }
+        let text = String(decoding: result.stdout, as: UTF8.self)
+        if text.contains("Protection On") { return .on }
+        if text.contains("Protection Off") { return .off }
+        return nil
     }
 
     static func parseBitLocker(_ text: String) -> Status {
