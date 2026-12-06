@@ -286,3 +286,73 @@ jobs:
           name: swift-build-test-logs-core
           path: logs/
           if-no-files-found: warn
+  app-e2e:
+    name: Windows app on the real cadence.exe store (windows-latest)
+    needs: swift-build-test
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: cadence-windows-${{ github.sha }}
+          path: cli
+      - name: Build the web UI
+        shell: pwsh
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: cargo build --release
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          cargo build --release 2>&1 | Tee-Object out/10-build.txt
+      - name: Put cadence.exe beside the shell and show it runs
+        shell: pwsh
+        run: |
+          Copy-Item cli/cadence.exe windows-shell/target/release/cadence.exe
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\e2e-home"
+          & windows-shell/target/release/cadence.exe --version 2>&1 | Tee-Object windows-shell/out/20-cli-version.txt
+          & windows-shell/target/release/cadence.exe demo seed 2>&1 | Tee-Object windows-shell/out/21-demo-seed.txt
+          & windows-shell/target/release/cadence.exe today --json 2>&1 | Select-Object -First 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } | Tee-Object windows-shell/out/22-today-before.txt
+      - name: Real-store click-through (page to cadence.exe to SQLite and back)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\e2e-home"
+          $f = "$PWD/out/e2e-result.txt"
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--e2e', $f -PassThru
+          $p.WaitForExit(90000) | Out-Null
+          if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-RESULT' }
+      - name: Ground truth from the CLI, outside the page
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\e2e-home"
+          $cli = "$PWD/target/release/cadence.exe"
+          $q = & $cli query --search "E2E probe" --json | ConvertFrom-Json
+          $pl = & $cli plan list --json | ConvertFrom-Json
+          $task = $pl.tasks | Where-Object { $_.title -eq 'E2E probe task' }
+          $res = [ordered]@{
+            entry_in_sqlite = (@($q.entries).Count -ge 1)
+            entry_title     = (@($q.entries) | Select-Object -First 1).title
+            task_in_sqlite  = ($null -ne $task)
+            task_status     = $task.status
+          }
+          $res | ConvertTo-Json | Tee-Object out/e2e-ground-truth.txt
+          & $cli verify 2>&1 | Tee-Object out/e2e-verify.txt
+          & $cli doctor 2>&1 | Tee-Object out/e2e-doctor.txt
+          $e2e = Get-Content out/e2e-result.txt -Raw -ErrorAction SilentlyContinue
+          if (-not $e2e -or -not $e2e.StartsWith('SMOKE-OK')) { Write-Host "page test did not pass"; exit 1 }
+          if (-not $res.entry_in_sqlite -or -not $res.task_in_sqlite) { exit 1 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: app-e2e-logs
+          path: windows-shell/out/
+          if-no-files-found: warn

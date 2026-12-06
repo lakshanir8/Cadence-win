@@ -12,6 +12,7 @@
 //
 // Flags:
 //   --demo                 the old gallery window (1100x800, demo tabs), no tray
+//   --e2e FILE             same window with the real-store test (e2e.js); needs cadence.exe beside the exe
 //   --smoke FILE           demo window plus the in-page click-through (selftest.js); writes SMOKE-OK or SMOKE-FAIL and exits
 //   --selftest FILE        tray mode plus a timed script (panel, marks, bridge, login item), logging each step to
 //                          FILE with epoch-ms stamps; real keys and clicks are sent from outside (CI does it)
@@ -176,9 +177,34 @@ fn serve(path: &str) -> Response<Cow<'static, [u8]>> {
     }
 }
 
+/// The real store: the page POSTs a JSON array of arguments to /__cli, this runs the cadence.exe that sits next to
+/// the shell (or the one named by CADENCE_CLI) with argv only and answers {"code":..,"out":..,"err":..}.
+fn cli_call(body: &[u8]) -> Response<Cow<'static, [u8]>> {
+    let reply = |v: serde_json::Value| Response::builder().header(CONTENT_TYPE, "application/json").body(Cow::Owned(v.to_string().into_bytes())).unwrap();
+    let args: Vec<String> = match serde_json::from_slice::<Vec<String>>(body) {
+        Ok(a) => a,
+        Err(e) => return reply(serde_json::json!({"code": -2, "out": "", "err": format!("bad request: {e}")})),
+    };
+    let exe = std::env::var("CADENCE_CLI").ok().map(std::path::PathBuf::from)
+        .or_else(|| std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("cadence.exe"))));
+    let Some(exe) = exe.filter(|p| p.exists()) else {
+        return reply(serde_json::json!({"code": -1, "out": "", "err": "cli-not-found"}));
+    };
+    let mut cmd = std::process::Command::new(&exe);
+    cmd.args(&args);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+    match cmd.output() {
+        Ok(o) => reply(serde_json::json!({"code": o.status.code().unwrap_or(-3), "out": String::from_utf8_lossy(&o.stdout), "err": String::from_utf8_lossy(&o.stderr)})),
+        Err(e) => reply(serde_json::json!({"code": -4, "out": "", "err": e.to_string()})),
+    }
+}
+
 fn webview(window: &Window, url: &str, init: &str, proxy: EventLoopProxy<Ev>, transparent: bool) -> WebView {
     WebViewBuilder::new()
-        .with_custom_protocol("cadence".into(), |_id, req| serve(req.uri().path()))
+        .with_custom_protocol("cadence".into(), |_id, req| {
+            if req.uri().path() == "/__cli" { cli_call(req.body()) } else { serve(req.uri().path()) }
+        })
         .with_initialization_script(init)
         .with_ipc_handler(move |req| {
             let _ = proxy.send_event(Ev::Ipc(req.body().to_string()));
@@ -425,17 +451,20 @@ fn main() {
 
     let smoke = flag_val("--smoke");
     let selftest = flag_val("--selftest");
-    let demo = smoke.is_some() || args.iter().any(|a| a == "--demo");
+    let e2e = flag_val("--e2e");
+    let demo = smoke.is_some() || e2e.is_some() || args.iter().any(|a| a == "--demo");
 
     let event_loop: EventLoop<Ev> = EventLoopBuilder::<Ev>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
     if demo {
         let window = WindowBuilder::new().with_title("Cadence").with_inner_size(LogicalSize::new(1100.0, 800.0)).build(&event_loop).expect("window");
-        let smoke_path = smoke.clone();
-        let init = if smoke.is_some() { include_str!("selftest.js") } else { "" };
+        let smoke_path = smoke.clone().or(e2e.clone());
+        let init = if smoke.is_some() { include_str!("selftest.js") } else if e2e.is_some() { include_str!("e2e.js") } else { "" };
         let _view = WebViewBuilder::new()
-            .with_custom_protocol("cadence".into(), |_id, req| serve(req.uri().path()))
+            .with_custom_protocol("cadence".into(), |_id, req| {
+            if req.uri().path() == "/__cli" { cli_call(req.body()) } else { serve(req.uri().path()) }
+        })
             .with_initialization_script(init)
             .with_ipc_handler(move |req| {
                 let body = req.body().to_string();

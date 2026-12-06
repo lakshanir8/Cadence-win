@@ -65,7 +65,7 @@ export function guessFam(text: string): Fam {
   if (/claude|ai /.test(t)) return 'ai';
   return 'delivery';
 }
-export const actions = {
+const demoActions = {
   log(text: string, opts?: { fam?: Fam; status?: 'log' | 'inbox'; origin?: Entry['origin'] }) {
     const e: Entry = { id: nid(), day: 'Today', time: now(), fam: opts?.fam ?? guessFam(text), title: text, origin: opts?.origin ?? 'self', status: opts?.status ?? 'log', sub: opts?.status === 'inbox' ? `Today, ${now()}. Logged by you.` : undefined };
     const first = !state.entries.some((x) => x.day === 'Today' && x.status === 'log');
@@ -83,3 +83,90 @@ export const actions = {
   undo() { const prev = state.past[state.past.length - 1]; if (!prev) return; state = { ...prev, past: state.past.slice(0, -1) }; try { localStorage.setItem(KEY, JSON.stringify(snap())); } catch { /* ignore */ } listeners.forEach((l) => l()); },
   reset() { try { localStorage.removeItem(KEY); } catch { /* ignore */ } state = { ...seed, past: [] }; listeners.forEach((l) => l()); },
 };
+
+
+// ---- Real store: when the Windows shell is present and cadence.exe answers, the page reads and writes the real
+// SQLite store through the CLI (POST /__cli). Without it the demo store above is used unchanged.
+export const backend = { real: false, detected: false, lastError: '' };
+type CliResult = { code: number; out: string; err: string };
+async function cliRaw(args: string[]): Promise<CliResult> {
+  try {
+    const r = await fetch('/__cli', { method: 'POST', body: JSON.stringify(args) });
+    return (await r.json()) as CliResult;
+  } catch (e) { return { code: -9, out: '', err: String(e) }; }
+}
+async function cliJson(args: string[]): Promise<any | null> {
+  const r = await cliRaw([...args, '--json']);
+  if (r.code !== 0) { backend.lastError = `${args.join(' ')}: exit ${r.code} ${r.err.slice(0, 120)}`; return null; }
+  try { return JSON.parse(r.out); } catch { backend.lastError = `${args.join(' ')}: not json`; return null; }
+}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+function ymd(d: Date) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function dayLabel(day: string): string {
+  if (day === ymd(new Date())) return 'Today';
+  const [y, m, d] = day.split('-').map(Number); const dt = new Date(y, m - 1, d);
+  return `${WD[dt.getDay()]} ${d} ${MON[m - 1]}`;
+}
+const FAMS = new Set(['delivery', 'review', 'initiative', 'ownership', 'leadership', 'ai']);
+function mapEntry(e: any, status: 'log' | 'inbox'): Entry {
+  const t = typeof e.occurred_at === 'string' && e.occurred_at.length >= 16 ? e.occurred_at.slice(11, 16) : '';
+  const fam = (FAMS.has(e.family) ? e.family : 'delivery') as Fam;
+  const origin = (['observed', 'collected', 'agent', 'self'].includes(e.origin) ? e.origin : 'self') as Entry['origin'];
+  return { id: e.id, day: dayLabel(e.day), time: t, fam, title: e.title, origin, status, sub: status === 'inbox' ? `${dayLabel(e.day)}, ${t}. Proposed by ${origin}.` : undefined };
+}
+function mapTask(t: any): Task {
+  return { id: t.id, t: t.title, ticket: t.ticket?.key, s: t.status === 'done' ? 'done' : t.status === 'open' ? 'open' : 'slipped', note: t.reason ?? undefined };
+}
+let refreshing = false;
+export async function refreshReal(): Promise<void> {
+  if (!backend.real || refreshing) return;
+  refreshing = true;
+  try {
+    const from = new Date(); from.setDate(from.getDate() - 14);
+    const [today, inbox, log] = await Promise.all([
+      cliJson(['today']), cliJson(['inbox', 'list']), cliJson(['query', '--from', ymd(from), '--status', 'accepted']),
+    ]);
+    if (!today || !inbox || !log) return;
+    const entries = [...(inbox.entries ?? []).map((e: any) => mapEntry(e, 'inbox')), ...(log.entries ?? []).map((e: any) => mapEntry(e, 'log'))];
+    state = { entries, tasks: (today.tasks ?? []).filter((t: any) => t.status !== 'dropped').map(mapTask), sealed: !!today.day?.sealed_at, past: [] };
+    listeners.forEach((l) => l());
+  } finally { refreshing = false; }
+}
+export async function detectBackend(): Promise<boolean> {
+  if (backend.detected) return backend.real;
+  backend.detected = true;
+  if (typeof window === 'undefined' || !(window as any).ipc) return false;
+  const v = await cliRaw(['--version']);
+  if (v.code !== 0) { backend.lastError = `cli ${v.err}`; return false; }
+  backend.real = true;
+  document.documentElement.dataset.store = 'real';
+  await refreshReal();
+  setInterval(refreshReal, 2500);
+  return true;
+}
+const after = (p: Promise<unknown>) => { p.then(refreshReal); };
+export const actions = {
+  ...demoActions,
+  log(text: string, opts?: { fam?: Fam; status?: 'log' | 'inbox'; origin?: Entry['origin'] }) {
+    if (!backend.real) return demoActions.log(text, opts);
+    const e: Entry = { id: nid(), day: 'Today', time: now(), fam: opts?.fam ?? guessFam(text), title: text, origin: 'self', status: 'log' };
+    after(cliJson(['log', text]).then(() => play('capture.saved')));
+    return e;
+  },
+  accept(id: string) { if (!backend.real) return demoActions.accept(id); play('capture.saved'); after(cliJson(['inbox', 'accept', id])); },
+  acceptAll() { if (!backend.real) return demoActions.acceptAll(); after(Promise.all(state.entries.filter((e) => e.status === 'inbox').map((e) => cliJson(['inbox', 'accept', e.id])))); },
+  dismiss(id: string) { if (!backend.real) return demoActions.dismiss(id); after(cliJson(['inbox', 'dismiss', id])); },
+  // No CLI command edits a title or reopens a task yet: these two stay demo-only and do nothing on the real store.
+  retitle(id: string, title: string) { if (!backend.real) demoActions.retitle(id, title); },
+  toggleTask(id: string) {
+    if (!backend.real) return demoActions.toggleTask(id);
+    const t = state.tasks.find((x) => x.id === id);
+    if (t && t.s !== 'done') after(cliJson(['plan', 'done', id]));
+  },
+  addTask(t: string) { if (!backend.real) return demoActions.addTask(t); play('plan.committed'); after(cliJson(['plan', 'add', t])); },
+  seal() { if (!backend.real) return demoActions.seal(); after(cliJson(['day', 'seal']).then(() => { play('ring.closed'); })); },
+  undo() { if (!backend.real) demoActions.undo(); },
+  reset() { if (!backend.real) demoActions.reset(); },
+};
+if (typeof window !== 'undefined') { void detectBackend(); }

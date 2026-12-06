@@ -1,0 +1,43 @@
+// Real-store test, runs inside the page when the exe is started with --e2e FILE and cadence.exe sits next to it.
+// It drives the live screen and then reloads; what survives the reload came from the SQLite store, not the page.
+(() => {
+  const SS = sessionStorage, K = 'cadenceE2E';
+  const st = JSON.parse(SS.getItem(K) || '{"phase":"act","r":{},"errs":[]}');
+  const save = () => SS.setItem(K, JSON.stringify(st));
+  window.addEventListener('error', (e) => { st.errs.push(String(e.message)); save(); });
+  window.addEventListener('unhandledrejection', (e) => { st.errs.push('rejection ' + e.reason); save(); });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const txt = () => document.body.innerText;
+  const until = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await sleep(150); } return false; };
+  const setVal = (el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const enter = (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const done = () => {
+    const fails = Object.entries(st.r).filter(([, v]) => v !== true).map(([k, v]) => k + '=' + JSON.stringify(v));
+    const ok = fails.length === 0 && st.errs.length === 0;
+    window.ipc.postMessage('done|' + (ok ? 'PASS' : 'FAIL') + '|' + JSON.stringify({ checks: st.r, jsErrors: st.errs }));
+  };
+  window.addEventListener('load', async () => {
+    try {
+      if (st.phase === 'act') {
+        st.r.store_is_real = await until(() => document.documentElement.dataset.store === 'real');
+        await sleep(1500);
+        const input = document.querySelector('.cb-field.live');
+        setVal(input, 'Reviewed E2E probe entry @14:30'); await sleep(200); enter(input);
+        st.r.entry_shown = await until(() => txt().includes('E2E probe entry'));
+        const add = [...document.querySelectorAll('input')].find((i) => i.placeholder === 'Add to the plan');
+        if (add) { setVal(add, 'E2E probe task'); await sleep(100); enter(add); }
+        st.r.task_shown = await until(() => txt().includes('E2E probe task'));
+        const open = document.querySelector('.td-tickbtn.open');
+        if (open) { open.click(); }
+        await sleep(2500);
+        st.phase = 'reload'; save(); location.reload(); return;
+      }
+      if (st.phase === 'reload') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        st.r.entry_survives_reload = await until(() => txt().includes('E2E probe entry'));
+        st.r.task_survives_reload = await until(() => txt().includes('E2E probe task'));
+        SS.removeItem(K); done();
+      }
+    } catch (e) { st.errs.push('test exception ' + e); save(); SS.removeItem(K); done(); }
+  });
+})();
