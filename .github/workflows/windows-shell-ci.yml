@@ -242,12 +242,14 @@ jobs:
               $x = [int]$parts[1]; $y = [int]$parts[2]; $w = [int]$parts[3]; $h = [int]$parts[4]
               Add-Type -AssemblyName System.Drawing
               $bmp = New-Object System.Drawing.Bitmap "$PWD/out/tray-after-hotkey.png"
-              $corner = $bmp.GetPixel($x + 3, $y + 3)
+              $corner = $bmp.GetPixel($x + 2, $y + 2)
+              $outside = $bmp.GetPixel($x - 6, $y - 6)
               $centre = $bmp.GetPixel($x + [int]($w/2), $y + [int]($h/2))
               $bmp.Dispose()
-              $dist = [math]::Abs($corner.R - $centre.R) + [math]::Abs($corner.G - $centre.G) + [math]::Abs($corner.B - $centre.B)
-              "rect $x,$y ${w}x${h}; corner pixel $corner vs centre $centre, distance $dist" | Out-File -Append -Encoding ascii out/corner-check.txt
-              if ($dist -lt 60) { $errs += "panel corners look square (corner-centre colour distance $dist)" }
+              $distT = [math]::Abs($corner.R - $outside.R) + [math]::Abs($corner.G - $outside.G) + [math]::Abs($corner.B - $outside.B)
+              $distC = [math]::Abs($corner.R - $centre.R) + [math]::Abs($corner.G - $centre.G) + [math]::Abs($corner.B - $centre.B)
+              "rect $x,$y ${w}x${h}; corner pixel $corner vs outside-window $outside, transparency distance $distT (corner-centre $distC)" | Out-File -Append -Encoding ascii out/corner-check.txt
+              if ($distT -gt 60) { $errs += "panel corner not transparent (corner vs outside-window distance $distT)" }
             } else { $errs += 'no panel-rect line before screenshot 1' }
           }
           if ($errs.Count) { $errs | ForEach-Object { Write-Host "MISS: $_" }; exit 1 }
