@@ -56,6 +56,7 @@ jobs:
             [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
             [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
             [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+            [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)] public static extern IntPtr FindWindow(string cls, string title);
           }
           "@
           function Now-Ms { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
@@ -78,6 +79,54 @@ jobs:
             $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
             $bmp.Save($path); $g.Dispose(); $bmp.Dispose()
           }
+          $script:cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cadence')
+          function Find-TrayIcon {
+            $trayHwnd = [K]::FindWindow('Shell_TrayWnd', $null)
+            if ($trayHwnd -ne [IntPtr]::Zero) {
+              $trayEl = [System.Windows.Automation.AutomationElement]::FromHandle($trayHwnd)
+              foreach ($i in 1..3) {
+                $el = $trayEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+                if ($el) { return $el }
+                Start-Sleep -Milliseconds 700
+              }
+              # Icon is probably in the overflow: open it via the chevron, then search the overflow window.
+              $chev = $null
+              foreach ($n in 'Notification Chevron', 'Show hidden icons') {
+                $c2 = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $n)
+                $chev = $trayEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c2)
+                if ($chev) { break }
+              }
+              if ($chev) {
+                try {
+                  $ip = $chev.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+                  $ip.Invoke()
+                } catch {
+                  $r = $chev.Current.BoundingRectangle
+                  Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
+                }
+                Start-Sleep -Seconds 1
+              }
+              $ovHwnd = [K]::FindWindow('NotifyIconOverflowWindow', $null)
+              if ($ovHwnd -ne [IntPtr]::Zero) {
+                $ovEl = [System.Windows.Automation.AutomationElement]::FromHandle($ovHwnd)
+                foreach ($i in 1..3) {
+                  $el = $ovEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+                  if ($el) { return $el }
+                  Start-Sleep -Milliseconds 700
+                }
+              }
+            }
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+          }
+          function Click-TrayIcon($tag) {
+            $icon = Find-TrayIcon
+            if ($icon) {
+              $r = $icon.Current.BoundingRectangle
+              Act "real click tray icon $tag at $([int]$r.X),$([int]$r.Y)"
+              Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
+            } else { Act "TRAY ICON NOT FOUND $tag" }
+          }
           $mp4 = "$PWD/out/tray-recording.mp4"
           $f = "$PWD/out/tray-selftest.txt"
           $rec = Start-Process -FilePath ffmpeg -ArgumentList '-y','-f','gdigrab','-framerate','10','-t','60','-i','desktop','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast',$mp4 -PassThru -NoNewWindow -RedirectStandardError "$PWD/out/ffmpeg-tray-log.txt"
@@ -85,34 +134,30 @@ jobs:
           $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--selftest', $f -PassThru
           Start-Sleep -Seconds 9
           Act 'send real Ctrl+Alt+L (capture bar)'; Hotkey 0x4C
-          Start-Sleep -Seconds 3
+          # Click into the capture field for real (its rect is logged by the app), then type for real.
+          $capRect = $null
+          foreach ($i in 1..10) {
+            if (Test-Path $f) { $capRect = Get-Content $f | Where-Object { $_ -match 'capture-rect' } | Select-Object -Last 1 }
+            if ($capRect) { break }
+            Start-Sleep -Milliseconds 400
+          }
+          if ($capRect) {
+            $cp = ($capRect -split ' ', 2)[1] -split ' '
+            $cx = [int]$cp[1] + [int]([int]$cp[3] / 2); $cy = [int]$cp[2] + 40
+            Act "real click into capture field at $cx,$cy"
+            Click-At $cx $cy
+          } else { Act 'capture-rect not found in log' }
+          Start-Sleep -Milliseconds 700
           Act 'type real text into capture bar'; [System.Windows.Forms.SendKeys]::SendWait('Reviewed 2 PRs @15:00 {~}30m #acme{ENTER}')
-          Start-Sleep -Seconds 16
+          Start-Sleep -Seconds 13
+          Click-TrayIcon 'one'
+          Start-Sleep -Seconds 3
           Act 'real click away at screen centre'
           $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
           Click-At ([int]($b.Width/2)) ([int]($b.Height/2))
           Start-Sleep -Seconds 3
-          Act 'find tray icon for a real click'
-          $root = [System.Windows.Automation.AutomationElement]::RootElement
-          $cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cadence')
-          $icon = $null
-          foreach ($i in 1..4) { $icon = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond); if ($icon) { break }; Start-Sleep -Milliseconds 800 }
-          if (-not $icon) {
-            $chCond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Notification Chevron')
-            $ch = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $chCond)
-            if ($ch) {
-              $r = $ch.Current.BoundingRectangle
-              Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
-              Start-Sleep -Seconds 1
-              foreach ($i in 1..4) { $icon = $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $cond); if ($icon) { break }; Start-Sleep -Milliseconds 800 }
-            }
-          }
-          if ($icon) {
-            $r = $icon.Current.BoundingRectangle
-            Act "real click tray icon at $([int]$r.X),$([int]$r.Y)"
-            Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
-          } else { Act 'TRAY ICON NOT FOUND' }
-          Start-Sleep -Seconds 4
+          Click-TrayIcon 'two'
+          Start-Sleep -Seconds 3
           Act 'screenshot 1'; Shot "$PWD/out/tray-after-hotkey.png"
           Start-Sleep -Seconds 2
           Act 'send real Ctrl+Alt+D (discreet)'; Hotkey 0x44
@@ -142,19 +187,28 @@ jobs:
           foreach ($m in 'mark Open','mark Inbox','mark Paused','mark Sealed','mark Discreet','mark Ready') { if (-not (& $has $m)) { $errs += "missing mark: $m" } }
           if (-not (& $has 'bridge ')) { $errs += 'no bridge result' }
           if (-not (& $has 'login-item ')) { $errs += 'no login-item read' }
+          # Real tray click #1 opened the panel, a real click away hid it, real tray click #2 reopened it.
+          $click1 = $acts | Where-Object { $_ -match 'real click tray icon one' } | Select-Object -First 1
           $away = $acts | Where-Object { $_ -match 'real click away' } | Select-Object -First 1
-          if (-not $away) { $errs += 'ci did not record the click-away' } else {
-            $awayMs = EpochOf $away
-            $hidden = $log | Where-Object { $_ -match 'panel-hidden' -and (EpochOf $_) -ge $awayMs } | Select-Object -First 1
+          $click2 = $acts | Where-Object { $_ -match 'real click tray icon two' } | Select-Object -First 1
+          if (-not $click1) { $errs += 'tray icon was not found for real click one' }
+          if (-not $click2) { $errs += 'tray icon was not found for real click two' }
+          if ($click1) {
+            $left1 = $log | Where-Object { $_ -match 'tray-click-left' -and (EpochOf $_) -ge (EpochOf $click1) } | Select-Object -First 1
+            if (-not $left1) { $errs += 'real tray click one did not reach the app' } else {
+              $shown1 = $log | Where-Object { $_ -match 'panel-shown' -and (EpochOf $_) -ge (EpochOf $left1) -and (EpochOf $_) -le ((EpochOf $left1) + 3000) } | Select-Object -First 1
+              if (-not $shown1) { $errs += 'real tray click one did not open the panel' }
+            }
+          }
+          if ($away) {
+            $hidden = $log | Where-Object { $_ -match 'panel-hidden' -and (EpochOf $_) -ge (EpochOf $away) -and (EpochOf $_) -le ((EpochOf $away) + 3000) } | Select-Object -First 1
             if (-not $hidden) { $errs += 'click-away did not hide the panel' }
           }
-          $click = $acts | Where-Object { $_ -match 'real click tray icon' } | Select-Object -First 1
-          if (-not $click) { $errs += 'tray icon was not found for a real click' } else {
-            $clickMs = EpochOf $click
-            $left = $log | Where-Object { $_ -match 'tray-click-left' -and (EpochOf $_) -ge $clickMs } | Select-Object -First 1
-            if (-not $left) { $errs += 'real tray click did not reach the app' } else {
-              $shown = $log | Where-Object { $_ -match 'panel-shown' -and (EpochOf $_) -ge (EpochOf $left) } | Select-Object -First 1
-              if (-not $shown) { $errs += 'real tray click did not open the panel' }
+          if ($click2) {
+            $left2 = $log | Where-Object { $_ -match 'tray-click-left' -and (EpochOf $_) -ge (EpochOf $click2) } | Select-Object -First 1
+            if (-not $left2) { $errs += 'real tray click two did not reach the app' } else {
+              $shown2 = $log | Where-Object { $_ -match 'panel-shown' -and (EpochOf $_) -ge (EpochOf $left2) -and (EpochOf $_) -le ((EpochOf $left2) + 3000) } | Select-Object -First 1
+              if (-not $shown2) { $errs += 'real tray click two did not reopen the panel' }
             }
           }
           # Rounded corners: the last panel-rect before screenshot 1, corner pixel must differ from the card centre.
@@ -171,12 +225,12 @@ jobs:
               $centre = $bmp.GetPixel($x + [int]($w/2), $y + [int]($h/2))
               $bmp.Dispose()
               $dist = [math]::Abs($corner.R - $centre.R) + [math]::Abs($corner.G - $centre.G) + [math]::Abs($corner.B - $centre.B)
-              "corner pixel $corner vs centre $centre, distance $dist" | Out-File -Append -Encoding ascii out/corner-check.txt
+              "rect $x,$y ${w}x${h}; corner pixel $corner vs centre $centre, distance $dist" | Out-File -Append -Encoding ascii out/corner-check.txt
               if ($dist -lt 60) { $errs += "panel corners look square (corner-centre colour distance $dist)" }
             } else { $errs += 'no panel-rect line before screenshot 1' }
           }
           if ($errs.Count) { $errs | ForEach-Object { Write-Host "MISS: $_" }; exit 1 }
-          Write-Host 'PROOF-OK: tray, real hotkey, real typing, toast, marks, bridge, login item, click-away, real tray click, rounded corners'
+          Write-Host 'PROOF-OK: tray, real hotkey, real typing, toast, marks, bridge, login item, real tray clicks, click-away, rounded corners'
       - name: Login item round trip (apply, read, remove)
         shell: pwsh
         working-directory: windows-shell

@@ -1,5 +1,5 @@
 // Live capture bar: parses chips as you type, Enter saves to the log. Same chrome as the static states.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { actions, now } from '../store';
 
 const Icon = () => <svg className="cb-icon" viewBox="0 0 26 26" width="26" height="26" aria-hidden><circle cx="13" cy="13" r="13" fill="var(--ink)" /><path d="M8 13.5l3.5 3.5L18 9.5" fill="none" stroke="var(--canvas)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
@@ -19,6 +19,9 @@ export function LiveCapture({ onSaved }: { onSaved?: () => void }) {
   const [text, setText] = useState('');
   const [warn, setWarn] = useState(false);
   const [saved, setSaved] = useState('');
+  const field = useRef<HTMLInputElement>(null);
+  // Inside the Windows shell the bar opens from a hotkey and must take the keyboard at once.
+  useEffect(() => { if ((window as any).ipc) field.current?.focus(); }, []);
   const chips = parseChips(text);
   const save = () => {
     if (!text.trim()) { setWarn(true); return; }
@@ -30,7 +33,7 @@ export function LiveCapture({ onSaved }: { onSaved?: () => void }) {
     <div className="cb">
       <div className="cb-line">
         <Icon />
-        <input className="cb-field live" value={text} autoFocus={false}
+        <input ref={field} className="cb-field live" value={text} autoFocus={false}
           placeholder="What did you do? Try: merged ACME-4821 retry fix @14:30 ~45m #payments"
           onChange={(e) => { setText(e.target.value); setWarn(false); setSaved(''); }}
           onKeyDown={(e) => { if (e.key === 'Enter') save(); }} />

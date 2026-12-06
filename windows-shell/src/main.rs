@@ -261,6 +261,8 @@ struct App {
     discreet: bool,
     login_item: CheckMenuItem,
     capture_rect: Option<String>,
+    panel_had_focus: bool,
+    capture_had_focus: bool,
 }
 
 impl App {
@@ -498,6 +500,7 @@ fn main() {
         anchor: None, log,
         tray: tray.expect("tray icon"),
         mark: Mark::Ready, discreet: false, login_item: mi_login, capture_rect: None,
+        panel_had_focus: false, capture_had_focus: false,
     };
     app.note("tray-icon: created");
     app.note(&format!("hotkey capture Ctrl+Alt+L: {}", if r_capture.is_ok() { "registered" } else { "FAILED" }));
@@ -532,9 +535,9 @@ fn main() {
             let _ = p.send_event(Ev::BridgeTest); // T23
             s(1000);
             let _ = p.send_event(Ev::LoginPrint); // T24
-            s(1000);
-            let _ = p.send_event(Ev::TogglePanel); // T25 panel-shown for the real-click tests
-            s(20000);
+            // T26: CI real-clicks the tray icon (panel opens, really focused). T29: CI real-clicks away
+            // (panel hides). T32: CI real-clicks the tray icon again (panel opens for the screenshot).
+            s(21000);
             let _ = p.send_event(Ev::Quit); // T45
         });
     }
@@ -544,12 +547,26 @@ fn main() {
         let _keep = &manager;
         match event {
             Event::WindowEvent { window_id, event, .. } => match event {
-                WindowEvent::Focused(false) => {
+                WindowEvent::Focused(true) => {
                     let is_capture = app.capture.as_ref().map(|(w, _)| w.id()) == Some(window_id);
                     if window_id == panel_id {
-                        app.hide();
+                        app.panel_had_focus = true;
                     } else if is_capture {
-                        app.hide_capture();
+                        app.capture_had_focus = true;
+                    }
+                }
+                WindowEvent::Focused(false) => {
+                    // Click-away hides, but only when the window really held the keyboard focus: on a headless
+                    // runner a shown window can get a stray Focused(false) without ever being focused.
+                    let is_capture = app.capture.as_ref().map(|(w, _)| w.id()) == Some(window_id);
+                    if window_id == panel_id {
+                        let had = app.panel_had_focus;
+                        app.panel_had_focus = false;
+                        if had { app.hide(); }
+                    } else if is_capture {
+                        let had = app.capture_had_focus;
+                        app.capture_had_focus = false;
+                        if had { app.hide_capture(); }
                     }
                 }
                 WindowEvent::CloseRequested => {
