@@ -4,6 +4,8 @@
 import { useEffect, useRef, useState } from 'react';
 import './insights-x.css';
 import { Tempo } from '../../tempo/Tempo';
+import { summaryReal, whenBackendReady } from '../../store';
+import { pageFromSummary } from './real';
 import { cycle, forming, month, week, type Chapter, type Chart, type Page, type Table } from './data';
 
 export const meta = { key: 'insightsx', label: 'Insights W/C', title: 'Insights, Week and Cycle, with Show table' };
@@ -164,6 +166,18 @@ const PAGES = { Week: week, Month: () => month(), Cycle: cycle } as const;
 export default function Screen() {
   const [r, setR] = useState<Page['range']>('Week');
   const [few, setFew] = useState(false);
+  const [real, setReal] = useState<Page | null>(null);
+  useEffect(() => {
+    let off = false;
+    void whenBackendReady().then(async (ok) => {
+      if (!ok) { setReal(null); return; }
+      const s = await summaryReal(r.toLowerCase() as 'week' | 'month' | 'cycle');
+      if (!off) setReal(s ? pageFromSummary(r, s) : null);
+    });
+    return () => { off = true; };
+  }, [r]);
+  useEffect(() => { if (real) document.documentElement.dataset.insights = 'real'; }, [real]);
+  if (real) return <InsightsPage page={real} onRange={setR} />;
   return (
     <>
       <InsightsPage page={few ? forming(r) : PAGES[r]()} onRange={setR} />

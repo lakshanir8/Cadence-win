@@ -208,3 +208,9 @@ export async function realProof(from: string, to: string, name: string): Promise
   let j: any = {}; try { j = JSON.parse(v.out); } catch { /* keep empty */ }
   return { passed: v.code === 0 && j.passed === true, text, fails: (j.fails ?? []).map(String) };
 }
+
+/// `cadence summary --range ... --json`, or null when there is no real store.
+export async function summaryReal(range: 'week' | 'month' | 'cycle'): Promise<any | null> {
+  if (!backend.real) return null;
+  return cliJson(['summary', '--range', range]);
+}

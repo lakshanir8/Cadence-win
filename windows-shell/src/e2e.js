@@ -38,6 +38,11 @@
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.entry_survives_reload = await until(() => txt().includes('E2E probe entry'));
         st.r.task_survives_reload = await until(() => txt().includes('E2E probe task'));
+        st.phase = 'insights'; save(); location.search = '?screen=insightsx'; return;
+      }
+      if (st.phase === 'insights') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        st.r.insights_from_real_summary = await until(() => document.documentElement.dataset.insights === 'real' && /of your plan got done|Nothing planned yet/.test(txt()), 15000);
         SS.removeItem(K); done();
       }
     } catch (e) { st.errs.push('test exception ' + e); save(); SS.removeItem(K); done(); }
