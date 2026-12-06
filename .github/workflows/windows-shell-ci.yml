@@ -39,6 +39,22 @@ jobs:
           $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--smoke', $f -PassThru
           $p.WaitForExit(60000) | Out-Null
           if (Test-Path $f) { Get-Content $f; if (-not (Get-Content $f -Raw).StartsWith('SMOKE-OK')) { exit 1 } } else { Write-Host 'NO-RESULT'; exit 1 }
+      - name: Screen recording of the click-through (ffmpeg gdigrab, informational)
+        continue-on-error: true
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          choco install ffmpeg -y --no-progress | Out-Null
+          $mp4 = "$PWD/out/clickthrough-recording.mp4"
+          $f = "$PWD/out/smoke-recorded.txt"
+          $rec = Start-Process -FilePath ffmpeg -ArgumentList '-y','-f','gdigrab','-framerate','10','-t','30','-i','desktop','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast',$mp4 -PassThru -NoNewWindow -RedirectStandardError "$PWD/out/ffmpeg-log.txt"
+          Start-Sleep -Seconds 3
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--smoke', $f -PassThru
+          $p.WaitForExit(60000) | Out-Null
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          $rec.WaitForExit(60000) | Out-Null
+          if (Test-Path $f) { Get-Content $f | Select-Object -First 1 }
+          if (Test-Path $mp4) { Write-Host "recording bytes: $((Get-Item $mp4).Length)" } else { Write-Host 'NO-RECORDING' }
       - name: Screenshot of the running app
         shell: pwsh
         working-directory: windows-shell
