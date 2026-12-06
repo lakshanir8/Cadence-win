@@ -3,6 +3,7 @@
 // machine mirrors the model: welcome, yourData, github, claudeCode, history, permissions; the optional steps
 // (GitHub, Claude Code, History) offer "Skip for now" only while their own action is pending. Specimen values
 // match FirstRunSpecimens: FileVault on, GitHub offer present, open at login true, notifications not asked.
+import { finishSetupReal } from '../store';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Tempo, type PoseName } from '../tempo/Tempo';
 import './firstrun.css';
@@ -114,6 +115,7 @@ export function FirstRun({
   // finish(): records that setup is done, then the window's first run closes (Today replaces it).
   const finish = () => {
     if (finished) return;
+    void finishSetupReal().then((r) => { if (r) document.documentElement.dataset.setup = r.ok ? 'startup-task-ok' : 'startup-task-failed: ' + r.detail; });
     try { localStorage.setItem(SETUP_KEY, '1'); } catch { /* private mode */ }
     setFinished(true);
   };

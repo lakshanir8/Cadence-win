@@ -214,3 +214,10 @@ export async function summaryReal(range: 'week' | 'month' | 'cycle'): Promise<an
   if (!backend.real) return null;
   return cliJson(['summary', '--range', range]);
 }
+
+/// First run, Finish: registers the Windows startup task that runs the collectors (the Mac app registers its launch agent).
+export async function finishSetupReal(): Promise<{ ok: boolean; detail: string } | null> {
+  if (!backend.real) return null;
+  const r = await cliRaw(['setup', 'startup-task', '--apply']);
+  return { ok: r.code === 0, detail: (r.code === 0 ? r.out : r.err).slice(0, 200) };
+}
