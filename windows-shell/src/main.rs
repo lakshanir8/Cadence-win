@@ -179,6 +179,53 @@ fn serve(path: &str) -> Response<Cow<'static, [u8]>> {
 
 /// The real store: the page POSTs a JSON array of arguments to /__cli, this runs the cadence.exe that sits next to
 /// the shell (or the one named by CADENCE_CLI) with argv only and answers {"code":..,"out":..,"err":..}.
+
+fn run_cli(args: &[&str]) -> Option<serde_json::Value> {
+    let exe = std::env::var("CADENCE_CLI").ok().map(std::path::PathBuf::from)
+        .or_else(|| std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("cadence.exe"))))
+        .filter(|p| p.exists())?;
+    let mut cmd = std::process::Command::new(exe);
+    cmd.args(args);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+    let o = cmd.output().ok()?;
+    if !o.status.success() { return None; }
+    serde_json::from_slice(&o.stdout).ok()
+}
+
+fn local_hhmm() -> Option<String> {
+    let mut cmd = std::process::Command::new("powershell");
+    cmd.args(["-NoProfile", "-Command", "Get-Date -Format HH:mm"]);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+    let o = cmd.output().ok()?;
+    Some(String::from_utf8_lossy(&o.stdout).trim().to_string())
+}
+
+/// Wrap-up reminder from the real config (reminders with kind "wrap" and an "at" time). Counts only, unless the
+/// user turned on notification titles. CADENCE_REMINDER_TEST=1 fires one immediately (used by CI).
+fn reminder_loop() {
+    let mut fired_for = String::new();
+    loop {
+        let test = std::env::var("CADENCE_REMINDER_TEST").is_ok();
+        if let Some(cfg) = run_cli(&["config", "get", "reminders", "--json"]) {
+            let list = cfg.get("value").unwrap_or(&cfg).as_array().cloned().unwrap_or_default();
+            let wrap_at = list.iter().find(|r| r["kind"] == "wrap").and_then(|r| r["at"].as_str().map(String::from));
+            let now = if test { wrap_at.clone() } else { local_hhmm() };
+            if let (Some(at), Some(now)) = (wrap_at, now) {
+                if at == now && fired_for != at {
+                    fired_for = at;
+                    let open = run_cli(&["today", "--json"]).map(|t| t["tasks"].as_array().map(|a| a.iter().filter(|x| x["status"] != "done").count()).unwrap_or(0)).unwrap_or(0);
+                    let body = if open == 0 { "Nothing left open today. Ready to wrap up?".to_string() } else { format!("{open} still open today. Ready to wrap up?") };
+                    let r = toast("Cadence", &body);
+                    if test { let _ = std::fs::write(std::env::temp_dir().join("cadence-reminder.txt"), format!("{body} toast={:?}", r.is_ok())); return; }
+                }
+            }
+        }
+        std::thread::sleep(Duration::from_secs(if test { 3 } else { 30 }));
+    }
+}
+
 fn cli_call(body: &[u8]) -> Response<Cow<'static, [u8]>> {
     let reply = |v: serde_json::Value| Response::builder().header(CONTENT_TYPE, "application/json").body(Cow::Owned(v.to_string().into_bytes())).unwrap();
     let args: Vec<String> = match serde_json::from_slice::<Vec<String>>(body) {
@@ -548,6 +595,7 @@ fn main() {
     app.note(&format!("hotkey discreet Ctrl+Alt+D: {}", if r_discreet.is_ok() { "registered" } else { "FAILED" }));
     app.log_tray_rect("start");
 
+    std::thread::spawn(reminder_loop);
     if selftest.is_some() {
         // Timed script. The keystrokes (Ctrl+Alt+L at ~9s, typed text at ~12s, Ctrl+Alt+D at ~37s) and the mouse
         // clicks (away at ~28s, tray icon at ~31s) are real, sent by the CI step; everything else runs here.
