@@ -1,0 +1,1 @@
+rect 595,66 356x589; corner pixel Color [A=255, R=242, G=241, B=247] vs centre Color [A=255, R=244, G=244, B=246], distance 6

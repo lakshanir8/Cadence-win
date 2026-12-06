@@ -1,0 +1,65 @@
+1796541657512 tray-icon: created
+1796541657512 hotkey capture Ctrl+Alt+L: registered
+1796541657512 hotkey note Ctrl+Alt+N: registered
+1796541657512 hotkey discreet Ctrl+Alt+D: registered
+1796541657513 tray-rect 797 720 32 48 (start)
+1796541657612 mark Sealed (page state)
+1796541659520 panel-rect 652 115 356 589
+1796541659520 panel-shown
+1796541661520 mark Sealed (page state)
+1796541661725 panel-hidden
+1796541661815 window-opened insights
+1796541661815 panel-test {"panelWidth":340,"tickChangedDone":[2,2],"line":"Sealed, 3 items logged."}
+1796541664528 panel-rect 652 115 356 589
+1796541664528 panel-shown
+1796541664539 panel-hidden
+1796541666046 hotkey-pressed capture
+1796541666214 capture-rect 170 192 684 329
+1796541666214 capture-shown (hotkey)
+1796541668045 capture-saved
+1796541668251 toast ok
+1796541672527 capture-hidden
+1796541673516 mark Open (selftest)
+1796541674717 mark Inbox (selftest)
+1796541675917 mark Paused (selftest)
+1796541677118 mark Sealed (selftest)
+1796541678318 mark Ready (selftest)
+1796541679317 bridge cli-not-found
+1796541679818 tray-rect 797 720 32 48 (watch)
+1796541680318 login-item disabled
+1796541680318 tray-rect 797 720 32 48 (watch)
+1796541680819 tray-rect 797 720 32 48 (watch)
+1796541681319 tray-rect 797 720 32 48 (watch)
+1796541681819 tray-rect 753 663 40 40 (watch)
+1796541682320 tray-rect 753 663 40 40 (watch)
+1796541682820 tray-rect 753 663 40 40 (watch)
+1796541683321 tray-rect 753 663 40 40 (watch)
+1796541683624 tray-click-left
+1796541683636 panel-rect 595 66 356 589
+1796541683636 panel-shown
+1796541683821 tray-rect 753 663 40 40 (watch)
+1796541684322 tray-rect 753 663 40 40 (watch)
+1796541684822 tray-rect 753 663 40 40 (watch)
+1796541685322 tray-rect 753 663 40 40 (watch)
+1796541685823 tray-rect 753 663 40 40 (watch)
+1796541686323 tray-rect 753 663 40 40 (watch)
+1796541686823 panel-hidden
+1796541686826 tray-rect 753 663 40 40 (watch)
+1796541687325 tray-rect 797 720 32 48 (watch)
+1796541687825 tray-rect 797 720 32 48 (watch)
+1796541688326 tray-rect 797 720 32 48 (watch)
+1796541688826 tray-rect 797 720 32 48 (watch)
+1796541689326 tray-rect 797 720 32 48 (watch)
+1796541689827 tray-rect 797 720 32 48 (watch)
+1796541690327 tray-rect 753 663 40 40 (watch)
+1796541690827 tray-rect 753 663 40 40 (watch)
+1796541691327 tray-rect 753 663 40 40 (watch)
+1796541691828 tray-rect 753 663 40 40 (watch)
+1796541692192 tray-click-left
+1796541692202 panel-rect 595 66 356 589
+1796541692202 panel-shown
+1796541692328 tray-rect 753 663 40 40 (watch)
+1796541697660 hotkey-pressed discreet
+1796541697660 discreet-on
+1796541697662 mark Discreet (discreet toggle)
+1796541713328 exit
