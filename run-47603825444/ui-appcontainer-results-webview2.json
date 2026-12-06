@@ -1,0 +1,72 @@
+{
+  "started": "2026-12-06T03:35:33.3209829+00:00",
+  "os": "Microsoft Windows NT 10.0.26100.0",
+  "variants": [
+    {
+      "where": "normal",
+      "backend_env": "default",
+      "ok": true,
+      "launcher": "exit=0",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/033554.973:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "default",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    },
+    {
+      "where": "normal",
+      "backend_env": "dx12",
+      "ok": true,
+      "launcher": "exit=0",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/033744.013:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "dx12",
+      "ok": true,
+      "launcher": "launcher=0 ",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/033802.965:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "normal",
+      "backend_env": "vulkan",
+      "ok": true,
+      "launcher": "exit=0",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/033821.994:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "vulkan",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    },
+    {
+      "where": "normal",
+      "backend_env": "gl",
+      "ok": true,
+      "launcher": "exit=0",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/034010.951:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "gl",
+      "ok": true,
+      "launcher": "launcher=0 ",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1206/034029.887:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    }
+  ],
+  "summary": "FAIL or NO-RESULT for the default backend in the AppContainer; see variants",
+  "finished": "2026-12-06T03:40:29.9344644+00:00"
+}
