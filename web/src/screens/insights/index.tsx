@@ -3,7 +3,8 @@
 // table, and back. Parity: ?parity=insightsx/<week|cycle|month>[-tables].
 import { useEffect, useRef, useState } from 'react';
 import './insights-x.css';
-import { cycle, month, week, type Chapter, type Chart, type Page, type Table } from './data';
+import { Tempo } from '../../tempo/Tempo';
+import { cycle, forming, month, week, type Chapter, type Chart, type Page, type Table } from './data';
 
 export const meta = { key: 'insightsx', label: 'Insights W/C', title: 'Insights, Week and Cycle, with Show table' };
 
@@ -21,7 +22,7 @@ function useWidth<T extends HTMLElement>() {
   }, []);
   return [ref, w] as const;
 }
-function Road() {
+function Road({ cur, len, stops }: { cur: number; len: number; stops: number[] }) {
   const [ref, W] = useWidth<HTMLDivElement>();
   const inset = HEAD / 2, r = TURN, left = inset + r, right = W - inset - r;
   const row = (n: number) => inset + n * 2 * r;
@@ -35,14 +36,14 @@ function Road() {
     if (k <= arc) { const a = -Math.PI / 2 - k / r; return [left + r * Math.cos(a), row(1) + r + r * Math.sin(a)]; } k -= arc;
     return [left + k, row(2)];
   };
-  const H = 4 * r + HEAD, cur = 19, len = 20;
+  const H = 4 * r + HEAD;
   return (
-    <div ref={ref} className="in-x-road" role="img" aria-label="19 workdays sealed in a row. Milestones passed: 5 and 10. The next is 20.">
+    <div ref={ref} className="in-x-road" role="img" aria-label={`${cur} workdays sealed in a row. Milestones passed: ${stops.filter((n) => n <= cur).join(' and ') || 'none'}. The next is ${stops.find((n) => n > cur) ?? 'none'}.`}>
       <svg width={W} height={H} viewBox={`0 0 ${W} ${H}`}>
         <path d={d} fill="none" stroke="var(--track)" strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" />
         <path d={d} fill="none" stroke="var(--brand)" strokeWidth={STROKE} strokeLinecap="round" strokeLinejoin="round" pathLength={100} strokeDasharray={`${(cur / len) * 100} 100`} />
       </svg>
-      {[5, 10, 20].map((n) => { const [x, y] = at(n / len); const passed = n <= cur; return <span key={n} className={'stop' + (passed ? ' on' : '')} style={{ left: x, top: y }}>{n}</span>; })}
+      {stops.map((n) => { const [x, y] = at(n / len); const passed = n <= cur; return <span key={n} className={'stop' + (passed ? ' on' : '')} style={{ left: x, top: y }}>{n}</span>; })}
       {(() => { const [x, y] = at(cur / len); return <span className="head" style={{ left: x, top: y }}>{cur}</span>; })()}
     </div>
   );
@@ -61,7 +62,7 @@ function Picture({ c }: { c: Chart }) {
           {c.hint && <div className="hint">Hatched weeks are partial.</div>}
         </div>
       );
-    case 'road': return <Road />;
+    case 'road': return <Road cur={c.cur} len={c.len} stops={c.stops} />;
     case 'cal': {
       const wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'];
       const rows: ([string, string] | null)[][] = [];
@@ -103,7 +104,7 @@ function Picture({ c }: { c: Chart }) {
 export function ChartTable({ t }: { t: Table }) {
   return (
     <table className="in-x-tbl" aria-label="Table">
-      <thead><tr>{t.columns.map((c) => <th key={c}>{c}</th>)}</tr></thead>
+      <thead><tr>{t.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
       <tbody>{t.rows.map((r, i) => <tr key={i}>{r.map((x, j) => <td key={j}>{x}</td>)}</tr>)}</tbody>
     </table>
   );
@@ -117,21 +118,43 @@ function ChapterCard({ ch, open, toggle }: { ch: Chapter; open: boolean; toggle:
         <div className="num">{ch.num}{ch.unit && <small>{ch.unit}</small>}</div>
         <div className="sent">{ch.claim}</div>
         <div className="cmp">{ch.comp ?? ch.hint ?? ''}</div>
-        <button className="twin" onClick={toggle} aria-pressed={open}>{open ? 'Show chart' : 'Show table'}</button>
+        <button type="button" className="twin" onClick={toggle} aria-pressed={open}>{open ? 'Show chart' : 'Show table'}</button>
       </div>
       <div className="r">{open ? <ChartTable t={ch.chart.table} /> : <Picture c={ch.chart} />}</div>
     </section>
   );
 }
 
-export function InsightsPage({ page, openAll = false, onRange }: { page: Page; openAll?: boolean; onRange?: (r: Page['range']) => void }) {
-  const [open, setOpen] = useState<Record<string, boolean>>({});
+// "Your patterns are still forming.": how many counted workdays so far, and Tempo plotting its first dots (hidden when stacked).
+function FormingCard({ f, stacked }: { f: NonNullable<Page['forming']>; stacked: boolean }) {
   return (
-    <div className="in-x-col">
+    <section className={'in-x-card forming' + (stacked ? '' : ' with-tempo')} aria-label="Your patterns">
+      <div className="l">
+        <div className="lab">Your patterns</div>
+        <div className="num">{f.workdays}<small>of {f.of} workdays</small></div>
+        <div className="sent">Trends appear after three weeks, because two points are not a pattern.</div>
+        <div className="cmp">Until then, here is what is already true.</div>
+      </div>
+      {!stacked && <div className="r tempo"><Tempo pose="chart" size={96} /></div>}
+    </section>
+  );
+}
+
+// stackBelow in InsightsView.swift: under 800 of width a chapter stacks its picture under its words.
+const STACK_BELOW = 800;
+
+export function InsightsPage({ page, openAll = false, onRange }: { page: Page; openAll?: boolean; onRange?: (r: Page['range']) => void }) {
+  // Tables are kept by chapter id, not by range: the Swift view holds one Set and a range switch keeps it.
+  const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const stacked = w < STACK_BELOW;
+  return (
+    <div ref={ref} className={'in-x-col' + (stacked ? ' stacked' : '')}>
       <div className="head"><span>{page.label}</span>
-        <div className="seg" role="group" aria-label="Range">{RANGES.map((r) => <button key={r} aria-pressed={r === page.range} className={r === page.range ? 'on' : ''} onClick={() => onRange?.(r)}>{r}</button>)}</div></div>
+        <div className="seg" role="group" aria-label="Range">{RANGES.map((r) => <button type="button" key={r} aria-pressed={r === page.range} className={r === page.range ? 'on' : ''} onClick={() => { if (r !== page.range) onRange?.(r); }}>{r}</button>)}</div></div>
       <h2 className="title">{page.title}</h2>
-      {page.chapters.map((ch) => <ChapterCard key={ch.id + page.range} ch={ch} open={openAll || !!open[ch.id]} toggle={() => setOpen({ ...open, [ch.id]: !open[ch.id] })} />)}
+      {page.forming && <FormingCard f={page.forming} stacked={stacked} />}
+      {page.chapters.map((ch) => <ChapterCard key={ch.id + page.range} ch={ch} open={openAll || !!open[ch.id]} toggle={() => setOpen((o) => ({ ...o, [ch.id]: !o[ch.id] }))} />)}
     </div>
   );
 }
@@ -140,11 +163,18 @@ const PAGES = { Week: week, Month: () => month(), Cycle: cycle } as const;
 
 export default function Screen() {
   const [r, setR] = useState<Page['range']>('Week');
-  return <InsightsPage page={PAGES[r]()} onRange={setR} />;
+  const [few, setFew] = useState(false);
+  return (
+    <>
+      <InsightsPage page={few ? forming(r) : PAGES[r]()} onRange={setR} />
+      <label className="in-x-demo"><input type="checkbox" checked={few} onChange={(e) => setFew(e.target.checked)} /> Sample: under 15 counted workdays</label>
+    </>
+  );
 }
 
 export function parity(name: string) {
   const [r, tables] = name.split('-');
+  if (r === 'forming') return <InsightsPage page={forming()} openAll={tables === 'tables'} />;
   const page = r === 'week' ? week() : r === 'cycle' ? cycle() : month();
   return <InsightsPage page={page} openAll={tables === 'tables'} />;
 }
