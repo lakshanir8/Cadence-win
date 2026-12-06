@@ -308,7 +308,7 @@ impl App {
         self.place();
         self.panel.set_visible(true);
         self.panel.set_focus();
-        let pos = self.panel.outer_position();
+        let pos = self.panel.outer_position().unwrap_or_default();
         let size = self.panel.outer_size();
         if focus_log {
             let _ = self.panel_view.evaluate_script("window.cadenceFocus && window.cadenceFocus()");
@@ -357,7 +357,7 @@ impl App {
             }
             w.set_visible(true);
             w.set_focus();
-            let pos = w.outer_position();
+            let pos = w.outer_position().unwrap_or_default();
             self.capture_rect = Some(format!("capture-rect {} {} {} {}", pos.x, pos.y, size.width, size.height));
         }
         if let Some(r) = self.capture_rect.take() {
