@@ -1,0 +1,288 @@
+name: core-app-ci
+on:
+  push:
+    branches: [ws/win-app]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  swift-build-test:
+    name: Swift core, tests and cadence.exe (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logs folder
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path logs | Out-Null
+
+      - name: Show Visual Studio tools
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -all -products * -property installationPath,catalog_productDisplayVersion 2>&1 | Tee-Object logs/01-vswhere.txt
+      - name: Install Swift (winget Swift.Toolchain, installer fallback)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          winget --version 2>&1 | Tee-Object logs/02-install.txt -Append
+          winget install --id Swift.Toolchain -e --source winget --accept-package-agreements --accept-source-agreements --silent 2>&1 | Tee-Object logs/02-install.txt -Append
+          "winget exit: $LASTEXITCODE" | Tee-Object logs/02-install.txt -Append
+          $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+          $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          if (-not $swiftDirs) {
+            "winget did not leave Swift on PATH, trying the swift.org installer" | Tee-Object logs/02-install.txt -Append
+            $url = 'https://download.swift.org/swift-6.4.3-release/windows10/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10.exe'
+            Invoke-WebRequest -Uri $url -OutFile swift-installer.exe 2>&1 | Tee-Object logs/02-install.txt -Append
+            Start-Process -FilePath .\swift-installer.exe -ArgumentList '/install','/passive','/norestart' -Wait
+            $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+            $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          }
+          foreach ($d in $swiftDirs) { $d | Out-File $env:GITHUB_PATH -Append -Encoding utf8 }
+          $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','User'); if (-not $sdk) { $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','Machine') }
+          if ($sdk) { "SDKROOT=$sdk" | Out-File $env:GITHUB_ENV -Append -Encoding utf8 }
+          "Swift PATH entries: $($swiftDirs -join '; ') ; SDKROOT=$sdk" | Tee-Object logs/02-install.txt -Append
+      - name: Swift version
+        shell: pwsh
+        run: swift --version 2>&1 | Tee-Object logs/03-swift-version.txt
+      - name: Toolchain smoke test (tiny package in proofs/swift-smoke, from the CI branch)
+        shell: pwsh
+        run: |
+          $dir = Join-Path $env:RUNNER_TEMP 'smoke'
+          git -C $env:GITHUB_WORKSPACE show "${{ github.sha }}:proofs/swift-smoke/Package.swift" *> $null
+          if ($LASTEXITCODE -ne 0) { "smoke package not in this commit" | Tee-Object logs/04-smoke.txt; exit 0 }
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          git -C $env:GITHUB_WORKSPACE archive "${{ github.sha }}" proofs/swift-smoke | tar -x -C $dir
+          Set-Location (Join-Path $dir 'proofs/swift-smoke')
+          swift build 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt')
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object (Join-Path $env:GITHUB_WORKSPACE 'logs/04-smoke.txt') -Append
+          exit $LASTEXITCODE
+      - name: Build CadenceCore
+        if: true
+        shell: pwsh
+        run: |
+          swift build --target CadenceCore -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/10-build-core.txt
+          exit $LASTEXITCODE
+      - name: Build cadence CLI
+        if: always()
+        shell: pwsh
+        run: |
+          swift build --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/11-build-cli.txt
+          exit $LASTEXITCODE
+      - name: swift test
+        if: always()
+        shell: pwsh
+        run: |
+          swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-swift-test.txt
+          exit $LASTEXITCODE
+      - name: Release build of cadence.exe
+        id: rel
+        if: always()
+        shell: pwsh
+        run: |
+          $sha = (git rev-parse HEAD).Trim()
+          "sha=$sha" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          $cfg = 'release'
+          $mm = '-Xcc','-D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH'
+          $variant = 'release -static-stdlib'
+          swift build -c release --product cadence --static-swift-stdlib @mm 2>&1 | Tee-Object logs/13-build-release.txt
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 1 FAILED (release, static stdlib), exit $LASTEXITCODE; retrying with simplify-cfg disabled" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'release -static-stdlib -sil-disable-pass=simplify-cfg'
+            swift build -c release --product cadence --static-swift-stdlib -Xswiftc -Xllvm -Xswiftc -sil-disable-pass=simplify-cfg @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 2 FAILED, exit $LASTEXITCODE; retrying release -static-stdlib with -Onone" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'release -static-stdlib -Onone'
+            swift build -c release --product cadence --static-swift-stdlib -Xswiftc -Onone @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 3 FAILED, exit $LASTEXITCODE; falling back to debug, static stdlib" | Tee-Object logs/13-build-release.txt -Append
+            $cfg = 'debug'
+            $variant = 'debug -static-stdlib'
+            swift build -c debug --product cadence --static-swift-stdlib @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          if ($LASTEXITCODE -ne 0) {
+            "ATTEMPT 4 FAILED, exit $LASTEXITCODE; falling back to plain debug (dynamic stdlib)" | Tee-Object logs/13-build-release.txt -Append
+            $variant = 'debug dynamic'
+            swift build -c debug --product cadence @mm 2>&1 | Tee-Object logs/13-build-release.txt -Append
+          }
+          "BUILD VARIANT USED: $variant" | Tee-Object logs/13-build-release.txt -Append
+          $bin = (swift build -c $cfg --show-bin-path).Trim()
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item (Join-Path $bin 'cadence.exe') dist/cadence.exe
+          "config=$cfg" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+          "built config: $cfg ; bin path: $bin" | Tee-Object logs/13-build-release.txt -Append
+          Get-ChildItem $bin | Select-Object Name,Length | Format-Table -AutoSize | Out-String | Tee-Object logs/13-build-release.txt -Append
+          "Files in dist:" | Tee-Object logs/13-build-release.txt -Append
+          Get-ChildItem dist | Select-Object Name,Length | Format-Table -AutoSize | Out-String | Tee-Object logs/13-build-release.txt -Append
+          # DLL check: which non-system DLLs does cadence.exe import
+          $dumpbin = Get-ChildItem "${env:ProgramFiles}\Microsoft Visual Studio","${env:ProgramFiles(x86)}\Microsoft Visual Studio" -Recurse -Filter dumpbin.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          if ($dumpbin) { & $dumpbin.FullName /dependents dist/cadence.exe 2>&1 | Tee-Object logs/13-build-release.txt -Append } else { "dumpbin not found, DLL dependency list not produced" | Tee-Object logs/13-build-release.txt -Append }
+      - name: Smoke test cadence.exe
+        if: always() && steps.rel.outcome == 'success'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $exe = (Resolve-Path dist/cadence.exe).Path
+          $home1 = Join-Path $env:RUNNER_TEMP 'smoke-home'
+          New-Item -ItemType Directory -Force -Path $home1 | Out-Null
+          $env:HOME = $home1
+          $out = 'logs/20-smoke.txt'
+          "HOME=$env:HOME" | Tee-Object $out
+          function Run-Cadence([string[]]$a) {
+            $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $line = "`n>>> cadence " + ($a -join ' ')
+            $line | Tee-Object $out -Append
+            $p = Start-Process -FilePath $exe -ArgumentList $a -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $o -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $e -Raw) | Tee-Object $out -Append
+            "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+            return (Get-Content $o -Raw) + (Get-Content $e -Raw)
+          }
+          Run-Cadence @('--version') | Out-Null
+          Run-Cadence @('setup','claude-code','--print') | Out-Null
+          Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          $env:HOME = $env:USERPROFILE
+          $cadenceHome = Join-Path $env:LOCALAPPDATA 'CadenceWin'
+          $cadenceJobs = Join-Path $cadenceHome 'jobs'
+          $python = (Get-Command python.exe -ErrorAction Stop).Source
+          $collectorScript = Join-Path $env:RUNNER_TEMP 'cadence-interval-collector.py'
+          $collectorSource = @('import sys','import json','print("RUN ci-interval", file=sys.stderr)','print(json.dumps({"cadence":"envelope/1","collector":"oncall","run":"ci-interval","generated_at":"2026-12-05T00:00:00+00:00","window":{"since":sys.argv[1],"until":sys.argv[2]}}))')
+          [IO.File]::WriteAllLines($collectorScript, $collectorSource, [Text.UTF8Encoding]::new($false))
+          $cadenceConfig = @{cadence='config/1';profile=@{timezone='UTC'};collectors=@{oncall=@{command=@($python,$collectorScript,'{since}','{until}')}}} | ConvertTo-Json -Depth 10 -Compress
+          New-Item -ItemType Directory -Force -Path $cadenceJobs | Out-Null
+          [IO.File]::WriteAllText((Join-Path $cadenceHome 'config.json'), $cadenceConfig, [Text.UTF8Encoding]::new($false))
+          $cadenceApprove = Start-Process -FilePath $exe -ArgumentList @('collect','approve','--name','oncall','--yes') -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'cadence-approve.out') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'cadence-approve.err')
+          "`n>>> set up interval collector and approve; exit=$($cadenceApprove.ExitCode)" | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'cadence-approve.out') -Raw | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'cadence-approve.err') -Raw | Tee-Object $out -Append
+          Run-Cadence @('setup','startup-task','--print') | Out-Null
+          Run-Cadence @('setup','startup-task','--apply','--interval-minutes','1') | Out-Null
+          Start-Sleep -Seconds 8
+          $intervalJob = Join-Path $cadenceJobs 'ci-interval-job-1.json'
+          [IO.File]::WriteAllText($intervalJob, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped interval-task job file 1: $intervalJob" | Tee-Object $out -Append
+          $task = 'in.ashwingopalsamy.cadence.agent'
+          $watchTask = $task + '.watch'
+          foreach ($name in @($task,$watchTask)) {
+            foreach ($mode in @(@('/V','/FO','LIST'),@('/XML'))) {
+              $line = "`n>>> schtasks /Query /TN $name $($mode -join ' ')"
+              $line | Tee-Object $out -Append
+              $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+              $p = Start-Process -FilePath 'schtasks.exe' -ArgumentList (@('/Query','/TN',$name) + $mode) -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+              "--- stdout" | Tee-Object $out -Append
+              (Get-Content $o -Raw) | Tee-Object $out -Append
+              "--- stderr" | Tee-Object $out -Append
+              (Get-Content $e -Raw) | Tee-Object $out -Append
+              "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+            }
+          }
+          $watchHome = Join-Path $env:RUNNER_TEMP 'watch-home'
+          $watchExe = Resolve-Path $exe
+          New-Item -ItemType Directory -Force -Path $watchHome | Out-Null
+          $watchJobs = Join-Path $watchHome 'jobs'
+          New-Item -ItemType Directory -Force -Path $watchJobs | Out-Null
+          $watchOut = Join-Path $env:RUNNER_TEMP 'watch.log'
+          $watchErr = Join-Path $env:RUNNER_TEMP 'watch.err'
+          $collectorLog = Join-Path $watchHome 'logs/collector-oncall.log'
+          $configPath = Join-Path $watchHome 'config.json'
+          $watchCollectorScript = Join-Path $watchHome 'collector.py'
+          $watchSource = @('import sys','import json','print("RUN ci-watch", file=sys.stderr)','print(json.dumps({"cadence":"envelope/1","collector":"oncall","run":"ci-watch","generated_at":"2026-12-05T00:00:00+00:00","window":{"since":sys.argv[1],"until":sys.argv[2]}}))')
+          [IO.File]::WriteAllLines($watchCollectorScript, $watchSource, [Text.UTF8Encoding]::new($false))
+          $config = @{cadence='config/1';profile=@{timezone='UTC'};collectors=@{oncall=@{command=@($python,$watchCollectorScript,'{since}','{until}')}}} | ConvertTo-Json -Depth 10 -Compress
+          [IO.File]::WriteAllText($configPath, $config, [Text.UTF8Encoding]::new($false))
+          New-Item -ItemType Directory -Force -Path (Join-Path $watchHome 'logs'),(Join-Path $watchHome 'state'),(Join-Path $watchHome 'jobs') | Out-Null
+          $env:HOME = $watchHome
+          $env:CADENCE_HOME = $watchHome
+          $watchApprove = Start-Process -FilePath $watchExe.Path -ArgumentList @('collect','approve','--name','oncall','--yes') -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $env:RUNNER_TEMP 'approve.out') -RedirectStandardError (Join-Path $env:RUNNER_TEMP 'approve.err')
+          ">>> cadence collect approve --name oncall --yes; exit=$($watchApprove.ExitCode)" | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'approve.out') -Raw | Tee-Object $out -Append
+          Get-Content (Join-Path $env:RUNNER_TEMP 'approve.err') -Raw | Tee-Object $out -Append
+          $watchArgs = @('collect','watch','--poll-seconds','1','--max-seconds','20')
+          "`n>>> cadence collect watch --poll-seconds 1 --max-seconds 20 (background, HOME=$watchHome)" | Tee-Object $out -Append
+          $watch = Start-Process -FilePath $watchExe.Path -ArgumentList $watchArgs -NoNewWindow -PassThru -RedirectStandardOutput $watchOut -RedirectStandardError $watchErr
+          Start-Sleep -Seconds 3
+          $jobPath = Join-Path $watchJobs 'ci-watch-job.json'
+          [IO.File]::WriteAllText($jobPath, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped job file: $jobPath" | Tee-Object $out -Append
+          Wait-Process -Id $watch.Id -Timeout 30 -ErrorAction SilentlyContinue
+          if (-not $watch.HasExited) { Stop-Process -Id $watch.Id -Force; 'watch process did not exit before timeout' | Tee-Object $out -Append }
+          "--- watcher stdout" | Tee-Object $out -Append
+          (Get-Content $watchOut -Raw) | Tee-Object $out -Append
+          "--- watcher stderr" | Tee-Object $out -Append
+          (Get-Content $watchErr -Raw) | Tee-Object $out -Append
+          "--- watcher exit code: $($watch.ExitCode)" | Tee-Object $out -Append
+          "--- job file remaining: $(Test-Path $jobPath)" | Tee-Object $out -Append
+          "`n>>> wait 55 seconds then drop the second interval-task job" | Tee-Object $out -Append
+          Start-Sleep -Seconds 55
+          $intervalJob2 = Join-Path $cadenceJobs 'ci-interval-job-2.json'
+          [IO.File]::WriteAllText($intervalJob2, '{"job":"run","name":"oncall"}', [Text.UTF8Encoding]::new($false))
+          "Dropped interval-task job file 2: $intervalJob2" | Tee-Object $out -Append
+          ">>> wait another 80 seconds for next scheduled run" | Tee-Object $out -Append
+          Start-Sleep -Seconds 80
+          $taskLog = Join-Path $cadenceHome 'logs/collector-oncall.log'
+          "--- interval collector log ($taskLog)" | Tee-Object $out -Append
+          if (Test-Path $taskLog) { Get-Content $taskLog -Raw | Tee-Object $out -Append } else { 'collector log not found' | Tee-Object $out -Append }
+          $intervalRuns = if (Test-Path $taskLog) { (Select-String -Path $taskLog -Pattern 'RUN ci-interval').Count } else { 0 }
+          "--- interval collector invocation markers: $intervalRuns" | Tee-Object $out -Append
+          if ($intervalRuns -lt 2) { 'ERROR: expected at least two interval-triggered collector runs' | Tee-Object $out -Append; exit 1 }
+          $env:CADENCE_HOME = $null
+          $env:HOME = $env:USERPROFILE
+          Run-Cadence @('doctor') | Out-Null
+          Run-Cadence @('setup','startup-task','--remove') | Out-Null
+          foreach ($name in @($task,$watchTask)) {
+            $line = "`n>>> schtasks /Query /TN $name after removal"
+            $line | Tee-Object $out -Append
+            $qOut = Join-Path $env:RUNNER_TEMP 'so.txt'; $qErr = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $q = Start-Process -FilePath 'schtasks.exe' -ArgumentList @('/Query','/TN',$name) -NoNewWindow -Wait -PassThru -RedirectStandardOutput $qOut -RedirectStandardError $qErr
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $qOut -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $qErr -Raw) | Tee-Object $out -Append
+            "--- exit code: $($q.ExitCode)" | Tee-Object $out -Append
+          }
+          Run-Cadence @('doctor') | Out-Null
+          $env:HOME = $env:USERPROFILE
+          "HOME=$env:HOME" | Tee-Object $out -Append
+          $userBin = Join-Path $env:USERPROFILE '.local\bin'
+          New-Item -ItemType Directory -Force -Path $userBin | Out-Null
+          Copy-Item $exe (Join-Path $userBin 'cadence.exe') -Force
+          $env:PATH = "$userBin;$env:PATH"
+          Run-Cadence @('setup','claude-code','--apply') | Out-Null
+          Run-Cadence @('doctor') | Out-Null
+          $bash = Get-Command bash.exe -ErrorAction SilentlyContinue
+          if (-not $bash) { $bash = Get-Command 'C:\Program Files\Git\bin\bash.exe' -ErrorAction SilentlyContinue }
+          if ($bash) {
+            $scriptPath = Join-Path $env:USERPROFILE 'cadence-gitbash-smoke.sh'
+            @('"$HOME/.local/bin/cadence" --version','echo "exit=$?"','"$HOME/.local/bin/cadence" hook session-start </dev/null','echo "exit=$?"') | Set-Content -Path $scriptPath -Encoding utf8
+            'Git Bash script: cadence-gitbash-smoke.sh' | Tee-Object $out -Append
+            $o = Join-Path $env:RUNNER_TEMP 'so.txt'; $e = Join-Path $env:RUNNER_TEMP 'se.txt'
+            $p = Start-Process -FilePath $bash.Source -ArgumentList @('cadence-gitbash-smoke.sh') -WorkingDirectory $env:USERPROFILE -NoNewWindow -Wait -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            "--- stdout" | Tee-Object $out -Append
+            (Get-Content $o -Raw) | Tee-Object $out -Append
+            "--- stderr" | Tee-Object $out -Append
+            (Get-Content $e -Raw) | Tee-Object $out -Append
+            "--- exit code: $($p.ExitCode)" | Tee-Object $out -Append
+          } else {
+            'Git Bash was not found; could not test extensionless executable resolution.' | Tee-Object $out -Append
+          }
+          Run-Cadence @('collect','--help') | Out-Null
+          Run-Cadence @('collect','run','--help') | Out-Null
+          exit 0
+      - name: Upload cadence.exe
+        if: always() && steps.rel.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-windows-${{ github.sha }}
+          path: dist/cadence.exe
+          if-no-files-found: error
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: swift-build-test-logs-core
+          path: logs/
+          if-no-files-found: warn
