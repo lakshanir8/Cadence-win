@@ -1,6 +1,7 @@
 // Full port of Sources/CadenceUI/Tempo (TempoRenderer, TempoProps, CadenceTempoTokens): all 49 poses from the original's
 // pose table (poses.ts, generated from TempoPose.swift). Held pose only, no gesture clock. 100 x 124 viewBox, same draw order.
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { GESTURES } from './gestures';
 import { POSES, type PoseName, type PoseData } from './poses';
 export type { PoseName };
 export { POSES };
@@ -9,6 +10,53 @@ const T = { coral: '#FF7A45', shade: '#E2592B', ink: '#2A1710', sun: '#F5A524', 
 const P = { wood: '#8B5A2B', board: '#B07A47', clip: '#7A7A86', rule: '#C9C6D2', blue: '#5B93FF', blueShade: '#3E76E0', green: '#22C98A', handle: '#5A4A3F', lens: '#CFE8FF', sandGlass: '#E6F1FF', red: '#E5484D', yellow: '#FFD95A', ice: '#BDEBFF', juice: '#FF9F43', pink: '#FF5FA2', lamp: '#FFC53D', metal: '#9A9AA6', parchment: '#E8E4D6', screen: '#2A2A33', cardboard: '#C8914F', cardboardShade: '#A9743A', cardboardLight: '#D9A262', tape: '#F1D9B5', quilt: '#8FB8FF' };
 const f1 = (v: number) => Math.round(v * 10) / 10;
 const op = (hex: string, a: number) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+
+
+// Motion: the prototype's keyframes (TempoRenderer.swift TempoMotion). Every move runs 8 two-beat cycles, then holds.
+const BEATS = 8, M = { step: 3, hop: 7, rock: 4, breathe: [1.025, 0.975], slosh: { choppy: 14, calm: 6, wave: 12 } as Record<string, number>, bubbleRise: 1.6, bubbleRises: 6, bubbleLevel: 0.15, bubbleOpacity: 0.85 };
+const BUBBLES = [{ x: 40, r: 2.2, d: 0 }, { x: 58, r: 1.6, d: 0.42 }, { x: 64, r: 2.6, d: 0.9 }];
+function bez(x1: number, y1: number, x2: number, y2: number) {
+  return (t: number) => {
+    if (t <= 0) return 0; if (t >= 1) return 1;
+    const ax = (u: number, a: number, b: number) => 3 * (1 - u) * (1 - u) * u * a + 3 * (1 - u) * u * u * b + u * u * u;
+    let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (ax(m, x1, x2) < t) lo = m; else hi = m; }
+    return ax((lo + hi) / 2, y1, y2);
+  };
+}
+const EIO = bez(0.42, 0, 0.58, 1), EIN = bez(0.42, 0, 1, 1), SINE_OUT = bez(0.61, 1, 0.88, 1), SINE_IN = bez(0.12, 0, 0.39, 0);
+function kf(p: number, frames: [number, number][], curves: ((t: number) => number)[]) {
+  for (let i = 1; i < frames.length; i++) if (p <= frames[i][0]) {
+    const a = frames[i - 1], b = frames[i], c = curves[Math.min(i - 1, curves.length - 1)];
+    return a[1] + (b[1] - a[1]) * c(b[0] > a[0] ? (p - a[0]) / (b[0] - a[0]) : 1);
+  }
+  return frames[frames.length - 1][1];
+}
+class Motion {
+  constructor(public beat: number, public elapsed: number | null) {}
+  private phase(off = 0): number | null {
+    if (this.elapsed === null) return null; const cyc = this.beat * 2, t = this.elapsed + off;
+    if (t < 0 || t >= cyc * BEATS) return null; return (t / cyc) % 1;
+  }
+  swing(a: number) { const p = this.phase(); return p === null ? 0 : kf(p, [[0, 0], [0.25, a], [0.5, 0], [0.75, -a], [1, 0]], [SINE_OUT, SINE_IN, SINE_OUT, SINE_IN]); }
+  step(foot: number) { const p = this.phase(this.beat * foot); return p === null ? 0 : kf(p, [[0, 0], [0.25, -M.step], [0.5, 0], [1, 0]], [EIO]); }
+  breathe(): [number, number] { const p = this.phase(); return p === null ? [1, 1] : [kf(p, [[0, 1], [0.5, M.breathe[0]], [1, 1]], [EIO]), kf(p, [[0, 1], [0.5, M.breathe[1]], [1, 1]], [EIO])]; }
+  rock() { const p = this.phase(); return p === null ? 0 : kf(p, [[0, 0], [0.25, M.rock], [0.75, -M.rock], [1, 0]], [EIO]); }
+  hop() { const p = this.phase(); return p === null ? 0 : kf(p, [[0, 0], [0.3, -M.hop], [0.6, 0], [1, 0]], [EIO]); }
+  static bubble(t: number): [number, number] | null {
+    if (t < 0 || t >= M.bubbleRise * M.bubbleRises) return null; const p = (t / M.bubbleRise) % 1;
+    return [EIN(p), kf(p, [[0, 0], [0.2, M.bubbleOpacity], [1, 0]], [EIN])];
+  }
+}
+// Gestures play on live screens by default; the pixel harness (?parity=) and Reduce Motion get the held pose.
+const LIVE = typeof location === 'undefined' || !new URLSearchParams(location.search).get('parity');
+/** Seconds the gesture (and bubbles) play for a pose, or 0 when it only holds. */
+export function playDuration(pose: PoseName, o: { level?: number; period?: number; bubbles?: number } = {}) {
+  const g = GESTURES[pose]; if (!g?.g) return 0;
+  const beat = (o.period ?? g.period ?? 800) / 1000, gd = beat * 2 * BEATS;
+  const lvl = o.level ?? POSES[pose].level, nb = o.bubbles ?? (POSES[pose].surface === 'choppy' ? 2 : 0);
+  const rising = nb > 0 && lvl > M.bubbleLevel ? BUBBLES.slice(0, nb).reduce((m, b) => Math.max(m, b.d), 0) + M.bubbleRise * M.bubbleRises : 0;
+  return Math.max(gd, rising);
+}
 
 type Item = () => ReactNode;
 let uid = 0;
@@ -104,27 +152,28 @@ function face(ink: Ink, p: PoseData, cx: number, ey: number) {
   }
 }
 
-function arm(ink: Ink, side: number, a: [number, number, boolean], held?: string) {
+function arm(ink0: Ink, side: number, a: [number, number, boolean], held?: string, swing = 0, mo?: Motion) {
   const v = (deg: number): [number, number] => { const r = (deg * Math.PI) / 180; return [side * Math.sin(r), Math.cos(r)]; };
   const sx = 50 + side * 33.5, sy = 66, [ux, uy] = v(a[0]), [wx, wy] = v(a[0] + a[1]);
   const ex = sx + 10.5 * ux, ey = sy + 10.5 * uy, hx = ex + 9.5 * wx, hy = ey + 9.5 * wy;
   const d = `M${f1(sx)} ${f1(sy)}L${f1(ex)} ${f1(ey)}L${f1(hx)} ${f1(hy)}`, X = f1(hx), Y = f1(hy);
+  const ink = swing && mo ? ink0.rotated(mo.swing(swing * side), [f1(sx), f1(sy)]) : ink0;
   ink.stroke(d, T.shade, 9.6, { round: true, join: true });
   ink.translated(-0.8, -1).stroke(d, T.coral, 6.2, { round: true, join: true });
   if (held) prop(held, X, Y, ink);
   ink.circle(X, Y, 5.6, T.shade); ink.circle(X - 0.9, Y - 1, 4.2, T.coral);
 }
 
-function legs(ink: Ink, kind: string, front: boolean) {
-  const foot = (x: number, y: number, r = 0) => { ink.ellipse(x, y, 7.4, 4.4, T.shade, r); ink.ellipse(x - 0.8, y - 1, 5.8, 3.2, T.coral, r, [x, y]); };
+function legs(ink: Ink, kind: string, front: boolean, mo?: Motion, stepping = false) {
+  const foot = (x: number, y: number, r = 0, i = 0) => { const g = stepping && mo ? ink.translated(0, mo.step(i)) : ink; g.ellipse(x, y, 7.4, 4.4, T.shade, r); g.ellipse(x - 0.8, y - 1, 5.8, 3.2, T.coral, r, [x, y]); };
   const leg = (x1: number, x2: number, y2: number) => { ink.stroke(`M${x1} 88L${x2} ${y2}`, T.shade, 7.6, { round: true }); ink.stroke(`M${x1 - 0.6} 88L${x2 - 0.6} ${y2}`, T.coral, 4.4, { round: true }); };
-  if (kind === 'sit') { if (!front) return; foot(31, 100, -24); foot(69, 100, 24); }
+  if (kind === 'sit') { if (!front) return; foot(31, 100, -24); foot(69, 100, 24, 1); }
   else if (kind === 'cross') { if (!front) return; ink.ellipse(50, 99, 25, 6.4, T.shade); ink.ellipse(49, 98, 23, 4.8, T.coral); }
   else if (front) return;
-  else if (kind === 'stride') { leg(43, 37, 98); foot(35, 100, -8); leg(57, 63, 96); foot(65, 98, 10); }
-  else if (kind === 'tiptoe') { leg(44, 43, 101); leg(56, 57, 101); foot(42, 102, -18); foot(58, 102, 18); }
-  else if (kind === 'hop') { leg(44, 42, 95); leg(56, 58, 95); foot(41, 96, -14); foot(59, 96, 14); }
-  else { leg(43, 41, 98); leg(57, 59, 98); foot(39, 100); foot(61, 100); }
+  else if (kind === 'stride') { leg(43, 37, 98); foot(35, 100, -8); leg(57, 63, 96); foot(65, 98, 10, 1); }
+  else if (kind === 'tiptoe') { leg(44, 43, 101); leg(56, 57, 101); foot(42, 102, -18); foot(58, 102, 18, 1); }
+  else if (kind === 'hop') { leg(44, 42, 95); leg(56, 58, 95); foot(41, 96, -14); foot(59, 96, 14, 1); }
+  else { leg(43, 41, 98); leg(57, 59, 98); foot(39, 100); foot(61, 100, 0, 1); }
 }
 
 function badge(ink: Ink, kind: string) {
@@ -140,20 +189,37 @@ function badge(ink: Ink, kind: string) {
   else if (kind === 'bang') ink.text('!', bx - 2.3, by + 5.2, 14, T.alarm);
 }
 
-export function Tempo({ pose, size = 150, level: lv, surface: sf }: { pose: PoseName; size?: number; level?: number; surface?: string }) {
+export function Tempo({ pose, size = 150, level: lv, surface: sf, period, bubbles, animate = LIVE, replay }: { pose: PoseName; size?: number; level?: number; surface?: string; period?: number; bubbles?: number; animate?: boolean; replay?: unknown }) {
   const p = { ...POSES[pose], ...(lv !== undefined ? { level: lv } : {}), ...(sf !== undefined ? { surface: sf } : {}) };
+  const gest = GESTURES[pose], beat = (period ?? gest?.period ?? 800) / 1000;
+  const nb = bubbles ?? (p.surface === 'choppy' ? 2 : 0);
+  const [elapsed, setElapsed] = useState<number | null>(null);
+  // Plays once when it appears or the spec changes, then holds still. Reduce Motion keeps the held pose.
+  useEffect(() => {
+    const dur = playDuration(pose, { level: p.level, period, bubbles: nb });
+    if (!animate || !dur || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)) { setElapsed(null); return; }
+    const t0 = performance.now(); let raf = 0;
+    const tick = () => { const e = (performance.now() - t0) / 1000; if (e >= dur) { setElapsed(null); return; } setElapsed(e); raf = requestAnimationFrame(tick); };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [animate, pose, p.level, period, nb, replay]);
+  const mo = new Motion(beat, gest?.g ? elapsed : null);
+  const gs = gest?.g ?? undefined, stepping = !!gs?.feet;
   const out: Item[] = [];
   const ink = new Ink(out);
   const lie = p.legs === 'lie';
   ink.ellipse(lie ? 46 : 50, 104, lie ? 36 : 28, 3.5, T.shadow);
   let body = ink;
+  if (gs?.body === 'breathe') { const [sx, sy] = mo.breathe(); body = body.around([50, 100], `scale(${sx} ${sy})`); }
+  else if (gs?.body === 'rock') body = body.rotated(mo.rock(), [50, 100]);
+  else if (gs?.body === 'hop') body = body.translated(0, mo.hop());
   if (p.tilt !== 0) body = body.rotated(p.tilt, [50, 100]);
   if (p.legs === 'lie') body = body.around([50, 58], 'translate(-2 10) rotate(-80)');
   else if (p.legs === 'sit' || p.legs === 'cross') body = body.translated(0, 5);
   else if (p.legs === 'hop') body = body.translated(0, -5);
-  legs(body, p.legs, false);
-  if (!p.l[2]) arm(body, -1, p.l, p.hl);
-  if (!p.r[2]) arm(body, 1, p.r, p.hr);
+  legs(body, p.legs, false, mo, stepping);
+  if (!p.l[2]) arm(body, -1, p.l, p.hl, gs?.left, mo);
+  if (!p.r[2]) arm(body, 1, p.r, p.hr, gs?.right, mo);
   // glass and water
   const cx = 50, cy = 58, r = 36, ri = 32.5, level = p.level;
   body.circle(cx, cy, r, T.glass);
@@ -161,18 +227,23 @@ export function Tempo({ pose, size = 150, level: lv, surface: sf }: { pose: Pose
     const inside = body.clipped(cx, cy, ri);
     const y = f1(cy + ri - 2 * ri * level), s = p.surface ?? 'wave';
     const top = s === 'choppy' ? `M2 ${y}q6-4.6 12 0` + 't12 0'.repeat(7) : s === 'calm' ? `M2 ${y}q12-1.4 24 0t24 0t24 0t24 0` : s === 'still' ? `M2 ${y}H98` : s === 'dotted' ? `M2 ${y}q12-2 24 0t24 0t24 0t24 0` : `M2 ${y}q12-3.2 24 0t24 0t24 0t24 0`;
-    inside.fill(top + 'V104H2z', T.coral);
-    inside.stroke(top, T.surf, 3, { round: s === 'dotted', dash: s === 'dotted' ? '3 4' : undefined });
+    const sl = s !== 'still' ? inside.rotated(mo.swing(M.slosh[s] ?? 12), [50, y]) : inside;
+    sl.fill(top + 'V104H2z', T.coral);
+    sl.stroke(top, T.surf, 3, { round: s === 'dotted', dash: s === 'dotted' ? '3 4' : undefined });
+  }
+  if (nb > 0 && level > M.bubbleLevel && mo.elapsed !== null && gs) {
+    const inside = body.clipped(cx, cy, ri), top = cy + ri - 2 * ri * level, rise = -f1(cy + ri - 12 - top);
+    BUBBLES.slice(0, nb).forEach((b) => { const r = Motion.bubble(mo.elapsed! - b.d); if (r) inside.circle(b.x, f1(cy + ri - 8) + rise * r[0], b.r, `rgba(255,255,255,${r[1]})`); });
   }
   for (const d of [-14, 0, 14]) body.stroke(`M20 ${cy + d}h${d !== 0 ? 4 : 6}`, T.metre, 2, { round: true });
   body.strokeCircle(cx, cy, r - 1.6, T.highlight, 3.2); body.strokeCircle(cx, cy, r, T.glassEdge, 1.2);
   body.stroke('M27.5 44A26 26 0 0 1 43 30.5', T.highlight, 5, { round: true }); body.circle(48.5, 29.5, 2.4, T.highlight);
   face(body, p, cx, 54);
   if (p.head) prop(p.head, 0, 0, body);
-  legs(body, p.legs, true);
+  legs(body, p.legs, true, mo, stepping);
   if (p.front) prop(p.front, 50, 84, body);
-  if (p.l[2]) arm(body, -1, p.l, p.hl);
-  if (p.r[2]) arm(body, 1, p.r, p.hr);
+  if (p.l[2]) arm(body, -1, p.l, p.hl, gs?.left, mo);
+  if (p.r[2]) arm(body, 1, p.r, p.hr, gs?.right, mo);
   if (p.badge) badge(ink, p.badge);
   return (
     <svg viewBox="0 -12 100 124" width={size} height={size * 1.24} style={{ overflow: 'visible' }} aria-hidden>
