@@ -4,7 +4,7 @@
 export type Table = { columns: string[]; rows: string[][] };
 export type Chart =
   | { t: 'bars'; vals: (number | null)[]; texts: string[]; labels: string[]; partial: number[]; color: string; scale: number; hint: boolean; table: Table }
-  | { t: 'road'; table: Table }
+  | { t: 'road'; cur: number; len: number; stops: number[]; table: Table }
   | { t: 'cal'; days: [string, string][]; table: Table }
   | { t: 'split'; parts: [string, number, string][]; table: Table }
   | { t: 'strata'; layers: [string, string, string][]; table: Table }
@@ -12,11 +12,12 @@ export type Chart =
   | { t: 'shape'; rows: [string, number, number, string][]; ticks: string[]; table: Table }
   | { t: 'tiles'; tiles: [string, string][]; table: Table };
 export type Chapter = { id: string; label: string; num: string; unit?: string; claim: string; comp?: string; hint?: string; chart: Chart };
-export type Page = { range: 'Week' | 'Month' | 'Cycle'; label: string; title: string; chapters: Chapter[] };
+export type Forming = { workdays: number; of: number };
+export type Page = { range: 'Week' | 'Month' | 'Cycle'; label: string; title: string; chapters: Chapter[]; forming?: Forming };
 
 const PINK = 'var(--in-x-lead)', YEL = 'var(--in-x-own)';
 const road: Chart = {
-  t: 'road',
+  t: 'road', cur: 19, len: 20, stops: [5, 10, 20],
   table: { columns: ['Streak', 'Workdays'], rows: [['Sealed in a row', '19'], ['Milestones passed', '5, 10'], ['Next milestone', '20'], ['Days off inside the run', '2']] },
 };
 const stratum = (l: [string, number, string][]): Chart => ({ t: 'strata', layers: l.map(([a, b, c]) => [String(b), a, c]), table: { columns: ['Kind', 'Count'], rows: l.map(([a, b]) => [a, String(b)]) } });
@@ -88,5 +89,14 @@ export function week(): Page {
         chart: shapeChart([['Mon', '09:37', '17:38', 1], ['Tue', '10:01', '17:39', 1], ['Wed', '10:01', '17:59', 1], ['Thu', '09:42', '17:50', 1], ['Fri', null, null, null]]) },
       { id: 'ai', label: 'AI', num: '11', claim: 'Claude Code sessions, on 4 of 4 workdays.', chart: tiles('11', '4 of 4') },
     ],
+  };
+}
+
+// Under 15 counted workdays the page says "Your patterns are still forming." and shows only what is already true (the streak).
+export function forming(range: Page['range'] = 'Month'): Page {
+  const road5: Chart = { t: 'road', cur: 5, len: 10, stops: [5, 10], table: { columns: ['Streak', 'Workdays'], rows: [['Sealed in a row', '5'], ['Milestones passed', '5'], ['Next milestone', '10'], ['Days off inside the run', '0']] } };
+  return {
+    range, label: 'October, 1 - 9 Oct', title: 'Your patterns are still forming.', forming: { workdays: 6, of: 15 },
+    chapters: [{ id: 'streak', label: 'Streak', num: '5', claim: 'Workdays sealed in a row.', hint: 'Days off never break it.', chart: road5 }],
   };
 }
