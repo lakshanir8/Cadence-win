@@ -126,14 +126,18 @@ struct PresenceBackfill: ParsableCommand {
     static let windowsScript = #"""
         $ErrorActionPreference = 'Stop'
         $since = (Get-Date).AddDays(-90)
-        $rows = foreach ($q in @(
-            @{ P = 'Microsoft-Windows-Power-Troubleshooter'; I = 1; T = 'Wake' },
-            @{ P = 'Microsoft-Windows-Kernel-Power'; I = 42; T = 'Sleep' },
-            @{ P = 'Microsoft-Windows-Kernel-General'; I = 12; T = 'Wake' },
-            @{ P = 'Microsoft-Windows-Kernel-General'; I = 13; T = 'Sleep' })) {
-            Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = $q.P; Id = $q.I; StartTime = $since } -ErrorAction SilentlyContinue |
-                ForEach-Object { [pscustomobject]@{ At = $_.TimeCreated; Type = $q.T; Id = $_.Id } }
-        }
+        # One query, not four: each Get-WinEvent call walks the log again, which was the slow part on a busy machine.
+        $rows = Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = $since;
+            ProviderName = @('Microsoft-Windows-Power-Troubleshooter', 'Microsoft-Windows-Kernel-Power', 'Microsoft-Windows-Kernel-General');
+            Id = @(1, 42, 12, 13) } -ErrorAction SilentlyContinue |
+            ForEach-Object {
+                $t = $null
+                if ($_.ProviderName -eq 'Microsoft-Windows-Power-Troubleshooter' -and $_.Id -eq 1) { $t = 'Wake' }
+                elseif ($_.ProviderName -eq 'Microsoft-Windows-Kernel-Power' -and $_.Id -eq 42) { $t = 'Sleep' }
+                elseif ($_.ProviderName -eq 'Microsoft-Windows-Kernel-General' -and $_.Id -eq 12) { $t = 'Wake' }
+                elseif ($_.ProviderName -eq 'Microsoft-Windows-Kernel-General' -and $_.Id -eq 13) { $t = 'Sleep' }
+                if ($t) { [pscustomobject]@{ At = $_.TimeCreated; Type = $t; Id = $_.Id } }
+            }
         foreach ($r in ($rows | Sort-Object At)) {
             $stamp = $r.At.ToString('yyyy-MM-dd HH:mm:ss ', [Globalization.CultureInfo]::InvariantCulture) + $r.At.ToString('zzz', [Globalization.CultureInfo]::InvariantCulture).Replace(':', '')
             if ($r.Id -eq 12) { $stamp + ' Sleep' + [char]9 + 'previous session ended at boot' }
@@ -145,7 +149,7 @@ struct PresenceBackfill: ParsableCommand {
         let request = ProcessRequest(
             executable: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
             arguments: ["-NoProfile", "-NonInteractive", "-Command", windowsScript],
-            environment: ["SystemRoot": "C:\\Windows"], workingDirectory: home, timeout: .seconds(60), stdoutLimit: 16 * 1024 * 1024)
+            environment: ["SystemRoot": "C:\\Windows"], workingDirectory: home, timeout: .seconds(150), stdoutLimit: 16 * 1024 * 1024)
         let result: ProcessResult
         do {
             result = try SystemProcessRunner().run(request)
@@ -154,7 +158,7 @@ struct PresenceBackfill: ParsableCommand {
         } catch {
             throw .io("cannot run PowerShell: \(error.localizedDescription)")
         }
-        if result.timedOut { throw .io("reading the System event log took longer than 60 seconds") }
+        if result.timedOut { throw .io("reading the System event log took longer than 150 seconds") }
         guard result.succeeded else { throw .io("reading the System event log failed: \(String(decoding: result.stderrTail, as: UTF8.self))") }
         return String(decoding: result.stdout, as: UTF8.self)
     }
