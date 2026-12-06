@@ -31,6 +31,7 @@
         st.r.task_shown = await until(() => txt().includes('E2E probe task'));
         const open = document.querySelector('.td-tickbtn.open');
         if (open) { open.click(); }
+        st.r.task_tick_shown = await until(() => !!document.querySelector('.td-tickbtn.done'), 8000);
         await sleep(2500);
         st.phase = 'reload'; save(); location.reload(); return;
       }
@@ -38,6 +39,7 @@
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.entry_survives_reload = await until(() => txt().includes('E2E probe entry'));
         st.r.task_survives_reload = await until(() => txt().includes('E2E probe task'));
+        st.r.task_done_survives_reload = await until(() => !!document.querySelector('.td-tickbtn.done'), 8000);
         st.phase = 'insights'; save(); location.search = '?screen=insightsx'; return;
       }
       if (st.phase === 'insights') {
