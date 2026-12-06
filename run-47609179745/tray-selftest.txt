@@ -1,0 +1,10 @@
+tray-icon: created
+hotkey Ctrl+Alt+L: registered
+panel-shown
+panel-hidden
+window-opened insights
+panel-test {"panelWidth":340,"tickChangedDone":[2,2],"line":"Sealed, 3 items logged."}
+panel-shown
+hotkey-pressed
+panel-shown (log focused)
+exit
