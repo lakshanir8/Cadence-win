@@ -22,7 +22,9 @@
         st.r.store_is_real = await until(() => document.documentElement.dataset.store === 'real');
         await sleep(1500);
         const input = document.querySelector('.cb-field.live');
-        setVal(input, 'Reviewed E2E probe entry @14:30'); await sleep(200); enter(input);
+        setVal(input, 'Reviewed 3 PRs for ACME-4821 ~45m #payments');
+        st.r.chips_from_real_parser = await until(() => document.documentElement.dataset.chips === 'real' && document.querySelectorAll('.cb-chip').length >= 3);
+        setVal(input, 'Reviewed E2E probe entry'); await sleep(200); enter(input);
         st.r.entry_shown = await until(() => txt().includes('E2E probe entry'));
         const add = [...document.querySelectorAll('input')].find((i) => i.placeholder === 'Add to the plan');
         if (add) { setVal(add, 'E2E probe task'); await sleep(100); enter(add); }

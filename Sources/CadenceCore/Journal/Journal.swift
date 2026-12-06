@@ -196,6 +196,26 @@ public final class Journal {
         }
     }
 
+    /// How the capture parser reads a line, without saving anything: the capture bar shows these as chips.
+    public func previewCapture(_ text: String) -> JSONValue {
+        let line = Self.clean(text, limit: Self.maxText + 1)
+        let p = CaptureParser.parse(
+            line, context: CaptureContext(now: clock.now(), zone: zone, boundary: config.dayBoundary, classifier: classifier))
+        var o: [String: JSONValue] = [:]
+        o["title"] = .string(p.title)
+        o["kind"] = .string(p.kind.rawValue)
+        o["kind_matched"] = .bool(p.kindMatched)
+        o["day"] = .string(p.day.description)
+        o["quantity"] = .int(p.quantity)
+        o["tags"] = .array(p.tags.map { JSONValue.string($0) })
+        o["backfilled"] = .bool(p.backfilled)
+        o["tokens"] = .array(p.tokens.map { JSONValue.object(["kind": .string($0.kind.rawValue), "text": .string($0.text)]) })
+        o["ticket"] = p.ticket?.json ?? .null
+        o["occurred_at"] = p.occurredAt.map { JSONValue.string(Timestamp.local($0, in: zone)) } ?? .null
+        o["duration_s"] = p.durationS.jsonValue
+        return .object(o)
+    }
+
     private func isSealed(_ day: String) throws(CadenceError) -> Bool {
         try rows("SELECT sealed_at FROM days WHERE date = ?", [.text(day)]).first?.text("sealed_at") != nil
     }

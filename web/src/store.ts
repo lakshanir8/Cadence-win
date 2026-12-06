@@ -170,3 +170,12 @@ export const actions = {
   reset() { if (!backend.real) demoActions.reset(); },
 };
 if (typeof window !== 'undefined') { void detectBackend(); }
+
+/// Chips from the real Swift capture parser (`cadence parse`), or null when the shell or CLI is not there.
+export async function parseReal(text: string): Promise<[string, string][] | null> {
+  if (!backend.real || !text.trim()) return null;
+  const v = await cliJson(['parse', text]);
+  if (!v) return null;
+  const chips: [string, string][] = (v.tokens ?? []).map((t: any) => [t.kind === 'ticket' ? 'ticket' : t.kind, String(t.text)]);
+  return chips;
+}

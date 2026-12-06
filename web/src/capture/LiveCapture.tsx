@@ -1,6 +1,6 @@
 // Live capture bar: parses chips as you type, Enter saves to the log. Same chrome as the static states.
 import { useEffect, useRef, useState } from 'react';
-import { actions, now } from '../store';
+import { actions, now, parseReal } from '../store';
 
 const Icon = () => <svg className="cb-icon" viewBox="0 0 26 26" width="26" height="26" aria-hidden><circle cx="13" cy="13" r="13" fill="var(--ink)" /><path d="M8 13.5l3.5 3.5L18 9.5" fill="none" stroke="var(--canvas)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Chip = ({ k, v }: { k: string; v: string }) => <span className="cb-chip"><span className="k">{k}</span><span className="v">{v}</span></span>;
@@ -22,7 +22,14 @@ export function LiveCapture({ onSaved }: { onSaved?: () => void }) {
   const field = useRef<HTMLInputElement>(null);
   // Inside the Windows shell the bar opens from a hotkey and must take the keyboard at once.
   useEffect(() => { if ((window as any).ipc) field.current?.focus(); }, []);
-  const chips = parseChips(text);
+  const [realChips, setRealChips] = useState<[string, string][] | null>(null);
+  useEffect(() => {
+    let live = true;
+    const h = setTimeout(() => { parseReal(text).then((c) => { if (live) setRealChips(c); }); }, 150);
+    return () => { live = false; clearTimeout(h); };
+  }, [text]);
+  const chips = realChips ?? parseChips(text);
+  useEffect(() => { document.documentElement.dataset.chips = realChips ? 'real' : 'regex'; }, [realChips]);
   const save = () => {
     if (!text.trim()) { setWarn(true); return; }
     actions.log(text.trim());
