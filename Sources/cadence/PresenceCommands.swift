@@ -4,7 +4,7 @@ import Foundation
 
 struct PresenceCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "presence", abstract: "Presence spans: backfill from the Mac's power log.",
+        commandName: "presence", abstract: "Presence spans: backfill from the power log (macOS) or the System event log (Windows).",
         subcommands: [PresenceBackfill.self])
 }
 
@@ -112,8 +112,51 @@ struct PresenceBackfill: ParsableCommand {
         guard result.succeeded else { throw .io("pmset failed: \(String(decoding: result.stderrTail, as: UTF8.self))") }
         if result.stdoutTruncated { throw .io("the power log is larger than 64 MB; use --file with a trimmed copy") }
         return String(decoding: result.stdout, as: UTF8.self)
-        #else
-        throw .io("presence backfill needs macOS: it reads the power log (pmset) and has no Windows reader yet; hooks still record presence as you work, or pass --file with a saved pmset log")
+        #elseif os(Windows)
+        return try windowsPowerLog(home: home)
         #endif
     }
+
+    #if os(Windows)
+    /// Windows has no `pmset`. The System event log records the same facts at coarser grain: boot and shutdown
+    /// (Kernel-General 12 and 13), sleep (Kernel-Power 42) and wake (Power-Troubleshooter 1). They are written in the
+    /// pmset line shape so the one parser reads both. There are no display on or off events here, and the lock and
+    /// unlock events live in the Security log, which needs administrator rights, so spans run from wake or boot to
+    /// sleep or shutdown, not to the display going dark.
+    static let windowsScript = #"""
+        $ErrorActionPreference = 'Stop'
+        $since = (Get-Date).AddDays(-90)
+        $rows = foreach ($q in @(
+            @{ P = 'Microsoft-Windows-Power-Troubleshooter'; I = 1; T = 'Wake' },
+            @{ P = 'Microsoft-Windows-Kernel-Power'; I = 42; T = 'Sleep' },
+            @{ P = 'Microsoft-Windows-Kernel-General'; I = 12; T = 'Wake' },
+            @{ P = 'Microsoft-Windows-Kernel-General'; I = 13; T = 'Sleep' })) {
+            Get-WinEvent -FilterHashtable @{ LogName = 'System'; ProviderName = $q.P; Id = $q.I; StartTime = $since } -ErrorAction SilentlyContinue |
+                ForEach-Object { [pscustomobject]@{ At = $_.TimeCreated; Type = $q.T; Id = $_.Id } }
+        }
+        foreach ($r in ($rows | Sort-Object At)) {
+            $stamp = $r.At.ToString('yyyy-MM-dd HH:mm:ss ', [Globalization.CultureInfo]::InvariantCulture) + $r.At.ToString('zzz', [Globalization.CultureInfo]::InvariantCulture).Replace(':', '')
+            if ($r.Id -eq 12) { $stamp + ' Sleep' + [char]9 + 'previous session ended at boot' }
+            $stamp + ' ' + $r.Type + [char]9 + 'event ' + $r.Id
+        }
+        """#
+
+    static func windowsPowerLog(home: URL) throws(CadenceError) -> String {
+        let request = ProcessRequest(
+            executable: "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+            arguments: ["-NoProfile", "-NonInteractive", "-Command", windowsScript],
+            environment: ["SystemRoot": "C:\\Windows"], workingDirectory: home, timeout: .seconds(60), stdoutLimit: 16 * 1024 * 1024)
+        let result: ProcessResult
+        do {
+            result = try SystemProcessRunner().run(request)
+        } catch let error as CadenceError {
+            throw error
+        } catch {
+            throw .io("cannot run PowerShell: \(error.localizedDescription)")
+        }
+        if result.timedOut { throw .io("reading the System event log took longer than 60 seconds") }
+        guard result.succeeded else { throw .io("reading the System event log failed: \(String(decoding: result.stderrTail, as: UTF8.self))") }
+        return String(decoding: result.stdout, as: UTF8.self)
+    }
+    #endif
 }

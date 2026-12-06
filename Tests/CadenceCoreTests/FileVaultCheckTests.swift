@@ -117,3 +117,21 @@ import Testing
         #expect(!result(platform: .other).detail.contains("\u{2014}"))
     }
 }
+
+/// The Windows presence reader writes System event log facts in the pmset line shape; the one parser reads them.
+@Suite struct WindowsEventLogShapeTests {
+    @Test func windowsShapedLinesBecomeAwakeSpans() throws {
+        let zone = try #require(TimeZone(secondsFromGMT: 19800))
+        let text = """
+            2026-12-01 09:00:00 +0530 Wake\tevent 12
+            2026-12-01 12:30:00 +0530 Sleep\tevent 42
+            2026-12-01 13:15:00 +0530 Wake\tevent 1
+            2026-12-01 18:00:00 +0530 Sleep\tevent 13
+            """
+        let parser = PowerLogParser(zone: zone, boundary: DayBoundary.standard)
+        let now = try #require(ISO8601DateFormatter().date(from: "2026-12-02T10:00:00+05:30"))
+        let parsed = parser.parse(text, now: now)
+        #expect(parsed.spans.count == 2)
+        #expect(parsed.malformed == 0)
+    }
+}

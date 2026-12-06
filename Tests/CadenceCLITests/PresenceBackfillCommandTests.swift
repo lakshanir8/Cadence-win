@@ -80,7 +80,7 @@ import Testing
         #expect(try cli.run(["presence", "backfill", "--since", "2999-01-01", "--file", file]).status == 2)
         let missing = try cli.run(["presence", "backfill", "--since", "2025-03-01", "--file", cli.home.path + "/none.log"])
         #expect(missing.status == 1)
-        #if !os(macOS)
+        #if !os(macOS) && !os(Windows)
         let linux = try cli.run(["presence", "backfill", "--since", "2025-03-01"])
         #expect(linux.status == 1)
         #expect(linux.stderr.contains("presence backfill needs macOS") || linux.stderr.contains("presence backfill reads the macOS power log"))
