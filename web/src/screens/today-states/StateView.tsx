@@ -77,7 +77,7 @@ function Hero({ m, w }: { m: Model; w: number }) {
   return (
     <div className="td-s-hero" style={{ background: world.bg, color: world.ink, width: w, minHeight: 212 }}>
       {m.stars && <Stars ink={world.ink} />}
-      <div className="td-s-tempo"><Tempo pose={m.pose} size={150} /></div>
+      <div className="td-s-tempo"><Tempo pose={m.tempo.pose} size={150} level={m.tempo.level} period={m.tempo.period} surface={m.tempo.surface} bubbles={m.tempo.bubbles} /></div>
       <div className="td-s-words">
         <div className="td-s-kick"><span>{m.kicker}</span>{m.reopen && <span className="td-s-pill" style={{ background: `color-mix(in srgb, ${world.ink} 14%, transparent)` }}>Reopen day</span>}</div>
         <h2>{m.headline}</h2>

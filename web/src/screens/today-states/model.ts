@@ -1,7 +1,8 @@
 // The 23 Today day states as values. Ported from Sources/CadenceCore/Day/DayStory.swift (state order and words),
 // Sources/CadenceUI/Window/Today/TodayInput.swift (layout, metrics, actions) and TodaySpecimen.swift / TodayTests.swift
 // (the example day). Every name, ticket and number is example data, as in the original.
-import type { PoseName } from '../../tempo/Tempo';
+import { POSES, type PoseName } from '../../tempo/Tempo';
+import { GESTURES } from '../../tempo/gestures';
 
 export type Family = 'delivery' | 'review' | 'initiative' | 'ownership' | 'leadership' | 'ai';
 export type Origin = 'collected' | 'observed' | 'self';
@@ -29,6 +30,7 @@ export interface Model {
   plan: Task[]; carried: Task[]; found: Entry[]; late: boolean;
   planSentence: string; planValue: string; metrics: Metric[]; weekValue: Part[]; actions: Action[];
   yesterday?: { name: string; line: string; detail: string }; unplannedTitle: string; logPlaceholder: string; sealed: boolean;
+  tempo: { pose: PoseName; level: number; period: number; surface?: string; bubbles: number };
   failure?: { label: string; title: string; body: string; primary: string; secondary: string };
 }
 
@@ -124,6 +126,30 @@ const WORLD_OF: Record<string, World> = {
   sealed: WORLD.forest, edited_after_wrap_up: WORLD.forest, yesterday_open: WORLD.plum, closed_unsealed: WORLD.plum, on_call: WORLD.teal,
   leave: WORLD.sky, sick: WORLD.sky, holiday: WORLD.sky, paused: WORLD.stone, source_behind: WORLD.stone, nothing_logged: WORLD.stone, store_problem: WORLD.ink,
 };
+
+// TempoSpec.compose: the water is plan progress, walkers keep the pace of the count against usual by now.
+const KEEPS = new Set(['leave', 'sick', 'holiday', 'weekend', 'store_problem', 'plan_settled', 'sealed', 'edited_after_wrap_up']);
+function composeTempo(state: string, d: In, planned: number, resolved: number, items: number, bn: Range): Model['tempo'] {
+  const hour = Number((d.now || '12:00').split(':')[0]);
+  let name: PoseName = POSE[state];
+  if (state === 'morning' && hour >= 11) name = 'ponder';
+  if (state === 'fewer_than_usual' && hour >= 18) name = 'lantern';
+  if (planned > 0 && resolved >= planned && !d.sealedAt && !KEEPS.has(state)) name = 'tada';
+  let level = POSES[name].level;
+  if (d.sealedAt) level = 1;
+  else if (planned > 0) level = Math.min(1, Math.max(0, resolved) / planned);
+  else if (state === 'first_sync' && d.importing) level = d.importing.total > 0 ? Math.min(1, Math.max(0, d.importing.done / d.importing.total)) : 0;
+  let period = GESTURES[name]?.period ?? 800, surface: string | undefined, bubbles = POSES[name].surface === 'choppy' ? 2 : 0;
+  if (['walk', 'brisk', 'mug', 'lantern'].includes(name)) {
+    const over = items - bn.high, under = bn.low - items;
+    period = over > 0 ? Math.max(340, 480 - over * 30) : under > 0 ? Math.min(1600, 1100 + under * 80) : 650 + (hour - 12) * 10;
+    surface = over > 0 ? 'choppy' : under > 0 ? 'calm' : 'wave';
+    bubbles = over > 0 ? Math.min(3, over) : 0;
+    if (name === 'walk' && over > 0) name = 'brisk';
+    if (name === 'brisk' && over <= 0) name = 'walk';
+  }
+  return { pose: name, level, period, surface, bubbles };
+}
 
 function build(d: In): Model {
   const planned = d.tasks.length, resolved = d.tasks.filter((t) => t.status !== 'open').length, done = d.tasks.filter((t) => t.status === 'done').length;
@@ -255,7 +281,7 @@ function build(d: In): Model {
   const late = (d.late ?? 0) > 0;
 
   return {
-    key: '', name: d.name, state, world: WORLD_OF[state], pose: POSE[state], kicker: parts.join(', '), headline, sentence,
+    key: '', name: d.name, state, world: WORLD_OF[state], pose: POSE[state], tempo: composeTempo(state, d, planned, resolved, items, d.usualByNow ?? bn), kicker: parts.join(', '), headline, sentence,
     checkSources: state === 'source_behind', stars: WORLD_OF[state].name === 'forest', reopen: sealed, chart, layout,
     plan: d.tasks, carried, found: shownFound, late,
     planSentence: planned === 0 ? 'Nothing planned yet' : "You've finished", planValue: planned === 0 ? '-' : `${done} of ${planned}`,
