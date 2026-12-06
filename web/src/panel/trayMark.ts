@@ -1,0 +1,40 @@
+// The tray mark: the same 24-state mark the Mac menu bar shows (screens/marks), drawn from the real day and sent to the
+// shell as a PNG. Only states the app can know from the day's data are chosen here; the rest of the 24 (first sync,
+// learning, on call, leave, wrap-up due, a source is behind) need data the shell does not have yet.
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { MarkSvg, SPECIMENS, type Bar, type Form } from '../screens/marks/mark';
+
+export type DayFacts = { planned: number; resolved: number; entries: number; sealed: boolean; paused: boolean; weekend: boolean };
+
+export function pickState(f: DayFacts): { name: string; form: Form } {
+  const by = (n: string) => SPECIMENS.find((s) => s.name === n)!;
+  let name: string;
+  if (f.paused) name = 'Capture paused';
+  else if (f.sealed) name = 'Sealed';
+  else if (f.weekend && f.planned === 0 && f.entries === 0) name = 'Weekend';
+  else if (f.planned === 0 && f.entries === 0) name = 'Morning, not planned';
+  else if (f.planned > 0 && f.resolved === 0 && f.entries === 0) name = 'Planned, not started';
+  else if (f.planned > 0 && f.resolved >= f.planned) name = 'Plan settled';
+  else name = 'In rhythm';
+  const base = by(name);
+  const form: Form = JSON.parse(JSON.stringify(base.form));
+  if (form.water && f.planned > 0 && (name === 'In rhythm' || name === 'Plan settled' || name === 'Capture paused')) {
+    form.water.level = Math.max(0, Math.min(1, f.resolved / f.planned));
+  }
+  return { name, form };
+}
+
+/// PNG of the mark as base64 (no data: prefix), 2x of the 18 pt mark, on a transparent ground.
+export async function markPng(form: Form, bar: Bar): Promise<string> {
+  let svg = renderToStaticMarkup(createElement(MarkSvg, { form, bar }));
+  if (!svg.includes('xmlns=')) svg = svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"');
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    await new Promise<void>((ok, bad) => { img.onload = () => ok(); img.onerror = () => bad(new Error('mark svg did not load')); img.src = url; });
+    const c = document.createElement('canvas'); c.width = 32; c.height = 32;
+    const g = c.getContext('2d')!; g.drawImage(img, 0, 0, 32, 32);
+    return c.toDataURL('image/png').split(',')[1];
+  } finally { URL.revokeObjectURL(url); }
+}

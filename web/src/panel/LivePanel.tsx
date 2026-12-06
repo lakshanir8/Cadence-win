@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
 import { actions, useDemo } from '../store';
+import { markPng, pickState } from './trayMark';
 
 export const ipc = (msg: string) => { const w = window as any; if (w.ipc) w.ipc.postMessage(msg); else if (msg.startsWith('open|')) window.open(`?screen=${msg.slice(5)}`, '_blank'); };
 
@@ -47,6 +48,11 @@ export function LivePanel() {
   useEffect(() => {
     const s = paused ? 'paused' : d.sealed ? 'sealed' : inbox ? 'inbox' : d.tasks.some((t) => t.s === 'open') ? 'open' : 'done';
     ipc(`state|${s}`);
+    const wd = new Date().getDay();
+    const facts = { planned: d.tasks.length, resolved: d.tasks.filter((t) => t.s !== 'open').length, entries: d.entries.length, sealed: !!d.sealed, paused, weekend: wd === 0 || wd === 6 };
+    const { name, form } = pickState(facts);
+    const bar = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    void markPng(form, bar).then((b64) => ipc(`icon|${name}|${b64}`)).catch((e) => ipc(`icon-fail|${String(e)}`));
   }, [d, paused, inbox]);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;

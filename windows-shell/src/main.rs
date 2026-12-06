@@ -264,6 +264,19 @@ fn webview(window: &Window, url: &str, init: &str, proxy: EventLoopProxy<Ev>, tr
 
 /// One tray mark, drawn in code so no image file is needed. A dark disc with a light check is the resting face;
 /// a small dot top-right carries the day state, discreet is the ring alone.
+fn decode_png_icon(b64: &str) -> Result<Icon, String> {
+    use base64::Engine;
+    let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
+    let mut dec = png::Decoder::new(std::io::Cursor::new(bytes));
+    dec.set_transformations(png::Transformations::EXPAND);
+    let mut reader = dec.read_info().map_err(|e| e.to_string())?;
+    let mut buf = vec![0; reader.output_buffer_size()];
+    let info = reader.next_frame(&mut buf).map_err(|e| e.to_string())?;
+    if info.color_type != png::ColorType::Rgba || info.bit_depth != png::BitDepth::Eight { return Err(format!("unexpected png {:?} {:?}", info.color_type, info.bit_depth)); }
+    buf.truncate(info.buffer_size());
+    Icon::from_rgba(buf, info.width, info.height).map_err(|e| e.to_string())
+}
+
 fn mark_icon(mark: Mark) -> Icon {
     let n = 32usize;
     let mut px = vec![0u8; n * n * 4];
@@ -323,6 +336,7 @@ fn mark_icon(mark: Mark) -> Icon {
 }
 
 struct App {
+    mark_name: String,
     panel: Window,
     panel_view: WebView,
     capture: Option<(Window, WebView)>,
@@ -586,7 +600,7 @@ fn main() {
         panel, panel_view, capture: None, others: vec![], last_hide: Instant::now() - Duration::from_secs(5),
         anchor: None, log,
         tray: tray.expect("tray icon"),
-        mark: Mark::Ready, discreet: false, login_item: mi_login, capture_rect: None,
+        mark_name: String::new(), mark: Mark::Ready, discreet: false, login_item: mi_login, capture_rect: None,
         panel_had_focus: false, capture_had_focus: false,
     };
     app.note("tray-icon: created");
@@ -747,6 +761,22 @@ fn main() {
                         };
                         app.set_mark(mark, "page state");
                     }
+                    else if let Some(r) = m.strip_prefix("icon|") {
+                        // icon|<state name>|<base64 png>: the 24-state mark drawn by the page.
+                        if let Some((name, b64)) = r.split_once('|') {
+                            let name = name.to_string();
+                            match decode_png_icon(b64) {
+                                Ok(icon) => {
+                                    app.mark_name = name.clone();
+                                    if !app.discreet {
+                                        match app.tray.set_icon(Some(icon)) { Ok(()) => app.note(&format!("mark image {name}")), Err(e) => app.note(&format!("mark image FAILED {e}")) }
+                                    }
+                                }
+                                Err(e) => app.note(&format!("mark image decode FAILED {e}")),
+                            }
+                        }
+                    }
+                    else if let Some(r) = m.strip_prefix("icon-fail|") { app.note(&format!("mark image render FAILED {r}")); }
                     else if let Some(cmd) = m.strip_prefix("bridge|") { let cmd = cmd.to_string(); app.bridge(&cmd); }
                     else if let Some(r) = m.strip_prefix("panel-test|") { app.note(&format!("panel-test {r}")); }
                     else { app.note(&format!("ipc {m}")); }
