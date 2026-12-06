@@ -347,6 +347,14 @@ jobs:
           $res | ConvertTo-Json | Tee-Object out/e2e-ground-truth.txt
           & $cli verify 2>&1 | Tee-Object out/e2e-verify.txt
           & $cli doctor 2>&1 | Tee-Object out/e2e-doctor.txt
+          $ta = & $cli plan add "Edit probe task" --json | ConvertFrom-Json
+          $tid = $ta.task.id
+          & $cli plan edit $tid --title "Edit probe task renamed" --json | Out-Null
+          $pl = & $cli plan list --json | ConvertFrom-Json
+          if (-not ($pl.tasks | Where-Object { $_.title -eq 'Edit probe task renamed' })) { Write-Host "plan edit did not stick"; exit 1 }
+          & $cli plan move $tid --reason "e2e" --json | Out-Null
+          if ($LASTEXITCODE -ne 0) { Write-Host "plan move failed"; exit 1 }
+          "plan edit and move ok" | Tee-Object out/e2e-edit-move.txt
           $d = Get-Date -Format yyyy-MM-dd
           & $cli export proof --from $d --to $d -o "$PWD/out/proof.json" 2>&1 | Tee-Object out/e2e-proof-export.txt
           & $cli verify "$PWD/out/proof.json" --json 2>&1 | Tee-Object out/e2e-proof-verify.txt
