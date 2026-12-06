@@ -1,0 +1,33 @@
+1796540132136 tray-icon: created
+1796540132136 hotkey capture Ctrl+Alt+L: registered
+1796540132136 hotkey note Ctrl+Alt+N: registered
+1796540132136 hotkey discreet Ctrl+Alt+D: registered
+1796540132137 tray-rect 797 720 32 48 (start)
+1796540132257 mark Sealed (page state)
+1796540134147 panel-rect 652 115 356 589
+1796540134147 panel-shown
+1796540136146 mark Sealed (page state)
+1796540136352 panel-hidden
+1796540136480 window-opened insights
+1796540136481 panel-test {"panelWidth":340,"tickChangedDone":[2,2],"line":"Sealed, 3 items logged."}
+1796540139160 panel-rect 652 115 356 589
+1796540139160 panel-shown
+1796540139175 panel-hidden
+1796540140547 hotkey-pressed capture
+1796540140772 capture-rect 170 192 684 329
+1796540140773 capture-shown (hotkey)
+1796540142834 capture-saved
+1796540142871 toast ok
+1796540147160 capture-hidden
+1796540148140 mark Open (selftest)
+1796540149340 mark Inbox (selftest)
+1796540150541 mark Paused (selftest)
+1796540151741 mark Sealed (selftest)
+1796540152941 mark Ready (selftest)
+1796540153941 bridge cli-not-found
+1796540154441 tray-rect 797 720 32 48 (before-clicks)
+1796540154942 login-item disabled
+1796540167525 hotkey-pressed discreet
+1796540167525 discreet-on
+1796540167527 mark Discreet (discreet toggle)
+1796540175942 exit
