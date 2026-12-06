@@ -157,8 +157,14 @@ export const actions = {
   accept(id: string) { if (!backend.real) return demoActions.accept(id); play('capture.saved'); after(cliJson(['inbox', 'accept', id])); },
   acceptAll() { if (!backend.real) return demoActions.acceptAll(); after(Promise.all(state.entries.filter((e) => e.status === 'inbox').map((e) => cliJson(['inbox', 'accept', e.id])))); },
   dismiss(id: string) { if (!backend.real) return demoActions.dismiss(id); after(cliJson(['inbox', 'dismiss', id])); },
-  // No CLI command edits a title or reopens a task yet: these two stay demo-only and do nothing on the real store.
-  retitle(id: string, title: string) { if (!backend.real) demoActions.retitle(id, title); },
+  // Edit goes through `plan edit` (open task) or `entry edit` (log entry), the same Journal calls the Mac app makes.
+  // Un-ticking a done task is not a feature of the original app (its WriteAction list has no such action), so it is
+  // a no-op on the real store.
+  retitle(id: string, title: string) {
+    if (!backend.real) return demoActions.retitle(id, title);
+    const isTask = state.tasks.some((x) => x.id === id);
+    after(cliJson(isTask ? ['plan', 'edit', id, '--title', title] : ['entry', 'edit', id, '--title', title]));
+  },
   toggleTask(id: string) {
     if (!backend.real) return demoActions.toggleTask(id);
     const t = state.tasks.find((x) => x.id === id);

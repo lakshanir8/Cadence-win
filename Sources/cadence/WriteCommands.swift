@@ -48,7 +48,7 @@ struct LogCommand: ParsableCommand {
 struct PlanCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "plan", abstract: "Manage the day's plan.",
-        subcommands: [PlanAdd.self, PlanList.self, PlanDone.self, PlanSlip.self, PlanDrop.self])
+        subcommands: [PlanAdd.self, PlanList.self, PlanDone.self, PlanSlip.self, PlanDrop.self, PlanEdit.self, PlanMove.self])
 }
 
 struct PlanAdd: ParsableCommand {
