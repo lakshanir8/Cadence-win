@@ -18,6 +18,23 @@ import Testing
         #expect(runner.requests.isEmpty)
     }
 
+    @Test func bitLockerValuesMapToOnOffAndUnknown() {
+        #expect(FileVaultCheck.parseBitLocker("1") == .on)
+        #expect(FileVaultCheck.parseBitLocker("8") == .on)
+        #expect(FileVaultCheck.parseBitLocker("2") == .off)
+        #expect(FileVaultCheck.parseBitLocker("7") == .off)
+        for other in ["0", "3", "4", "5", "6", "", "x"] { #expect(FileVaultCheck.parseBitLocker(other) == .unknown) }
+    }
+
+    @Test func onWindowsBitLockerOnIsOkAndOffWarns() throws {
+        runner.answer(with: .success(.exited(0, stdout: "1\r\n")))
+        #expect(result(platform: .windows).level == .ok)
+        runner.answer(with: .success(.exited(0, stdout: "2\r\n")))
+        #expect(result(platform: .windows).level == .warn)
+        runner.answer(with: .success(.exited(0, stdout: "5\r\n")))
+        #expect(result(platform: .windows).level == .warn)
+    }
+
     @Test func fileVaultOnIsOk() throws {
         runner.answer(with: .success(.exited(0, stdout: "FileVault is On.\n")))
         let found = result()

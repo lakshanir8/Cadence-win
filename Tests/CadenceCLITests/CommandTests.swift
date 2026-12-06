@@ -316,6 +316,9 @@ import Testing
         #if os(macOS)
             // The real fdesetup answers on a Mac: on is ok, anything else only warns.
             #expect(line.hasPrefix("ok    filevault:") || line.hasPrefix("warn  filevault:"), "\(line)")
+        #elseif os(Windows)
+            // Windows reads BitLocker for the system drive: on is ok, anything else only warns.
+            #expect(line.hasPrefix("ok    filevault:") || line.hasPrefix("warn  filevault:"), "\(line)")
         #else
             #expect(line == "ok    filevault: not applicable on this system")
         #endif

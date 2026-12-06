@@ -29,6 +29,7 @@ public struct FileVaultCheck: Sendable {
 
     public func run() -> AgentChecks.Result {
         let name = Self.name
+        if platform == .windows { return runBitLocker() }
         guard platform == .macOS else {
             return AgentChecks.Result(name: name, level: .ok, detail: "not applicable on this system")
         }
@@ -74,6 +75,50 @@ public struct FileVaultCheck: Sendable {
         switch first {
         case "FileVault is On.", "FileVault is On": return .on
         case "FileVault is Off.", "FileVault is Off": return .off
+        default: return .unknown
+        }
+    }
+
+    // MARK: - Windows: BitLocker on the system drive
+
+    /// The Windows counterpart of the FileVault line. It reads the shell property System.Volume.BitLockerProtection of the
+    /// system drive, which works without administrator rights (the WMI route needs them). The values come from the
+    /// property's schema: 1 on, 2 off, 3 encrypting, 4 decrypting, 5 suspended, 6 locked, 7 off and cannot be turned
+    /// on, 8 waiting for activation. Like FileVault it is advice: only "on" is ok, anything else warns.
+    public static let powershell = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe"
+
+    func runBitLocker() -> AgentChecks.Result {
+        let name = Self.name
+        let script = "(New-Object -ComObject Shell.Application).NameSpace($env:SystemDrive + '\\').Self.ExtendedProperty('System.Volume.BitLockerProtection')"
+        let request = ProcessRequest(
+            executable: Self.powershell, arguments: ["-NoProfile", "-NonInteractive", "-Command", script],
+            environment: ["SystemRoot": "C:\\Windows", "SystemDrive": "C:"], workingDirectory: workingDirectory,
+            timeout: .seconds(15))
+        let result: ProcessResult
+        do { result = try runner.run(request) } catch {
+            return AgentChecks.Result(name: name, level: .warn, detail: "unknown, PowerShell could not be run")
+        }
+        if result.timedOut { return AgentChecks.Result(name: name, level: .warn, detail: "unknown, BitLocker did not answer in time") }
+        guard result.succeeded, !result.stdoutTruncated else {
+            return AgentChecks.Result(name: name, level: .warn, detail: "unknown, the BitLocker status could not be read")
+        }
+        let text = String(decoding: result.stdout, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        switch Self.parseBitLocker(text) {
+        case .on:
+            return AgentChecks.Result(name: name, level: .ok, detail: "BitLocker is on for the system drive, so the work log is encrypted at rest")
+        case .off:
+            return AgentChecks.Result(
+                name: name, level: .warn,
+                detail: "BitLocker is off for the system drive, so the work log is not encrypted at rest; turn it on in Settings, Privacy and security, Device encryption or BitLocker")
+        case .unknown:
+            return AgentChecks.Result(name: name, level: .warn, detail: "unknown, BitLocker is in a state this cadence does not call on or off (\(text))")
+        }
+    }
+
+    static func parseBitLocker(_ text: String) -> Status {
+        switch Int(text) {
+        case 1, 8: return .on
+        case 2, 7: return .off
         default: return .unknown
         }
     }
