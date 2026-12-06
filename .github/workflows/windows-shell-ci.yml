@@ -121,23 +121,32 @@ jobs:
           }
           function Click-TrayIcon($tag) {
             # The app logs its own icon rect (Shell_NotifyIconGetRect); a real click there is the most direct path.
+            # When the icon lives in the overflow the rect is the chevron: clicking it opens the flyout, then a
+            # fresh rect (logged by the app every 500 ms) points at the icon inside the flyout.
             $tr = $null
             if (Test-Path $f) { $tr = Get-Content $f | Where-Object { $_ -match 'tray-rect -?\d' } | Select-Object -Last 1 }
-            if ($tr) {
-              $tp = ($tr -split ' ', 2)[1] -split ' '
-              if ([int]$tp[3] -gt 0) {
-                $x = [int]$tp[1] + [int]([int]$tp[3]/2); $y = [int]$tp[2] + [int]([int]$tp[4]/2)
-                Act "real click tray icon $tag at $x,$y (rect from app)"
-                Click-At $x $y
+            if (-not $tr) { Act "TRAY ICON NOT FOUND $tag"; return }
+            $tp = ($tr -split ' ', 2)[1] -split ' '
+            if ([int]$tp[3] -le 0) { Act "TRAY ICON NOT FOUND $tag"; return }
+            $x = [int]$tp[1] + [int]([int]$tp[3]/2); $y = [int]$tp[2] + [int]([int]$tp[4]/2)
+            Act "real click tray icon $tag at $x,$y (rect from app)"
+            Click-At $x $y
+            $t0 = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+            Start-Sleep -Seconds 2
+            $hit = Get-Content $f | Where-Object { $_ -match 'tray-click-left' -and [long]($_ -split ' ',2)[0] -ge ($t0 - 1500) } | Select-Object -First 1
+            if ($hit) { Act "tray click $tag reached app"; return }
+            # No tray event: the click opened the overflow flyout. Click the icon's fresh rect inside it.
+            $tr2 = Get-Content $f | Where-Object { $_ -match 'tray-rect -?\d' -and [long]($_ -split ' ',2)[0] -ge $t0 } | Select-Object -Last 1
+            if ($tr2) {
+              $tp2 = ($tr2 -split ' ', 2)[1] -split ' '
+              if ([int]$tp2[3] -gt 0) {
+                $x2 = [int]$tp2[1] + [int]([int]$tp2[3]/2); $y2 = [int]$tp2[2] + [int]([int]$tp2[4]/2)
+                Act "real click tray icon $tag phase two at $x2,$y2 (rect after overflow)"
+                Click-At $x2 $y2
                 return
               }
             }
-            $icon = Find-TrayIcon
-            if ($icon) {
-              $r = $icon.Current.BoundingRectangle
-              Act "real click tray icon $tag at $([int]$r.X),$([int]$r.Y) (uia)"
-              Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
-            } else { Act "TRAY ICON NOT FOUND $tag" }
+            Act "TRAY ICON NOT FOUND $tag phase two"
           }
           $mp4 = "$PWD/out/tray-recording.mp4"
           $f = "$PWD/out/tray-selftest.txt"

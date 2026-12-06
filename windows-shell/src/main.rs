@@ -541,10 +541,11 @@ fn main() {
             let _ = p.send_event(Ev::CycleMark(Mark::Ready)); // T22
             s(1000);
             let _ = p.send_event(Ev::BridgeTest); // T23
-            s(500);
-            let _ = p.send_event(Ev::LogTrayRect("before-clicks")); // T23.5
-            s(500);
-            let _ = p.send_event(Ev::LoginPrint); // T24
+            for i in 0..26 {
+                s(500);
+                if i == 1 { let _ = p.send_event(Ev::LoginPrint); } // T24
+                let _ = p.send_event(Ev::LogTrayRect("watch")); // T23.5..T36.5, fresh rect for CI phase two
+            }
             // T26: CI real-clicks the tray icon (panel opens, really focused). T29: CI real-clicks away
             // (panel hides). T32: CI real-clicks the tray icon again (panel opens for the screenshot).
             s(21000);
