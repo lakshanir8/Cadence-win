@@ -1,0 +1,9 @@
+1796539632484 send real Ctrl+Alt+L (capture bar)
+1796539632725 real click into capture field at 512,232
+1796539633614 type real text into capture bar
+1796539649673 TRAY ICON NOT FOUND one
+1796539652682 real click away at screen centre
+1796539658091 TRAY ICON NOT FOUND two
+1796539661093 screenshot 1
+1796539663227 send real Ctrl+Alt+D (discreet)
+1796539666385 screenshot 2
