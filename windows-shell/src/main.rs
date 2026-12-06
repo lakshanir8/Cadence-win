@@ -141,6 +141,7 @@ enum Ev {
     CycleMark(Mark),
     BridgeTest,
     LoginPrint,
+    LogTrayRect(&'static str),
     Script(&'static str),
     Ipc(String),
     Quit,
@@ -382,6 +383,12 @@ impl App {
         self.others.push((w, v));
         self.note(&format!("window-opened {screen}"));
     }
+    fn log_tray_rect(&mut self, tag: &str) {
+        match self.tray.rect() {
+            Some(r) => self.note(&format!("tray-rect {} {} {} {} ({tag})", r.position.x as i32, r.position.y as i32, r.size.width as i32, r.size.height as i32)),
+            None => self.note(&format!("tray-rect unavailable ({tag})")),
+        }
+    }
     fn bridge(&mut self, cmdline: &str) {
         // Run the cadence CLI that sits next to this exe, when it is installed.
         let cli = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("cadence.exe")));
@@ -506,6 +513,7 @@ fn main() {
     app.note(&format!("hotkey capture Ctrl+Alt+L: {}", if r_capture.is_ok() { "registered" } else { "FAILED" }));
     app.note(&format!("hotkey note Ctrl+Alt+N: {}", if r_note.is_ok() { "registered" } else { "FAILED" }));
     app.note(&format!("hotkey discreet Ctrl+Alt+D: {}", if r_discreet.is_ok() { "registered" } else { "FAILED" }));
+    app.log_tray_rect("start");
 
     if selftest.is_some() {
         // Timed script. The keystrokes (Ctrl+Alt+L at ~9s, typed text at ~12s, Ctrl+Alt+D at ~37s) and the mouse
@@ -533,7 +541,9 @@ fn main() {
             let _ = p.send_event(Ev::CycleMark(Mark::Ready)); // T22
             s(1000);
             let _ = p.send_event(Ev::BridgeTest); // T23
-            s(1000);
+            s(500);
+            let _ = p.send_event(Ev::LogTrayRect("before-clicks")); // T23.5
+            s(500);
             let _ = p.send_event(Ev::LoginPrint); // T24
             // T26: CI real-clicks the tray icon (panel opens, really focused). T29: CI real-clicks away
             // (panel hides). T32: CI real-clicks the tray icon again (panel opens for the screenshot).
@@ -591,6 +601,7 @@ fn main() {
                 Ev::HideCapture => app.hide_capture(),
                 Ev::CycleMark(m) => app.set_mark(m, "selftest"),
                 Ev::BridgeTest => app.bridge("--version"),
+                Ev::LogTrayRect(tag) => app.log_tray_rect(tag),
                 Ev::LoginPrint => {
                     let state = login_item_get();
                     app.note(&format!("login-item {}", if state { "enabled" } else { "disabled" }));

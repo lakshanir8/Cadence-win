@@ -120,10 +120,22 @@ jobs:
             return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
           }
           function Click-TrayIcon($tag) {
+            # The app logs its own icon rect (Shell_NotifyIconGetRect); a real click there is the most direct path.
+            $tr = $null
+            if (Test-Path $f) { $tr = Get-Content $f | Where-Object { $_ -match 'tray-rect -?\d' } | Select-Object -Last 1 }
+            if ($tr) {
+              $tp = ($tr -split ' ', 2)[1] -split ' '
+              if ([int]$tp[3] -gt 0) {
+                $x = [int]$tp[1] + [int]([int]$tp[3]/2); $y = [int]$tp[2] + [int]([int]$tp[4]/2)
+                Act "real click tray icon $tag at $x,$y (rect from app)"
+                Click-At $x $y
+                return
+              }
+            }
             $icon = Find-TrayIcon
             if ($icon) {
               $r = $icon.Current.BoundingRectangle
-              Act "real click tray icon $tag at $([int]$r.X),$([int]$r.Y)"
+              Act "real click tray icon $tag at $([int]$r.X),$([int]$r.Y) (uia)"
               Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
             } else { Act "TRAY ICON NOT FOUND $tag" }
           }
