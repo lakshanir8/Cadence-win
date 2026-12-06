@@ -42,7 +42,8 @@
       }
       if (st.phase === 'insights') {
         await until(() => document.documentElement.dataset.store === 'real');
-        st.r.insights_from_real_summary = await until(() => document.documentElement.dataset.insights === 'real' && /of your plan got done|Nothing planned yet/.test(txt()), 15000);
+        st.r.insights_from_real_summary = await until(() => document.documentElement.dataset.insights === 'real' && /of your plan got done|nothing planned yet/i.test(txt()), 15000);
+        if (!st.r.insights_from_real_summary) st.r.insights_state = 'dataset=' + document.documentElement.dataset.insights + ' text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
         SS.removeItem(K); done();
       }
     } catch (e) { st.errs.push('test exception ' + e); save(); SS.removeItem(K); done(); }

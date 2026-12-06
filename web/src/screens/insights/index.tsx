@@ -4,7 +4,7 @@
 import { useEffect, useRef, useState } from 'react';
 import './insights-x.css';
 import { Tempo } from '../../tempo/Tempo';
-import { summaryReal, whenBackendReady } from '../../store';
+import { backend, summaryReal, whenBackendReady } from '../../store';
 import { pageFromSummary } from './real';
 import { cycle, forming, month, week, type Chapter, type Chart, type Page, type Table } from './data';
 
@@ -172,7 +172,10 @@ export default function Screen() {
     void whenBackendReady().then(async (ok) => {
       if (!ok) { setReal(null); return; }
       const s = await summaryReal(r.toLowerCase() as 'week' | 'month' | 'cycle');
-      if (!off) setReal(s ? pageFromSummary(r, s) : null);
+      if (!s) document.documentElement.dataset.insights = 'fail: ' + backend.lastError;
+      let pg: Page | null = null;
+      try { pg = s ? pageFromSummary(r, s) : null; } catch (e) { document.documentElement.dataset.insights = 'build-fail: ' + String(e); }
+      if (!off) setReal(pg);
     });
     return () => { off = true; };
   }, [r]);
