@@ -1,0 +1,50 @@
+# Mac CadenceUITests to Playwright, coverage by file
+
+Source: ashwingopalsamy/Cadence at b720f22, `Tests/CadenceUITests` (40 Swift files plus `Snapshots/`).
+Windows: `web/e2e/*.spec.ts`, run in Chromium on windows-latest by `.github/workflows/web-e2e.yml`.
+
+Status words: **ported** = the intent is asserted in Playwright. **partial** = only the part the web UI has. **blocked** = the Mac test checks Swift app logic that has no Windows code yet (an unported row), so there is nothing in the web UI to drive. A blocked file is not counted as covered.
+
+| Mac test file | Status | Where in Playwright / what blocks it |
+|---|---|---|
+| AppStateTests | partial | today.spec (tick, undo chain, add task, seal and undo of seal), capture-log.spec (inbox accept, dismiss, accept all, edit). Not in web UI: refused-write banner, Copy my text, link rules, reopen sealed day, sick leave. |
+| AppWriterTests | blocked | Swift writer to SQLite. Windows equivalent is the CLI and `windows-shell/src/e2e.js` (9 real-store checks). |
+| AppLogTests | blocked | Needs the Logging row (CadenceUI/Logging). |
+| BudgetTests | blocked | Swift performance budgets on the Mac store. |
+| CLIWriteLatencyTests | blocked | Real-store latency; covered only by the shell `--e2e` run, not by Playwright. |
+| CadenceSoundTests | partial | screens.spec Sound: Subtle default, agent sound off until its switch, Off plays nothing, level and agent persist. Not testable in a browser: output device mute and volume reads. |
+| CaptureTests | partial | capture-log.spec: chips for time, duration, tag, ticket, count; empty line warning; Return saves and clears; kind follows words; origin self. Not in web UI: kind chip cycling, chip removal by Backspace, Tab between chips, Cmd+Return keep open, Up to recall, shortcut registration. |
+| ChartTests | partial | screens.spec Insights: ranges switch, every chart has a Show table twin, forming state. Figure-level checks (share per week, baselines) are not asserted. |
+| DayBrowserTests | blocked | The web UI has no earlier-day browser (Today shows only the live day). Needs a day browser in the app. |
+| DayClockTests | blocked | Swift scheduler (day boundary, reminders, grace window). No Windows scheduler code. |
+| DayModelTests | blocked | Swift async model reads. |
+| DayStateTests | partial | today.spec derived values (delivery count, no invented values), 23 day states render. |
+| DayStoreLoaderTests | blocked | Swift loader. CLI reads are covered by core tests. |
+| FaultInjectionTests | blocked | Needs the housekeeping and writer rows; needs a real Windows store with locks. |
+| FirstRunTests | partial | screens.spec First run: six headings in order, only optional steps skip, GitHub shows the exact command, copy buttons. Not asserted: permissions closures, flag set on Finish. |
+| HousekeepingTests | blocked | Housekeeping row (app and UI). |
+| InboxTests | ported | capture-log.spec Inbox: why each proposal is here, accept, dismiss, accept all, edit keeps origin, empty state, note. Not in web UI: discreet-mode field words, refused decision. |
+| InsightsTests | partial | screens.spec Insights and static page. Month chapter order and copy rules are not asserted. |
+| KeyboardMapTests | partial | panel.spec: Down, Up, Space, typing returns to the field, Ctrl+Enter seals. Global Ctrl+Alt hotkeys are covered by the shell CI run, not by Playwright. |
+| LogLineTests | partial | capture-log.spec (kind from words, origin). Link chips and discreet naming are not in the web UI. |
+| LogTests | partial | capture-log.spec Log: day groups, kind and origin filters, search, nothing matches, detail, edit title, empty title refused, late tag. Not in web UI: history events, links, kind change, pending search. |
+| LoginItemControllerTests | blocked | Windows startup task is covered by a shell CI step, not Playwright. |
+| MarkTests | partial | screens.spec Marks: all state names listed, panel and Today states render. Pixel and breath timing checks are not asserted. |
+| NotificationHorizonTests | blocked | Notification row. |
+| NotificationPlanTests | blocked | Notification row. |
+| PanelTests | ported | panel.spec: rows in plan order, six rows then "n more", no more row, tick, undo, action label, sealed read-only, log field, pause, day off, twelve static states. |
+| PresencePipelineTests | blocked | Presence UI and pipeline rows. |
+| ProofTests | partial | screens.spec Proof: actions present, preset radios. Real export and check run in the shell CI. |
+| RecapTests | partial | screens.spec Recap: hub, open, step, close, Copy as text. |
+| SettingsTests | partial | screens.spec Settings: eight panes open, switch persists after reload, sound radios. |
+| SheetTests | ported | today.spec (wrap-up sheet, seal, undo) and screens.spec Sheets (morning plan, wrap-up steps, grace window). |
+| SoakTests | partial | panel.spec: 50 ticks and 20 logs, no errors. A long-run soak is not done. |
+| SoundFilesTests | ported | screens.spec: the six sound files are served and are not empty. |
+| StoreLocationTests | partial | capture-log.spec persistence: state survives reload, a corrupt store falls back to the seed. Mac folder paths do not apply. |
+| StoreRig | n/a | Swift test helper. |
+| StreakRoadTests | blocked | Streak road is not in the web UI. |
+| StringCatalogTests | partial | screens.spec: no em or en dash in the copy of any of the 18 screens, light and dark. Catalog key checks do not apply. |
+| TempoTests | partial | screens.spec: all 49 poses render. Gesture and motion timing not asserted. |
+| TodayTests | ported | today.spec: plan, tick, undo, add, wrap-up, seal, 23 states at full and compact. |
+| TokenTests | partial | screens.spec: token sheet renders, light and dark differ. Token values are not compared with the Mac. |
+| UISmokeTests | ported | screens.spec: every screen opens in light and dark with no page error. |
