@@ -80,6 +80,15 @@
         const full = [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent.trim() === 'Full');
         st.r.settings_full_found = !!full; if (full) full.click();
         await sleep(3000);
+        st.phase = 'firstrun'; save(); location.search = '?screen=firstrun'; return;
+      }
+      if (st.phase === 'firstrun') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        await until(() => [...document.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Finish'), 15000);
+        const fin = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Finish');
+        st.r.finish_button_found = !!fin; if (fin) fin.click();
+        st.r.first_run_startup_task_ok = await until(() => document.documentElement.dataset.setup === 'startup-task-ok', 40000);
+        if (!st.r.first_run_startup_task_ok) st.r.first_run_state = String(document.documentElement.dataset.setup);
         st.phase = 'seal'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'seal') {
