@@ -50,10 +50,13 @@ final class StoreRig: @unchecked Sendable {
 
     func remove() {
         // A folder a test made unreadable must be readable again before it can be deleted.
+        #if !os(Windows)
         chmodAll(base, folders: 0o700, files: 0o600)
+        #endif
         try? FileManager.default.removeItem(at: base)
     }
 
+    #if !os(Windows)
     private func chmodAll(_ folder: URL, folders: mode_t, files: mode_t) {
         chmod(folder.path, folders)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
@@ -68,6 +71,7 @@ final class StoreRig: @unchecked Sendable {
             }
         }
     }
+    #endif
 
     // MARK: Decoys
 
