@@ -329,7 +329,7 @@ jobs:
           $mcpIn = @(
             '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}',
             '{"jsonrpc":"2.0","method":"notifications/initialized"}',
-            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"log_entries","arguments":{"dry_run":false,"entries":[{"text":"E2E inbox probe"}]}}}') -join "`n"
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"log_entries","arguments":{"dry_run":false,"entries":[{"text":"E2E inbox probe"},{"text":"E2E dismiss probe"}]}}}') -join "`n"
           $mcpIn | & $cliE mcp 2>&1 | Tee-Object "$PWD/out/e2e-mcp-propose.txt"
           $ib = & $cliE inbox list --json | ConvertFrom-Json
           Write-Host ("inbox before page test: " + (@($ib.entries) | Measure-Object).Count)
@@ -355,6 +355,11 @@ jobs:
           $ibAfter = & $cli inbox list --json | ConvertFrom-Json
           $qa = & $cli query --search "E2E inbox probe" --status accepted --json | ConvertFrom-Json
           $td = & $cli today --json | ConvertFrom-Json
+          $sg = & $cli config get sounds --json | ConvertFrom-Json
+          $res.sounds_in_config = $sg.value
+          $res.dismissed_not_in_log = (-not (@((& $cli query --search "E2E dismiss probe" --status accepted --json | ConvertFrom-Json).entries).Count))
+          $res.dismissed_not_in_inbox = (-not (@($ibAfter.entries) | Where-Object { $_.title -like '*E2E dismiss probe*' }))
+          if ($res.sounds_in_config -ne 'full' -or -not $res.dismissed_not_in_log -or -not $res.dismissed_not_in_inbox) { $res | ConvertTo-Json | Write-Host; Write-Host "settings or dismiss not in the store"; exit 1 }
           $res.inbox_probe_left_inbox = (-not (@($ibAfter.entries) | Where-Object { $_.title -like '*E2E inbox probe*' }))
           $res.inbox_probe_in_log = (@($qa.entries).Count -ge 1)
           $res.day_sealed = ($null -ne $td.day.sealed_at)

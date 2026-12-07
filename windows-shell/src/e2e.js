@@ -10,6 +10,7 @@
   const txt = () => document.body.innerText;
   const until = async (f, ms = 12000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await sleep(150); } return false; };
   const setVal = (el, v) => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const rowBtn = (needle, sel) => { const els = [...document.querySelectorAll('*')].filter((e) => e.children.length === 0 && e.textContent.includes(needle)); for (const e of els) { let n = e; for (let i = 0; i < 6 && n; i++, n = n.parentElement) { const b = n.querySelector(sel); if (b) return b; } } return null; };
   const enter = (el) => el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
   const done = () => {
     const fails = Object.entries(st.r).filter(([, v]) => v !== true).map(([k, v]) => k + '=' + JSON.stringify(v));
@@ -51,11 +52,24 @@
       if (st.phase === 'inbox') {
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.inbox_proposal_shown = await until(() => txt().includes('E2E inbox probe'), 15000);
-        const acc = [...document.querySelectorAll('button.li-p')].find((b) => /accept/i.test(b.textContent));
+        st.r.inbox_dismiss_probe_shown = await until(() => txt().includes('E2E dismiss probe'), 8000);
+        const dis = rowBtn('E2E dismiss probe', 'button.li-q');
+        st.r.inbox_dismiss_clicked = !!dis; if (dis) dis.click();
+        await sleep(2500);
+        st.r.inbox_dismiss_gone = !txt().includes('E2E dismiss probe');
+        const acc = rowBtn('E2E inbox probe', 'button.li-p');
         if (acc) acc.click();
         st.r.inbox_accept_clicked = !!acc;
         await sleep(3000);
         if (!st.r.inbox_proposal_shown || !acc) st.r.inbox_state = 'text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
+        st.phase = 'settings'; save(); location.search = '?screen=settings'; return;
+      }
+      if (st.phase === 'settings') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        await until(() => !!document.querySelector('[role=radio]'), 15000);
+        const full = [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent.trim() === 'Full');
+        st.r.settings_full_found = !!full; if (full) full.click();
+        await sleep(3000);
         st.phase = 'seal'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'seal') {
