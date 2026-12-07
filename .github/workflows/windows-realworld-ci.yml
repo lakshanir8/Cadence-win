@@ -40,10 +40,10 @@ jobs:
       - name: Make a standard local user
         shell: pwsh
         run: |
-          Add-Type -AssemblyName System.Web
-          $pw = [System.Web.Security.Membership]::GeneratePassword(24, 6) + 'aA1!'
-          Add-Content $env:GITHUB_ENV "CADPW=$pw"
+          $chars = [char[]]'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+          $pw = (-join (1..24 | ForEach-Object { $chars[[System.Security.Cryptography.RandomNumberGenerator]::GetInt32($chars.Length)] })) + 'aA1!'
           Write-Host "::add-mask::$pw"
+          Add-Content $env:GITHUB_ENV "CADPW=$pw"
           net user cadtest "$pw" /add /y | Out-Host
           net localgroup Users cadtest /add 2>$null | Out-Null
           $admins = (net localgroup Administrators) -join ' '
