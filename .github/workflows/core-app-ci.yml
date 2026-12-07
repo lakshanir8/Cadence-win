@@ -448,6 +448,22 @@ jobs:
           $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--e2e', $f -PassThru
           $p.WaitForExit(90000) | Out-Null
           if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-RESULT' }
+      - name: Failure surface on a damaged store (SPEC 4.6, page to shell)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $h = "$env:RUNNER_TEMP\e2e-damaged"
+          Remove-Item -Recurse -Force $h -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force $h | Out-Null
+          [System.IO.File]::WriteAllBytes("$h\cadence.db", [byte[]](1..200 | ForEach-Object { $_ % 251 }))
+          $env:CADENCE_HOME = $h
+          $f = "$PWD/out/e2e-failure.txt"
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--e2e', $f -PassThru
+          $p.WaitForExit(90000) | Out-Null
+          if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-RESULT'; exit 1 }
+          $e2e = Get-Content $f -Raw
+          if (-not $e2e.StartsWith('SMOKE-OK')) { Write-Host 'failure surface test did not pass'; exit 1 }
+          exit 0
       - name: Ground truth from the CLI, outside the page
         shell: pwsh
         working-directory: windows-shell

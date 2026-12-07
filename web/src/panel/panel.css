@@ -38,3 +38,9 @@
 .p-footer .bar { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
 .p-footer .bar > div { display: flex; gap: 2px; }
 .p-footer .p-small { height: 28px; }
+/* Failure surface (SPEC 4.6): the store cannot be read. */
+.failcard { padding: 16px 16px 0; display: flex; flex-direction: column; gap: 4px; }
+.failcard .p-headline { white-space: normal; }
+.failcard-actions { margin-top: 12px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.failcard-explain { margin-top: 12px; padding: 10px 12px; border-radius: 8px; background: var(--line); display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+.failcard-explain .p-headline { font-size: 13px; }

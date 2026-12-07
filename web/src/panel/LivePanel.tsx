@@ -1,6 +1,7 @@
 // The working menu-bar panel: same chrome as the static Panel, driven by the demo store. In the Windows app it is
 // the tray popup; the footer buttons ask the shell (window.ipc) to open the full screens in their own window.
 import { performFailureAction } from '../failure/failureActions'
+import { FailureCard } from '../failure/FailureCard'
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
 import { actions, cliRaw, useDemo } from '../store';
@@ -80,6 +81,9 @@ export function LivePanel() {
   const add = () => { const t = text.trim(); if (!t || paused) return; actions.log(t); setText(''); };
   return (
     <div className="panel" data-testid="live-panel">
+      {story?.state === 'store_problem' ? (
+        <FailureCard unsavedText={text} onOpenSettings={() => ipc('open|settings')} />
+      ) : (
       <div className="panel-main">
         <h2 className="p-headline">{head}</h2>
         <p className="p-line">{line}</p>
@@ -106,6 +110,7 @@ export function LivePanel() {
         {!dayOff && !d.sealed && <button className="p-action" onClick={() => actions.seal()}><span>{open > 0 ? `Wrap up, ${open} open` : 'Seal the day'}</span><span className="kbd">⌘↩</span></button>}
         {d.sealed && <button className="p-action" onClick={() => ipc('open|recap')}><span>See last week's recap</span><span className="kbd">↩</span></button>}
       </div>
+      )}
       <div className="p-footer">
         <div className="rule" />
         <div className="bar">

@@ -20,7 +20,23 @@
   window.addEventListener('load', async () => {
     try {
       if (st.phase === 'act') {
-        st.r.store_is_real = await until(() => document.documentElement.dataset.store === 'real');
+        // A damaged store brings up the failure surface (SPEC 4.6) instead of the working panel; check it and stop.
+        const either = await until(() => !!document.querySelector('.failcard') || document.documentElement.dataset.store === 'real', 20000);
+        await until(() => !!document.querySelector('.failcard') || !!document.querySelector('.p-head'), 8000);
+        if (document.querySelector('.failcard')) {
+          st.r.failure_card_shown = txt().includes('The store cannot be read.');
+          st.r.failure_actions_listed = [...document.querySelectorAll('.failcard button')].length >= 7;
+          const docb = [...document.querySelectorAll('.failcard button')].find((b) => b.textContent.includes('cadence doctor'));
+          st.r.failure_doctor_button_clicked = !!docb; if (docb) docb.click();
+          st.r.failure_explain_shown = await until(() => txt().includes('cadence doctor is copied.'), 5000);
+          const okb = [...document.querySelectorAll('.failcard button')].find((b) => b.textContent.trim() === 'OK');
+          if (okb) { okb.click(); await sleep(400); }
+          st.r.failure_explain_dismissed = !txt().includes('cadence doctor is copied.');
+          const sfb = [...document.querySelectorAll('.failcard button')].find((b) => b.textContent.includes('Show the store folder'));
+          st.r.failure_show_folder_clicked = !!sfb; if (sfb) { sfb.click(); await sleep(500); }
+          SS.removeItem(K); done(); return;
+        }
+        st.r.store_is_real = either;
         await sleep(1500);
         const input = document.querySelector('.cb-field.live');
         setVal(input, 'Reviewed 3 PRs for ACME-4821 ~45m #payments');
