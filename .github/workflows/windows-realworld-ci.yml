@@ -1,0 +1,114 @@
+name: windows-realworld-ci
+# What a free GitHub Windows runner can show about three things the main CI cannot: (a) a standard (non-admin) user
+# reading the BitLocker line, (b) a task that Task Scheduler starts under another user's own logon session, (c) a note
+# on keyboard input. It downloads a built cadence.exe from an earlier green core-app-ci run; it builds nothing.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: core-app-ci run id to take cadence-windows-* from
+        default: '47872652427'
+  push:
+    branches: [ws/win-app-realworld]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  realworld:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: cadence-windows-*
+          path: bin
+          merge-multiple: true
+          run-id: ${{ github.event.inputs.run_id || '47872652427' }}
+          github-token: ${{ github.token }}
+      - name: Stage the exe where a standard user can run it
+        shell: pwsh
+        run: |
+          Get-ChildItem bin -Recurse | Select-Object -First 20 FullName, Length | Format-Table | Out-String | Write-Host
+          New-Item -ItemType Directory -Force C:\cadtest-bin, C:\cadtest-out | Out-Null
+          $cli = Get-ChildItem bin -Recurse -Filter cadence.exe | Select-Object -First 1
+          if (-not $cli) { Write-Host "no cadence.exe in the artifact"; exit 1 }
+          Copy-Item $cli.FullName C:\cadtest-bin\cadence.exe
+          icacls C:\cadtest-bin /grant "Users:(OI)(CI)RX" | Out-Null
+          icacls C:\cadtest-out /grant "Users:(OI)(CI)M" | Out-Null
+          Get-ChildItem C:\cadtest-bin | Out-String | Write-Host
+      - name: Make a standard local user
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Web
+          $pw = [System.Web.Security.Membership]::GeneratePassword(24, 6) + 'aA1!'
+          Add-Content $env:GITHUB_ENV "CADPW=$pw"
+          Write-Host "::add-mask::$pw"
+          net user cadtest "$pw" /add /y | Out-Host
+          net localgroup Users cadtest /add 2>$null | Out-Null
+          $admins = (net localgroup Administrators) -join ' '
+          $isAdmin = $admins -match '\bcadtest\b'
+          Write-Host "cadtest in Administrators: $isAdmin"
+          if ($isAdmin) { exit 1 }
+          "standard user cadtest created, not an administrator" | Out-File C:\cadtest-out\a-user.txt
+      - name: (a) BitLocker line as admin and as the standard user
+        shell: pwsh
+        run: |
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\home-admin"
+          Write-Host "--- as the runner account (administrator)"
+          & C:\cadtest-bin\cadence.exe doctor 2>&1 | Tee-Object C:\cadtest-out\a-admin-doctor.txt | Select-String -Pattern 'BitLocker|FileVault|encrypt' | ForEach-Object { $_.Line }
+          $sec = ConvertTo-SecureString $env:CADPW -AsPlainText -Force
+          $cred = New-Object System.Management.Automation.PSCredential('.\cadtest', $sec)
+          $cmd = 'set CADENCE_HOME=C:\cadtest-out\home-user&& whoami > C:\cadtest-out\a-whoami.txt && C:\cadtest-bin\cadence.exe doctor > C:\cadtest-out\a-user-doctor.txt 2>&1 && echo exit=%ERRORLEVEL% > C:\cadtest-out\a-user-exit.txt'
+          $p = Start-Process -FilePath cmd.exe -ArgumentList '/c', $cmd -Credential $cred -LoadUserProfile -WorkingDirectory C:\cadtest-bin -PassThru -WindowStyle Hidden
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); Write-Host "standard-user doctor did not finish in 180 s"; $timeout = $true }
+          Write-Host "--- as cadtest"
+          Get-Content C:\cadtest-out\a-whoami.txt -ErrorAction SilentlyContinue
+          Get-Content C:\cadtest-out\a-user-doctor.txt -ErrorAction SilentlyContinue | Select-String -Pattern 'BitLocker|FileVault|encrypt' | ForEach-Object { $_.Line }
+          $who = (Get-Content C:\cadtest-out\a-whoami.txt -ErrorAction SilentlyContinue) -join ''
+          $line = (Get-Content C:\cadtest-out\a-user-doctor.txt -ErrorAction SilentlyContinue | Select-String -Pattern 'BitLocker' | Select-Object -First 1)
+          "whoami=$who" | Out-File C:\cadtest-out\a-result.txt
+          "bitlocker_line_as_standard_user=$line" | Out-File -Append C:\cadtest-out\a-result.txt
+          $ran = $who -match 'cadtest'
+          "ran_as_cadtest=$ran" | Out-File -Append C:\cadtest-out\a-result.txt
+          Get-Content C:\cadtest-out\a-result.txt | Write-Host
+          if (-not $ran) { Write-Host "(a) did not run as the standard user"; exit 1 }
+          if (-not $line) { Write-Host "(a) the standard user's doctor printed no BitLocker line"; exit 1 }
+      - name: (b) a task started by Task Scheduler under cadtest's own logon session
+        shell: pwsh
+        run: |
+          $tr = 'cmd.exe /c "whoami > C:\cadtest-out\b-whoami.txt & echo %USERNAME% > C:\cadtest-out\b-username.txt & set CADENCE_HOME=C:\cadtest-out\home-task& C:\cadtest-bin\cadence.exe today --json > C:\cadtest-out\b-today.txt 2>&1 & echo done > C:\cadtest-out\b-done.txt"'
+          schtasks /Create /TN CadenceLogonProbe /TR $tr /SC ONLOGON /RU cadtest /RP $env:CADPW /RL LIMITED /F | Out-Host
+          schtasks /Query /TN CadenceLogonProbe /V /FO LIST | Select-String 'Task To Run|Run As User|Schedule Type|Logon Mode' | ForEach-Object { $_.Line } | Tee-Object C:\cadtest-out\b-query.txt
+          # Start it now. Task Scheduler logs cadtest on (a fresh logon session, loads the profile), runs the command, ends it.
+          schtasks /Run /TN CadenceLogonProbe | Out-Host
+          $ok = $false
+          for ($i = 0; $i -lt 60 -and -not $ok; $i++) { Start-Sleep -Seconds 2; $ok = Test-Path C:\cadtest-out\b-done.txt }
+          "task_ran=$ok" | Out-File C:\cadtest-out\b-result.txt
+          if ($ok) {
+            $w = (Get-Content C:\cadtest-out\b-whoami.txt -ErrorAction SilentlyContinue) -join ''
+            "task_whoami=$w" | Out-File -Append C:\cadtest-out\b-result.txt
+            "task_ran_as_cadtest=$($w -match 'cadtest')" | Out-File -Append C:\cadtest-out\b-result.txt
+            "cli_answered=$((Get-Content C:\cadtest-out\b-today.txt -ErrorAction SilentlyContinue | Measure-Object -Line).Lines -gt 0)" | Out-File -Append C:\cadtest-out\b-result.txt
+          }
+          schtasks /Query /TN CadenceLogonProbe /V /FO LIST | Select-String 'Last Result|Last Run Time' | ForEach-Object { $_.Line } | Tee-Object -Append C:\cadtest-out\b-result.txt
+          Get-Content C:\cadtest-out\b-result.txt | Write-Host
+          # An actual interactive sign-in (the ONLOGON trigger firing from a session logon) is not reachable here:
+          # the runner has no way to sign a second user in at the console, so that part is reported as not proven.
+          "interactive_signin_trigger=not_exercised_on_ci" | Out-File -Append C:\cadtest-out\b-result.txt
+          schtasks /Delete /TN CadenceLogonProbe /F | Out-Host
+          if (-not $ok) { Write-Host "(b) the task did not run"; exit 1 }
+      - name: (c) what the runner desktop offers for keyboard input
+        shell: pwsh
+        run: |
+          $s = (query session 2>&1) -join "`n"
+          Write-Host $s
+          $s | Out-File C:\cadtest-out\c-session.txt
+          Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i); }'
+          "foreground_window_handle=$([W]::GetForegroundWindow()); screen_width=$([W]::GetSystemMetrics(0)); keyboard_present_flag=$([W]::GetSystemMetrics(41))" | Tee-Object C:\cadtest-out\c-desktop.txt
+          "Global shortcuts and tray keys are already driven by SendInput in core-app-ci (Ctrl+Alt+L, typed text, Ctrl+Alt+D). That proves Windows delivers them to the app; it does not prove a physical keyboard." | Out-File -Append C:\cadtest-out\c-desktop.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: realworld-logs
+          path: C:\cadtest-out\
