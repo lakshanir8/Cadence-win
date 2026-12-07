@@ -27,7 +27,7 @@ struct MarkCommand: ParsableCommand {
                     let day = try journal.dayContext(at: now)
                     input = day.storyInput(at: now)
                 } catch {
-                    input.storyProblem = true
+                    input.storeProblem = true
                 }
             }
             if CapturePauseFile.pausedUntil(roots: context.roots, now: now) != nil { input.paused = true }
