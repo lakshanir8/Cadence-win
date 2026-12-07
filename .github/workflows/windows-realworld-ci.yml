@@ -107,6 +107,7 @@ jobs:
           "interactive_signin_trigger=not_exercised_on_ci" | Out-File -Append C:\cadtest-out\b-result.txt
           schtasks /Delete /TN CadenceLogonProbe /F | Out-Host
           if (-not $ok) { Write-Host "(b) the task did not run"; exit 1 }
+          exit 0
       - name: (c) what the runner desktop offers for keyboard input
         shell: pwsh
         run: |
