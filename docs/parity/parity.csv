@@ -60,6 +60,6 @@ CadenceApp/SheetController,not ported,
 CadenceApp/SoundCues,ported untested,
 CadenceApp/StatusItemController,ported untested,tray exists; marks 2 of 24
 CadenceApp/Surfaces/WindowController/SystemClock/main,ported untested,"replaced by Rust shell (wry/tray-icon), not file-for-file"
-"CadenceTokenSheet (11 files, dev design sheets)",not ported,"dev tool, not ported"
+"CadenceTokenSheet (11 files, dev design sheets)",partial,"web screen ?screen=tokensheet (266 lines vs 759); CI render check added, run id pending"
 "UI tests (Mac Tests/CadenceUITests, 50 files)",not ported,no Windows equivalent; e2e.js has 9 checks
 "Mac-only: pmset parser source, launchd, Keychain, FileVault",not ported,"replaced by Windows equivalents above, not ported as-is"

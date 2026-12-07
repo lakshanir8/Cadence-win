@@ -147,6 +147,12 @@
           st.r.sheet_move_in_store = !!b && /slipped|moved|Blocked/i.test(b);
           if (!st.r.sheet_done_in_store || !st.r.sheet_move_in_store) st.r.sheet_store_state = hits.join(' | ').slice(0, 300);
         } catch (e) { st.r.sheet_store_state = 'plan list failed ' + e; }
+        st.phase = 'tokensheet'; save(); location.search = '?screen=tokensheet'; return;
+      }
+      if (st.phase === 'tokensheet') {
+        const ok = await until(() => document.querySelectorAll('.mk-ts-sw').length > 0, 15000);
+        st.r.tokensheet_rendered = ok;
+        st.r.tokensheet_has_sections = document.querySelectorAll('.mk-ts-sec').length >= 3;
         st.phase = 'seal'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'seal') {
