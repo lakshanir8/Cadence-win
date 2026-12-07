@@ -14,7 +14,8 @@ import Testing
     @Test func everyOperationAndOutcomeIsShapedLikeALogLine() {
         for op in LogOperation.allCases {
             for code in LogCode.allCases {
-                for outcome: LogRecord.Outcome in [.ok, .failed(code), .retry(code, attempt: 2), .gaveUp(code, attempt: 3)] {
+                let outcomes: [LogRecord.Outcome] = [.ok, .failed(code), .retry(code, attempt: 2), .gaveUp(code, attempt: 3)]
+                for outcome in outcomes {
                     let record = LogRecord(.store, op, outcome, millis: 12)
                     #expect(Self.isShapedLikeALogLine(record.message), "\(record.message)")
                 }

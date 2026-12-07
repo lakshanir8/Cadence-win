@@ -47,19 +47,7 @@ public enum LogCode: String, Sendable, CaseIterable {
     case other
     /// The collector agent is not registered or not allowed to run.
     case agentNotReady = "agent_not_ready"
-
-    public init(_ kind: StoreFailure.Kind) {
-        switch kind {
-        case .missing: self = .missing
-        case .busy: self = .busy
-        case .newerSchema: self = .newerSchema
-        case .denied: self = .denied
-        case .diskFull: self = .diskFull
-        case .corrupt: self = .corrupt
-        case .invalid: self = .invalid
-        case .other: self = .other
-        }
-    }
+    // `init(_ kind: StoreFailure.Kind)` arrives with StoreFailure (UI store port), which maps its kinds onto these words.
 }
 
 public enum LogLevel: Sendable, Equatable {
@@ -203,17 +191,5 @@ public struct Stopwatch {
     public var millis: Int {
         let elapsed = ContinuousClock.now - start
         return Int(elapsed.components.seconds) * 1000 + Int(elapsed.components.attoseconds / 1_000_000_000_000_000)
-    }
-}
-
-extension AppLogSink {
-    /// Logs a result's outcome with the time since `watch`. A failure is logged by its kind alone.
-    public func log<Value>(_ category: LogCategory, _ operation: LogOperation, _ result: Result<Value, StoreFailure>, since watch: Stopwatch) {
-        let outcome: LogRecord.Outcome
-        switch result {
-        case .success: outcome = .ok
-        case .failure(let failure): outcome = .failed(LogCode(failure.kind))
-        }
-        log(LogRecord(category, operation, outcome, millis: watch.millis))
     }
 }
