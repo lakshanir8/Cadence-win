@@ -328,11 +328,14 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           $today = Get-Date -Format yyyy-MM-dd
           $rows = @(); $bad = @()
-          function Mark($dir) { $env:CADENCE_HOME = $dir; $r = (& $cli mark --json 2>&1 | Out-String); try { ($r | ConvertFrom-Json).state } catch { "unreadable: $r" } }
+          function Mark($dir) { $env:CADENCE_HOME = $dir; $r = (& $cli mark --json 2>&1 | Out-String); try { ($r | ConvertFrom-Json) } catch { $null } }
           function Scenario($name, $dir, $expect, $hard) {
-            $got = Mark $dir
+            $m = Mark $dir
+            $got = if ($null -ne $m) { $m.state } else { 'unreadable' }
             $ok = ($expect -contains $got)
-            $script:rows += "$name`t$($expect -join '|')`t$got`t$(if ($ok) { 'ok' } else { 'DIFFERENT' })"
+            $diag = ''
+            if (-not $ok -and $null -ne $m) { $diag = " [items=$($m.items) planned=$($m.planned) resolved=$($m.resolved) workdays=$($m.counted_workdays) usual=$($m.usual_low)..$($m.usual_high)]" }
+            $script:rows += "$name`t$($expect -join '|')`t$got$diag`t$(if ($ok) { 'ok' } else { 'DIFFERENT' })"
             if (-not $ok -and $hard) { $script:bad += $name }
           }
           $base = "$env:RUNNER_TEMP\mark"
@@ -385,7 +388,10 @@ jobs:
           $expectCall = 'on_call'; if ($isWeekend) { $expectCall = 'weekend' }
           Scenario 'on call today (day note)' $h @($expectCall) $true
           # The last workday left unsealed and today quiet: yesterday_open while its grace runs, closed_unsealed after.
+          # A store never shows a day before its genesis and still-learning would win, so seed real history first.
           $h = Fresh 'prevday'; $env:CADENCE_HOME = $h
+          & $cli demo seed 2>&1 | Out-Null
+          & $cli config set reminders '[]' 2>&1 | Out-Null
           $ctoday = ([datetime]((& $cli today --json | ConvertFrom-Json).day.date)).Date
           $pd = $ctoday.AddDays(-1)
           while ($pd.DayOfWeek -eq 'Saturday' -or $pd.DayOfWeek -eq 'Sunday') { $pd = $pd.AddDays(-1) }
@@ -405,22 +411,34 @@ jobs:
           function RhythmStore($name) { $dir = Fresh $name; $env:CADENCE_HOME = $dir; & $cli demo seed 2>&1 | Out-Null; & $cli config set reminders '[]' 2>&1 | Out-Null; $dir }
           function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { & $cli log "mark probe rhythm $tag $_" --json | Out-Null } }
           $h = RhythmStore 'rhythm-in'
-          $m = (& $cli mark --json | ConvertFrom-Json)
-          if ($null -eq $m.usual_low) {
+          $m = Mark $h
+          if ($null -eq $m -or $null -eq $m.usual_low) {
             LogN 1 'in'
             $expectIn = $(if ($isWeekend) { 'weekend' } else { 'in_rhythm' })
             Scenario 'no usual band yet, one item is in rhythm' $h @($expectIn) $false
           } else {
             $low = [int]$m.usual_low; $high = [int]$m.usual_high
             $sane = ($low -ge 1 -and $high -ge $low)
-            $t = $low; if ($t -lt 1) { $t = 1 }; if ($t -gt $high) { $t = $high }
-            LogN $t 'in'
-            $expectIn = $(if ($isWeekend) { 'weekend' } else { 'in_rhythm' })
-            Scenario "in rhythm ($t items inside $low..$high by now)" $h @($expectIn) $sane
+            if ($sane) {
+              $t = $low; if ($t -gt $high) { $t = $high }
+              LogN $t 'in'
+              $expectIn = $(if ($isWeekend) { 'weekend' } else { 'in_rhythm' })
+              Scenario "in rhythm ($t items inside $low..$high by now)" $h @($expectIn) $true
+            } else {
+              # A 0..0 band holds no positive count: one item is already more than usual, and 0 items would be morning.
+              LogN 1 'in'
+              $expectIn = $(if ($isWeekend) { 'weekend' } else { 'more_than_usual' })
+              Scenario "in rhythm unreachable on a $low..$high band; one item is more than usual" $h @($expectIn) $false
+            }
             $h = RhythmStore 'rhythm-fewer'
-            if ($low -ge 2) { LogN ($low - 1) 'fewer'; $expectFewer = 'fewer_than_usual'; $fewerName = "fewer than usual ($($low - 1) items under a low of $low)"; $fewerHard = $sane } else { LogN 1 'fewer'; $expectFewer = 'in_rhythm'; $fewerName = "fewer unreachable (usual low $low under 2), one item is in rhythm"; $fewerHard = $false }
-            if ($isWeekend) { $expectFewer = 'weekend' }
-            Scenario $fewerName $h @($expectFewer) $fewerHard
+            if ($low -ge 2) {
+              LogN ($low - 1) 'fewer'
+              $expectFewer = $(if ($isWeekend) { 'weekend' } else { 'fewer_than_usual' })
+              Scenario "fewer than usual ($($low - 1) items under a low of $low)" $h @($expectFewer) $true
+            } else {
+              # Fewer than usual needs a low of at least 2: 0 items is morning, and 1 item is never under a low under 2.
+              Scenario "fewer than usual unreachable (usual low $low under 2)" $h @('morning','planned','weekend') $false
+            }
             $h = RhythmStore 'rhythm-more'
             LogN ($high + 2) 'more'
             $expectMore = $(if ($isWeekend) { 'weekend' } else { 'more_than_usual' })
