@@ -401,7 +401,7 @@ jobs:
           $tl = "$PWD/out/tray-selftest.log"
           $env:CADENCE_MARKTEST = '1'
           $tp = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--selftest', $tl -PassThru
-          Start-Sleep -Seconds 55
+          Start-Sleep -Seconds 75
           Stop-Process -Id $tp.Id -Force -ErrorAction SilentlyContinue
           if (Test-Path $tl) { Select-String -Path $tl -Pattern 'mark image' | Select-Object -First 8 | ForEach-Object { $_.Line } | Tee-Object out/e2e-tray-marks.txt }
           Remove-Item Env:CADENCE_MARKTEST -ErrorAction SilentlyContinue
@@ -411,6 +411,11 @@ jobs:
           Write-Host ("tray mark states seen: " + ($want.Count - $missing.Count) + " of " + $want.Count + "; missing: " + ($missing -join ', '))
           "states seen: $($want.Count - $missing.Count) of $($want.Count); missing: $($missing -join ', ')" | Out-File out/e2e-tray-states.txt
           if ($missing.Count -gt 0) { Write-Host "not all mapped tray states reached the tray"; exit 1 }
+          $all24 = 'First run','First sync running','Still learning','Morning, not planned','Planned, not started','In rhythm','More than usual','Fewer than usual','Plan settled','Wrap-up due','Sealed','Edited after wrap-up','Yesterday still open','A day closed unsealed','On call','On leave','Off sick','Holiday','Weekend','Capture paused','A source is behind','Nothing logged by wrap-up','Store problem','Discreet mode'
+          $miss24 = @($all24 | Where-Object { $n = $_; -not ($seen | Where-Object { $_ -like "*mark image $n" }) })
+          Write-Host ("all 24 tray mark states seen: " + ($all24.Count - $miss24.Count) + " of 24; missing: " + ($miss24 -join ', '))
+          "all 24 seen: $($all24.Count - $miss24.Count) of 24; missing: $($miss24 -join ', ')" | Out-File -Append out/e2e-tray-states.txt
+          if ($miss24.Count -gt 0) { Write-Host "not all 24 tray states reached the tray"; exit 1 }
           $fc = @(Select-String -Path $tl -Pattern 'failure copy').Count
           Write-Host "failure copy action reached the shell: $fc"
           "failure copy lines: $fc" | Out-File -Append out/e2e-tray-states.txt

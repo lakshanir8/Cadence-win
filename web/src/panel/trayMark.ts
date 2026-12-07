@@ -5,12 +5,17 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MarkSvg, SPECIMENS, type Bar, type Form } from '../screens/marks/mark';
 
-export type DayFacts = { planned: number; resolved: number; entries: number; sealed: boolean; paused: boolean; weekend: boolean };
+/// `named` forces one of the 24 states by its name, for states the app knows from data it has (On leave, Wrap-up due) and
+/// for the test hook, which draws all 24. The other fields pick a state from the day's counts.
+export type DayFacts = { planned: number; resolved: number; entries: number; sealed: boolean; paused: boolean; weekend: boolean; named?: string };
+
+export const ALL_STATES = SPECIMENS.map((s) => s.name);
 
 export function pickState(f: DayFacts): { name: string; form: Form } {
   const by = (n: string) => SPECIMENS.find((s) => s.name === n)!;
   let name: string;
-  if (f.paused) name = 'Capture paused';
+  if (f.named && SPECIMENS.some((x) => x.name === f.named)) name = f.named;
+  else if (f.paused) name = 'Capture paused';
   else if (f.sealed) name = 'Sealed';
   else if (f.weekend && f.planned === 0 && f.entries === 0) name = 'Weekend';
   else if (f.planned === 0 && f.entries === 0) name = 'Morning, not planned';
@@ -51,5 +56,12 @@ export async function runMarkTest(send: (m: string) => void): Promise<void> {
     const { name, form } = pickState(c);
     try { send(`icon|${name}|${await markPng(form, 'light')}`); } catch (e) { send(`icon-fail|${String(e)}`); }
     await new Promise((r) => setTimeout(r, 700));
+  }
+  // Then every one of the 24 by name, so CI sees each image reach the real tray. These are drawn from the specimen
+  // forms, not picked from real data: only the first seven above, plus On leave and Wrap-up due, are chosen by the app.
+  for (const n of ALL_STATES) {
+    const { name, form } = pickState({ ...base, named: n });
+    try { send(`icon|${name}|${await markPng(form, 'light')}`); } catch (e) { send(`icon-fail|${String(e)}`); }
+    await new Promise((r) => setTimeout(r, 500));
   }
 }

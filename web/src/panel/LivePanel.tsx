@@ -50,11 +50,15 @@ export function LivePanel() {
     const s = paused ? 'paused' : d.sealed ? 'sealed' : inbox ? 'inbox' : d.tasks.some((t) => t.s === 'open') ? 'open' : 'done';
     ipc(`state|${s}`);
     const wd = new Date().getDay();
-    const facts = { planned: d.tasks.length, resolved: d.tasks.filter((t) => t.s !== 'open').length, entries: d.entries.length, sealed: !!d.sealed, paused, weekend: wd === 0 || wd === 6 };
+    const open = d.tasks.filter((t) => t.s === 'open').length;
+    const now = new Date();
+    const wrapDue = !d.sealed && open > 0 && now.getHours() * 60 + now.getMinutes() >= 17 * 60 + 30;
+    const named = dayOff ? 'On leave' : wrapDue && !paused ? 'Wrap-up due' : undefined;
+    const facts = { planned: d.tasks.length, resolved: d.tasks.filter((t) => t.s !== 'open').length, entries: d.entries.length, sealed: !!d.sealed, paused, weekend: wd === 0 || wd === 6, named };
     const { name, form } = pickState(facts);
     const bar = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     void markPng(form, bar).then((b64) => ipc(`icon|${name}|${b64}`)).catch((e) => ipc(`icon-fail|${String(e)}`));
-  }, [d, paused, inbox]);
+  }, [d, paused, inbox, dayOff]);
   useEffect(() => { if (new URLSearchParams(location.search).get('marktest')) { void runMarkTest((m) => ipc(m)); performFailureAction('copyText', { unsavedText: 'cadence failure copy test' }); } }, []);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;
