@@ -2,7 +2,7 @@
 
 An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Cadence) by Ashwin Gopalsamy (Apache-2.0). Cadence is a local work log that fills itself from what you already do, asks you only for judgment, and turns each workday into evidence a manager's agent can check.
 
-> **Status: early port, in progress.** Nothing here has run on Windows yet. The table below says what exists, what is only planned and what is not tested. The working name is a placeholder and will change; the repository name `Cadence-win` will be renamed later.
+> **Status: port in progress, partly proven in CI (as of Dec 7 2026).** The tables below separate what a CI run has shown from what is only written. A skipped test is not a passed test. Working branch: `ws/win-app`. The working name is a placeholder; the repository name `Cadence-win` will be renamed later.
 
 ## Goal
 
@@ -20,12 +20,17 @@ The "no network" guarantee covers the app container only. The helper that runs `
 
 ## What is in this repo
 
-| Part | State |
-|---|---|
-| CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift, from upstream) | Being ported. See `docs/PORTING.md` for what compiles where. |
-| Windows tray, hotkeys, startup, toasts | Planned |
-| Windows UI (panel, window) | Planned. SwiftUI does not exist on Windows, so this is a rewrite. |
-| AppContainer launcher and no-network proof | Planned |
+Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47665257372 (commit ca7aeaf).
+
+| Part | Proven | Not proven |
+|---|---|---|
+| CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift) | 983 core + 110 CLI tests pass, 27 skipped (`docs/WINDOWS-SKIPPED-TESTS.md`), 0 failures | The 27 skipped tests. MCP stdio line endings and code page. |
+| New CLI commands `plan edit`, `plan move`, `entry edit` | CI run 47638388966 (plan edit and move) | `entry edit` by UI |
+| Windows shell (Rust: tray, hotkeys, toasts, startup) | Tray image path, wrap-up reminder toast, hotkey line (run 47623324273) | 22 of 24 tray mark states, startup sign-in |
+| Windows UI (web, rewrite) on the real store | Capture, log, plan add and done, Insights, Proof export and verify, all surviving reload | Inbox, seal, panel keys, settings clicks (e2e added, awaiting run). Recap, Sheets, Tempo, first run still use demo data. |
+| Presence from the System event log, BitLocker check | Event log reader (2 spans, run 47665257372). BitLocker on the admin path only | BitLocker without admin |
+
+Pixel parity: web mean 88.1% over 64 comparisons, measured earlier by the pixel-diff harness, not re-run since. See `docs/AUDIT.md` and `docs/PARITY-CHECKLIST.md`.
 
 ## Requirements (target)
 
