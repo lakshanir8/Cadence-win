@@ -116,4 +116,27 @@ import Testing
         #expect(result.stdout.contains("warn  private files"), "stdout: \(result.stdout)")
         #expect(result.stdout.contains("backups/old.db") && result.stdout.contains("exports/p.json"))
     }
+
+    /// Windows twin of existingFoldersAreTightenedToOwnerOnly. On Windows existing folders are rewritten only when
+    /// CADENCE_RESTRICT_ACL=1 (a deliberate default, see docs/AUDIT.md); with it, a folder Everyone could read is
+    /// limited to this user. UNTESTED on Windows until CI.
+    @Test(.enabled(if: isWindowsPlatform))
+    func windowsExistingFoldersAreTightenedToOwnerOnlyWhenAsked() throws {
+        defer { cli.remove() }
+        try cli.run(["rebuild"])
+        let root = ProcessInfo.processInfo.environment["SystemRoot"] ?? "C:\\Windows"
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: root + "\\System32\\icacls.exe")
+        process.arguments = [cli.home.path.replacingOccurrences(of: "/", with: "\\"), "/grant", "*S-1-1-0:(OI)(CI)RX"]
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        #expect(process.terminationStatus == 0, "icacls grant")
+        let loose = try cli.run(["doctor"])
+        #expect(loose.stdout.contains("warn  folders"), "precondition, stdout: \(loose.stdout)")
+        try cli.run(["today"], environment: ["CADENCE_RESTRICT_ACL": "1"])
+        let tight = try cli.run(["doctor"])
+        #expect(tight.stdout.contains("ok    folders"), "stdout: \(tight.stdout)")
+    }
 }

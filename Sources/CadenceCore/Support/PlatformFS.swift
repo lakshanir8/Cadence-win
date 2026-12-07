@@ -126,6 +126,9 @@ enum PlatformFS {
             // would leave a folder nobody, including this user, can open.
             guard icacls(["/grant:r", "\(account):(OI)(CI)F"]) || icacls(["/grant:r", "\(user):(OI)(CI)F"]) else { return }
             _ = icacls(["/inheritance:r"])
+            // Cutting inheritance keeps explicit entries, so an Everyone, Users or Authenticated Users grant given earlier
+            // would stay. Remove them by SID, so "limited to this user" is true of an existing folder too.
+            _ = icacls(["/remove:g", "*S-1-1-0", "*S-1-5-32-545", "*S-1-5-11"])
         #endif
     }
 

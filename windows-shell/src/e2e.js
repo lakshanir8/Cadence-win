@@ -89,6 +89,20 @@
         await sleep(800);
         st.r.recap_week_figure_matches_cli = want == null ? /nothing|no data|-/i.test(txt()) : txt().includes(String(want));
         if (!st.r.recap_week_figure_matches_cli) st.r.recap_state = 'want=' + want + ' text=' + txt().slice(0, 200).replace(/\s+/g, ' ');
+        // Earlier list, delivered and beyond frames, and the 1:1 default, each checked against the CLI or the clock.
+        const D = document.documentElement.dataset;
+        const ymdLocal = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const back = new Date(); back.setDate(back.getDate() - 14);
+        st.r.recap_oneonone_default_two_weeks_back = D.recapOneOnOne === ymdLocal(back);
+        st.r.recap_earlier_has_four_rows = D.recapEarlier === '4' && document.querySelectorAll('.rch-earlier .rch-row').length === 4;
+        st.r.recap_week_has_delivered_and_beyond_frames = /What you delivered\|Beyond the plan/.test(D.recapWeekFrames || '');
+        try {
+          const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+          const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['query', '--from', ymdLocal(mon), '--to', ymdLocal(new Date()), '--status', 'accepted', '--kind', 'pr.merged', '--kind', 'shipped', '--json']) })).json();
+          const n = (JSON.parse(rr.out).entries || []).length;
+          st.r.recap_delivered_count_matches_cli = D.recapWeekDelivered === String(n);
+          if (!st.r.recap_delivered_count_matches_cli) st.r.recap_delivered_state = 'cli=' + n + ' ui=' + D.recapWeekDelivered;
+        } catch (e) { st.r.recap_delivered_count_matches_cli = 'cli failed ' + e; }
         st.phase = 'firstrun'; save(); location.search = '?screen=firstrun'; return;
       }
       if (st.phase === 'firstrun') {
@@ -111,15 +125,17 @@
       if (st.phase === 'sheetwrap') {
         await until(() => document.documentElement.dataset.store === 'real');
         await until(() => !!document.querySelector('[data-sheet=wrap]'), 15000);
-        await sleep(800);
-        let guard = 0, sawB = false, sawA = false;
+        await until(() => ['task', 'ready'].includes(document.querySelector('[data-sheet=wrap]')?.dataset.step), 15000);
+        await sleep(500);
+        let guard = 0, sawB = false, sawA = false; const seenTitles = [];
         while (document.querySelector('[data-sheet=wrap]')?.dataset.step === 'task' && guard++ < 12) {
-          const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || '';
+          const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || ''; seenTitles.push(title.slice(0, 40));
           if (title.includes('Sheet probe B')) { sawB = true; document.querySelector('[data-act=move]').click(); await sleep(400); const rb = document.querySelector('[data-reason=Blocked]'); if (rb) rb.click(); }
           else { if (title.includes('Sheet probe A')) sawA = true; document.querySelector('[data-act=done]').click(); }
           await sleep(2200);
         }
         st.r.sheet_wrap_saw_both = sawA && sawB;
+        if (!(sawA && sawB)) st.r.sheet_wrap_titles = seenTitles.join(' | ').slice(0, 300);
         st.r.sheet_wrap_reached_ready = document.querySelector('[data-sheet=wrap]')?.dataset.step === 'ready';
         try {
           const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['plan', 'list', '--json']) })).json();

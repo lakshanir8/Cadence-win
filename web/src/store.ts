@@ -225,6 +225,16 @@ export async function summaryRangeReal(range: string): Promise<any | null> {
   return cliJson(['summary', '--range', range]);
 }
 
+/// Accepted entries of the given kinds or families over a range of days, from `cadence query`. Null when there is no real store.
+export async function queryRangeReal(from: string, to: string, opts: { kinds?: string[]; families?: string[] } = {}): Promise<any[] | null> {
+  if (!backend.real) return null;
+  const args = ['query', '--from', from, '--to', to, '--status', 'accepted'];
+  for (const k of opts.kinds ?? []) args.push('--kind', k);
+  for (const f of opts.families ?? []) args.push('--family', f);
+  const v = await cliJson(args);
+  return v ? (v.entries ?? []) : null;
+}
+
 /// First run, Finish: registers the Windows startup task that runs the collectors (the Mac app registers its launch agent).
 export async function finishSetupReal(): Promise<{ ok: boolean; detail: string } | null> {
   if (!backend.real) return null;
