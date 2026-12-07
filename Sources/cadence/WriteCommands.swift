@@ -133,7 +133,7 @@ struct DayCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "day", abstract: "Day start, end, leave, holidays, wrap-up, reopening and the day view.",
         subcommands: [
-            DayStart.self, DayEnd.self, DayLeave.self, DayHoliday.self, DayShow.self, DaySeal.self, DayReopen.self,
+            DayStart.self, DayEnd.self, DayLeave.self, DayHoliday.self, DayNote.self, DayShow.self, DaySeal.self, DayReopen.self,
             DayHistory.self,
         ])
 }
@@ -213,6 +213,27 @@ struct DayHoliday: ParsableCommand {
             let view = try journal.dayView(day)
             return Rendered(
                 human: "Marked \(view.day.date) as \(Format.kind(view.day.kind))", json: ["day": view.day.json])
+        }
+    }
+}
+
+struct DayNote: ParsableCommand {
+    static let configuration = CommandConfiguration(
+        commandName: "note", abstract: "Note a fact about a day, such as on call. A flag left out stays unchanged.")
+
+    @OptionGroup var output: OutputOptions
+    @Option(help: "Day as YYYY-MM-DD. Default: today.") var date: String?
+    @Flag(help: "Mark the day as on call.") var onCall = false
+
+    func run() throws {
+        try output.run { context in
+            let day = try Args.date(date)
+            let journal = try context.openJournal()
+            let target = day ?? journal.today()
+            try journal.note(target, onCall: onCall ? true : nil, actor: .cli)
+            let view = try journal.dayView(target)
+            return Rendered(
+                human: "Noted \(view.day.date)\(onCall ? " as on call" : "")", json: ["day": view.day.json])
         }
     }
 }

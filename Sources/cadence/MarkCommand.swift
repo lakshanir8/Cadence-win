@@ -14,17 +14,21 @@ struct MarkCommand: ParsableCommand {
 
     @OptionGroup var output: OutputOptions
 
+    @Option(name: .customLong("for"), help: "Read the mark for a day as YYYY-MM-DD instead of today; the clock stays now.")
+    var forDay: String?
+
     func run() throws {
         try output.run { context in
             let now = context.clock.now()
+            let forDay = try Args.date(self.forDay, option: "for")
             let placeholder = LocalDate(year: 1970, month: 1, day: 1)!
-            var input = DayStory.Input(date: placeholder)
+            var input = DayStory.Input(date: forDay ?? placeholder)
             if !FileManager.default.fileExists(atPath: context.roots.database.path) {
                 input.firstRun = true
             } else {
                 do {
                     let journal = try context.openReadJournal()
-                    let day = try journal.dayContext(at: now)
+                    let day = try journal.dayContext(on: forDay, at: now)
                     input = day.storyInput(at: now)
                 } catch {
                     input.storeProblem = true
@@ -40,6 +44,9 @@ struct MarkCommand: ParsableCommand {
                     "sentence": .string(story.sentence), "voice": .string(story.voice),
                     "planned": .int(Int64(input.planned)), "resolved": .int(Int64(input.resolved)),
                     "items": .int(Int64(input.items)),
+                    "counted_workdays": .int(Int64(input.countedWorkdays)),
+                    "usual_low": input.usualByNow.map { .int(Int64($0.lowerBound)) } ?? .null,
+                    "usual_high": input.usualByNow.map { .int(Int64($0.upperBound)) } ?? .null,
                 ])
         }
     }

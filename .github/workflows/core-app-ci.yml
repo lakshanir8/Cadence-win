@@ -376,6 +376,56 @@ jobs:
           $tid = ((& $cli plan list --json | ConvertFrom-Json).tasks | Where-Object { $_.title -eq 'mark probe two' } | Select-Object -First 1).id
           & $cli plan done $tid --json | Out-Null
           Scenario 'demo history, the task done' $h @('plan_settled','weekend','yesterday_open','closed_unsealed') $false
+          # On call: a real day.noted fact on the demo history. A weekend day-off wins first, by the same order the Mac uses.
+          # The cadence day (04:00 boundary) can differ from the runner's calendar day, so read it from the CLI itself.
+          $h = Fresh 'oncall'; $env:CADENCE_HOME = $h; & $cli demo seed 2>&1 | Out-Null; & $cli config set reminders '[]' 2>&1 | Out-Null
+          $cdow = ([datetime]((& $cli today --json | ConvertFrom-Json).day.date)).DayOfWeek
+          $isWeekend = ($cdow -eq 'Saturday' -or $cdow -eq 'Sunday')
+          & $cli day note --on-call --json | Out-Null
+          $expectCall = 'on_call'; if ($isWeekend) { $expectCall = 'weekend' }
+          Scenario 'on call today (day note)' $h @($expectCall) $true
+          # The last workday left unsealed and today quiet: yesterday_open while its grace runs, closed_unsealed after.
+          $h = Fresh 'prevday'; $env:CADENCE_HOME = $h
+          $ctoday = ([datetime]((& $cli today --json | ConvertFrom-Json).day.date)).Date
+          $pd = $ctoday.AddDays(-1)
+          while ($pd.DayOfWeek -eq 'Saturday' -or $pd.DayOfWeek -eq 'Sunday') { $pd = $pd.AddDays(-1) }
+          & $cli log "mark probe previous workday" --date $pd.ToString('yyyy-MM-dd') --json | Out-Null
+          $expectPrev = 'closed_unsealed'; if ((Get-Date) -lt $pd.AddDays(2)) { $expectPrev = 'yesterday_open' }
+          Scenario 'last workday left unsealed' $h @($expectPrev) $true
+          # Weekend: read the mark for a Saturday on purpose (mark --for keeps the real clock).
+          $h = Fresh 'weekend'; $env:CADENCE_HOME = $h; & $cli today --json | Out-Null
+          $sat = (Get-Date).Date; while ($sat.DayOfWeek -ne 'Saturday') { $sat = $sat.AddDays(1) }
+          $env:CADENCE_HOME = $h
+          $r = (& $cli mark --for $sat.ToString('yyyy-MM-dd') --json 2>&1 | Out-String)
+          try { $got = ($r | ConvertFrom-Json).state } catch { $got = "unreadable: $r" }
+          $ok = ($got -eq 'weekend')
+          $rows += "weekend read for a Saturday`tweekend`t$got`t$(if ($ok) { 'ok' } else { 'DIFFERENT' })"
+          if (-not $ok) { $bad += 'weekend read for a Saturday' }
+          # In rhythm, fewer and more than usual: read the usual-by-now band the CLI reports, then log against it.
+          function RhythmStore($name) { $dir = Fresh $name; $env:CADENCE_HOME = $dir; & $cli demo seed 2>&1 | Out-Null; & $cli config set reminders '[]' 2>&1 | Out-Null; $dir }
+          function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { & $cli log "mark probe rhythm $tag $_" --json | Out-Null } }
+          $h = RhythmStore 'rhythm-in'
+          $m = (& $cli mark --json | ConvertFrom-Json)
+          if ($null -eq $m.usual_low) {
+            LogN 1 'in'
+            $expectIn = $(if ($isWeekend) { 'weekend' } else { 'in_rhythm' })
+            Scenario 'no usual band yet, one item is in rhythm' $h @($expectIn) $false
+          } else {
+            $low = [int]$m.usual_low; $high = [int]$m.usual_high
+            $sane = ($low -ge 1 -and $high -ge $low)
+            $t = $low; if ($t -lt 1) { $t = 1 }; if ($t -gt $high) { $t = $high }
+            LogN $t 'in'
+            $expectIn = $(if ($isWeekend) { 'weekend' } else { 'in_rhythm' })
+            Scenario "in rhythm ($t items inside $low..$high by now)" $h @($expectIn) $sane
+            $h = RhythmStore 'rhythm-fewer'
+            if ($low -ge 2) { LogN ($low - 1) 'fewer'; $expectFewer = 'fewer_than_usual'; $fewerName = "fewer than usual ($($low - 1) items under a low of $low)"; $fewerHard = $sane } else { LogN 1 'fewer'; $expectFewer = 'in_rhythm'; $fewerName = "fewer unreachable (usual low $low under 2), one item is in rhythm"; $fewerHard = $false }
+            if ($isWeekend) { $expectFewer = 'weekend' }
+            Scenario $fewerName $h @($expectFewer) $fewerHard
+            $h = RhythmStore 'rhythm-more'
+            LogN ($high + 2) 'more'
+            $expectMore = $(if ($isWeekend) { 'weekend' } else { 'more_than_usual' })
+            Scenario "more than usual ($($high + 2) items over a high of $high)" $h @($expectMore) $sane
+          }
           $rows | ForEach-Object { Write-Host $_ }
           "scenario`texpected`tobserved`tresult" | Out-File out/e2e-mark-states.txt
           $rows | Out-File -Append out/e2e-mark-states.txt

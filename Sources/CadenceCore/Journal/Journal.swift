@@ -465,6 +465,14 @@ public final class Journal {
         }
     }
 
+    /// Notes a day, such as on call. A nil flag leaves that fact unchanged. The CLI and the app replace what is there.
+    public func note(_ day: LocalDate, onCall: Bool?, actor: Actor) throws(CadenceError) {
+        let noted = DayNoted(day: day.description, tz: try zone(of: day).identifier, onCall: onCall)
+        try store.transact { () throws(CadenceError) -> Void in
+            try self.append([EventPayload.dayNoted(noted).draft(actor: actor)])
+        }
+    }
+
     /// Records the ticket rules in force as `config.classifier` (digests only, never the pattern text), but only
     /// when they differ from the last recorded rules, or from the defaults when none was recorded. Returns
     /// whether an event was written.
