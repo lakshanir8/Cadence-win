@@ -325,6 +325,14 @@ jobs:
         working-directory: windows-shell
         run: |
           $env:CADENCE_HOME = "$env:RUNNER_TEMP\e2e-home"
+          $cliE = "$PWD/target/release/cadence.exe"
+          $mcpIn = @(
+            '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"0"}}}',
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}',
+            '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"log_entries","arguments":{"dry_run":false,"entries":[{"text":"E2E inbox probe"}]}}}') -join "`n"
+          $mcpIn | & $cliE mcp 2>&1 | Tee-Object "$PWD/out/e2e-mcp-propose.txt"
+          $ib = & $cliE inbox list --json | ConvertFrom-Json
+          Write-Host ("inbox before page test: " + (@($ib.entries) | Measure-Object).Count)
           $f = "$PWD/out/e2e-result.txt"
           $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--e2e', $f -PassThru
           $p.WaitForExit(90000) | Out-Null
@@ -344,6 +352,13 @@ jobs:
             task_in_sqlite  = ($null -ne $task)
             task_status     = $task.status
           }
+          $ibAfter = & $cli inbox list --json | ConvertFrom-Json
+          $qa = & $cli query --search "E2E inbox probe" --status accepted --json | ConvertFrom-Json
+          $td = & $cli today --json | ConvertFrom-Json
+          $res.inbox_probe_left_inbox = (-not (@($ibAfter.entries) | Where-Object { $_.title -like '*E2E inbox probe*' }))
+          $res.inbox_probe_in_log = (@($qa.entries).Count -ge 1)
+          $res.day_sealed = ($null -ne $td.day.sealed_at)
+          if (-not $res.inbox_probe_left_inbox -or -not $res.inbox_probe_in_log -or -not $res.day_sealed) { $res | ConvertTo-Json | Write-Host; Write-Host "inbox accept or seal not in the store"; exit 1 }
           $res | ConvertTo-Json | Tee-Object out/e2e-ground-truth.txt
           & $cli verify 2>&1 | Tee-Object out/e2e-verify.txt
           & $cli doctor 2>&1 | Tee-Object out/e2e-doctor.txt

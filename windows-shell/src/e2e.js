@@ -46,6 +46,26 @@
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.insights_from_real_summary = await until(() => document.documentElement.dataset.insights === 'real' && /of your plan got done|nothing planned yet/i.test(txt()), 15000);
         if (!st.r.insights_from_real_summary) st.r.insights_state = 'dataset=' + document.documentElement.dataset.insights + ' text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
+        st.phase = 'inbox'; save(); location.search = '?screen=log'; return;
+      }
+      if (st.phase === 'inbox') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        st.r.inbox_proposal_shown = await until(() => txt().includes('E2E inbox probe'), 15000);
+        const acc = [...document.querySelectorAll('button.li-p')].find((b) => /accept/i.test(b.textContent));
+        if (acc) acc.click();
+        st.r.inbox_accept_clicked = !!acc;
+        await sleep(3000);
+        if (!st.r.inbox_proposal_shown || !acc) st.r.inbox_state = 'text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
+        st.phase = 'seal'; save(); location.search = '?screen=today'; return;
+      }
+      if (st.phase === 'seal') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        const wrapBtn = await (async () => { await until(() => [...document.querySelectorAll('button')].some((b) => /^wrap up$/i.test(b.textContent.trim())), 15000); return [...document.querySelectorAll('button')].find((b) => /^wrap up$/i.test(b.textContent.trim())); })();
+        st.r.wrap_button_found = !!wrapBtn;
+        if (wrapBtn) { wrapBtn.click(); await sleep(500); const seal = [...document.querySelectorAll('button')].find((b) => /seal the day/i.test(b.textContent)); st.r.seal_button_found = !!seal; if (seal) seal.click(); }
+        st.r.seal_shown = await until(() => /sealed/i.test(txt()), 10000);
+        if (!st.r.seal_shown) st.r.seal_state = 'text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
+        await sleep(1500);
         SS.removeItem(K); done();
       }
     } catch (e) { st.errs.push('test exception ' + e); save(); SS.removeItem(K); done(); }
