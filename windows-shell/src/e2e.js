@@ -57,7 +57,7 @@
         st.r.inbox_dismiss_clicked = !!dis; if (dis) dis.click();
         await sleep(2500);
         st.r.inbox_dismiss_gone = !txt().includes('E2E dismiss probe');
-        try { const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['inbox', 'list', '--json']) })).json(); st.r.inbox_dismiss_cli_view = (rr.out || '').includes('E2E dismiss probe') ? 'still listed' : 'not listed'; if (rr.code !== 0) st.r.inbox_dismiss_cli_err = rr.err.slice(0, 120); } catch (e) { st.r.inbox_dismiss_cli_view = 'fetch failed ' + e; }
+        try { const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['inbox', 'list', '--json']) })).json(); st.r.inbox_dismiss_cli_not_listed = !(rr.out || '').includes('E2E dismiss probe'); if (rr.code !== 0) st.r.inbox_dismiss_cli_err = rr.err.slice(0, 120); } catch (e) { st.r.inbox_dismiss_cli_not_listed = 'fetch failed ' + e; }
         const acc = rowBtn('E2E inbox probe', 'button.li-p');
         if (acc) acc.click();
         st.r.inbox_accept_clicked = !!acc;
