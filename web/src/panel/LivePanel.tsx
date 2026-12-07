@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
 import { actions, useDemo } from '../store';
-import { markPng, pickState } from './trayMark';
+import { markPng, pickState, runMarkTest } from './trayMark';
 
 export const ipc = (msg: string) => { const w = window as any; if (w.ipc) w.ipc.postMessage(msg); else if (msg.startsWith('open|')) window.open(`?screen=${msg.slice(5)}`, '_blank'); };
 
@@ -54,6 +54,7 @@ export function LivePanel() {
     const bar = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     void markPng(form, bar).then((b64) => ipc(`icon|${name}|${b64}`)).catch((e) => ipc(`icon-fail|${String(e)}`));
   }, [d, paused, inbox]);
+  useEffect(() => { if (new URLSearchParams(location.search).get('marktest')) void runMarkTest((m) => ipc(m)); }, []);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;
   const logged = d.entries.filter((e) => e.day === 'Today' && e.status === 'log').length;

@@ -399,10 +399,18 @@ jobs:
           Stop-Process -Id $rp.Id -Force -ErrorAction SilentlyContinue
           Remove-Item Env:CADENCE_REMINDER_TEST -ErrorAction SilentlyContinue
           $tl = "$PWD/out/tray-selftest.log"
+          $env:CADENCE_MARKTEST = '1'
           $tp = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--selftest', $tl -PassThru
           Start-Sleep -Seconds 55
           Stop-Process -Id $tp.Id -Force -ErrorAction SilentlyContinue
           if (Test-Path $tl) { Select-String -Path $tl -Pattern 'mark image' | Select-Object -First 8 | ForEach-Object { $_.Line } | Tee-Object out/e2e-tray-marks.txt }
+          Remove-Item Env:CADENCE_MARKTEST -ErrorAction SilentlyContinue
+          $want = 'Capture paused','Sealed','Weekend','Morning, not planned','Planned, not started','In rhythm','Plan settled'
+          $seen = @(Select-String -Path $tl -Pattern 'mark image' | ForEach-Object { $_.Line })
+          $missing = @($want | Where-Object { $n = $_; -not ($seen | Where-Object { $_ -like "*mark image $n" }) })
+          Write-Host ("tray mark states seen: " + ($want.Count - $missing.Count) + " of " + $want.Count + "; missing: " + ($missing -join ', '))
+          "states seen: $($want.Count - $missing.Count) of $($want.Count); missing: $($missing -join ', ')" | Out-File out/e2e-tray-states.txt
+          if ($missing.Count -gt 0) { Write-Host "not all mapped tray states reached the tray"; exit 1 }
           if (-not (Test-Path out/e2e-tray-marks.txt) -or -not (Get-Content out/e2e-tray-marks.txt -Raw)) { Write-Host "no 24-state mark image reached the tray"; Select-String -Path $tl -Pattern 'mark' | Select-Object -First 10 | ForEach-Object { $_.Line }; exit 1 }
           $rf = Join-Path $env:TEMP 'cadence-reminder.txt'
           if (Test-Path $rf) { Get-Content $rf | Tee-Object out/e2e-reminder.txt } else { Write-Host "reminder did not fire"; "no reminder" | Out-File out/e2e-reminder.txt; exit 1 }

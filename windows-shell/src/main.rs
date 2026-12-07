@@ -592,7 +592,8 @@ fn main() {
     let builder = builder.with_skip_taskbar(true);
     let panel = builder.build(&event_loop).expect("panel window");
     round_corners(&panel);
-    let panel_view = webview(&panel, "cadence://localhost/index.html?app=panel", "", proxy.clone(), true);
+    let panel_url = if std::env::var("CADENCE_MARKTEST").is_ok() { "cadence://localhost/index.html?app=panel&marktest=1" } else { "cadence://localhost/index.html?app=panel" };
+    let panel_view = webview(&panel, panel_url, "", proxy.clone(), true);
     let panel_id: WindowId = panel.id();
 
     let log = selftest.as_ref().and_then(|p| std::fs::File::create(p).ok());

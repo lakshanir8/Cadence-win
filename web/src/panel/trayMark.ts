@@ -38,3 +38,18 @@ export async function markPng(form: Form, bar: Bar): Promise<string> {
     return c.toDataURL('image/png').split(',')[1];
   } finally { URL.revokeObjectURL(url); }
 }
+
+/// Test hook (shell started with CADENCE_MARKTEST): draws every state the app can pick from the day's data, one after
+/// another, so CI can see each image reach the tray. The real day is not used.
+export async function runMarkTest(send: (m: string) => void): Promise<void> {
+  const base: DayFacts = { planned: 0, resolved: 0, entries: 0, sealed: false, paused: false, weekend: false };
+  const cases: DayFacts[] = [
+    { ...base, paused: true }, { ...base, sealed: true }, { ...base, weekend: true }, { ...base },
+    { ...base, planned: 3 }, { ...base, planned: 4, resolved: 2 }, { ...base, planned: 2, resolved: 2 },
+  ];
+  for (const c of cases) {
+    const { name, form } = pickState(c);
+    try { send(`icon|${name}|${await markPng(form, 'light')}`); } catch (e) { send(`icon-fail|${String(e)}`); }
+    await new Promise((r) => setTimeout(r, 700));
+  }
+}
