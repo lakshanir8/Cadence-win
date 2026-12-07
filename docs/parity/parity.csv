@@ -38,7 +38,7 @@ CadenceUI/Mark (24 tray states),ported untested,2 of 24 reach the tray (run 4766
 CadenceUI/Panel,ported untested,tray click path tested on UI line; keys untested
 CadenceUI/Presence (UI),not ported,"CLI reader done, no UI"
 CadenceUI/Proof,ported+tested,"export + verify, passed, run 47665257372"
-CadenceUI/Recap,demo data,still demo data
+CadenceUI/Recap,ported+tested (real store),"hub weekly/monthly/1:1 from cadence summary (run 47762283094); Earlier list + delivered/beyond frames + 1:1 default two weeks back proven in run 47878012138 on ws/win-app-recap"
 CadenceUI/Settings,ported untested,sounds + notification titles saved to config; clicks untested; other toggles in localStorage
 CadenceUI/Sheets,demo data,demo
 CadenceUI/Sound,ported untested,"web audio, not tested in CI"

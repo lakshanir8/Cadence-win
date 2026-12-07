@@ -89,6 +89,20 @@
         await sleep(800);
         st.r.recap_week_figure_matches_cli = want == null ? /nothing|no data|-/i.test(txt()) : txt().includes(String(want));
         if (!st.r.recap_week_figure_matches_cli) st.r.recap_state = 'want=' + want + ' text=' + txt().slice(0, 200).replace(/\s+/g, ' ');
+        // Earlier list, delivered and beyond frames, and the 1:1 default, each checked against the CLI or the clock.
+        const D = document.documentElement.dataset;
+        const ymdLocal = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        const back = new Date(); back.setDate(back.getDate() - 14);
+        st.r.recap_oneonone_default_two_weeks_back = D.recapOneOnOne === ymdLocal(back);
+        st.r.recap_earlier_has_four_rows = D.recapEarlier === '4' && document.querySelectorAll('.rch-earlier .rch-row').length === 4;
+        st.r.recap_week_has_delivered_and_beyond_frames = /What you delivered\|Beyond the plan/.test(D.recapWeekFrames || '');
+        try {
+          const mon = new Date(); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
+          const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['query', '--from', ymdLocal(mon), '--to', ymdLocal(new Date()), '--status', 'accepted', '--kind', 'pr.merged', '--kind', 'shipped', '--json']) })).json();
+          const n = (JSON.parse(rr.out).entries || []).length;
+          st.r.recap_delivered_count_matches_cli = D.recapWeekDelivered === String(n);
+          if (!st.r.recap_delivered_count_matches_cli) st.r.recap_delivered_state = 'cli=' + n + ' ui=' + D.recapWeekDelivered;
+        } catch (e) { st.r.recap_delivered_count_matches_cli = 'cli failed ' + e; }
         st.phase = 'firstrun'; save(); location.search = '?screen=firstrun'; return;
       }
       if (st.phase === 'firstrun') {
