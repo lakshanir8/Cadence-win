@@ -46,7 +46,7 @@
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.insights_from_real_summary = await until(() => document.documentElement.dataset.insights === 'real' && /of your plan got done|nothing planned yet/i.test(txt()), 15000);
         if (!st.r.insights_from_real_summary) st.r.insights_state = 'dataset=' + document.documentElement.dataset.insights + ' text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
-        st.phase = 'inbox'; save(); location.search = '?screen=log'; return;
+        st.phase = 'inbox'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'inbox') {
         await until(() => document.documentElement.dataset.store === 'real');
@@ -56,7 +56,7 @@
         st.r.inbox_accept_clicked = !!acc;
         await sleep(3000);
         if (!st.r.inbox_proposal_shown || !acc) st.r.inbox_state = 'text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
-        st.phase = 'seal'; save(); location.search = '?screen=today'; return;
+        st.phase = 'seal'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'seal') {
         await until(() => document.documentElement.dataset.store === 'real');
