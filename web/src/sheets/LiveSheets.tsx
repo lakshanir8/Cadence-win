@@ -50,9 +50,10 @@ function WrapLive() {
   const [open, setOpen] = useState<typeof tasks | null>(null);
   useEffect(() => {
     if (open !== null) return;
+    // Take the list once the open tasks have stopped changing for 1.5 s (the real store can answer in more than one
+    // step), or after 4 s with none.
     const o = tasks.filter((t) => t.s === 'open');
-    if (o.length) { setOpen(o); return; }
-    const h = setTimeout(() => setOpen(tasks.filter((t) => t.s === 'open')), 4000);
+    const h = setTimeout(() => setOpen(o), o.length ? 1500 : 4000);
     return () => clearTimeout(h);
   }, [tasks, open]);
   const [step, setStep] = useState<Step>({ s: 'task', i: 0 });

@@ -127,14 +127,15 @@
         await until(() => !!document.querySelector('[data-sheet=wrap]'), 15000);
         await until(() => ['task', 'ready'].includes(document.querySelector('[data-sheet=wrap]')?.dataset.step), 15000);
         await sleep(500);
-        let guard = 0, sawB = false, sawA = false;
+        let guard = 0, sawB = false, sawA = false; const seenTitles = [];
         while (document.querySelector('[data-sheet=wrap]')?.dataset.step === 'task' && guard++ < 12) {
-          const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || '';
+          const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || ''; seenTitles.push(title.slice(0, 40));
           if (title.includes('Sheet probe B')) { sawB = true; document.querySelector('[data-act=move]').click(); await sleep(400); const rb = document.querySelector('[data-reason=Blocked]'); if (rb) rb.click(); }
           else { if (title.includes('Sheet probe A')) sawA = true; document.querySelector('[data-act=done]').click(); }
           await sleep(2200);
         }
         st.r.sheet_wrap_saw_both = sawA && sawB;
+        if (!(sawA && sawB)) st.r.sheet_wrap_titles = seenTitles.join(' | ').slice(0, 300);
         st.r.sheet_wrap_reached_ready = document.querySelector('[data-sheet=wrap]')?.dataset.step === 'ready';
         try {
           const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['plan', 'list', '--json']) })).json();
