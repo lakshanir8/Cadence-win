@@ -130,7 +130,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build the cadence CLI
-        run: swift build --product cadence 2>&1 | tail -5
+        run: |
+          set -o pipefail
+          # This branch has no Mac UI sources; drop the macOS-only targets so the CLI and core build.
+          python3 - <<'PY'
+          import re
+          s = open('Package.swift').read()
+          s = re.sub(r'#if os\(macOS\).*?#endif\n', '', s, flags=re.S)
+          open('Package.swift', 'w').write(s)
+          PY
+          swift build --product cadence 2>&1 | tail -8
       - name: doctor, and the FileVault line (admin runner user and a fresh non-admin user)
         run: |
           mkdir -p out
