@@ -29,9 +29,9 @@ const Hand = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" s
 
 type Src = { title: string; cmd: string; reads: string; tone: 'ok' | 'warn' | 'mute'; icon: string; state: string; action: string };
 const SOURCES: Src[] = [
-  { title: 'Claude Code', cmd: `${HELPER} collect claude-code-transcripts --since {since} --until {until} --name claude-code`, reads: "Every hour. Reads token counts from Claude Code's transcripts on this Mac. No code or prompts.", tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
+  { title: 'Claude Code', cmd: `${HELPER} collect claude-code-transcripts --since {since} --until {until} --name claude-code`, reads: "Every hour. Reads token counts from Claude Code's transcripts on this PC. No code or prompts.", tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
   { title: 'genai-endpoint', cmd: '/usr/bin/curl -fsS --max-time 20 http://127.0.0.1:8080/usage?from={since}&to={until}', reads: 'Daily at 17:10. Reads what your command prints, through the map maps/genai-endpoint.json.', tone: 'mute', icon: 'hand', state: 'Needs approval', action: 'Approve' },
-  { title: 'GitHub', cmd: `${HELPER} collect github --since {since} --until {until} --name github --gh /opt/homebrew/bin/gh`, reads: 'Every 30 min. Reads your PRs and reviews through gh on git.example.com.', tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
+  { title: 'GitHub', cmd: `${HELPER} collect github --since {since} --until {until} --name github --gh gh.exe`, reads: 'Every 30 min. Reads your PRs and reviews through gh on git.example.com.', tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
   { title: 'oncall', cmd: '/Users/you/bin/acme-oncall.sh {since} {until}', reads: 'Every hour. Reads the envelope your command prints.', tone: 'warn', icon: 'exclamationmark.triangle', state: 'Failed 3 times in a row', action: 'Run now' },
 ];
 
@@ -106,13 +106,13 @@ function PaneBody({ pane }: { pane: Pane }) {
       <Row title="Private notes" detail="Private notes only ever appear in a proof as a digest."><Val>Always private</Val></Row>
       <Row title="Hide titles on the lock screen" detail="Notifications show counts only, so there is nothing to hide."><Switch on label="Hide titles on the lock screen" disabled /></Row>
       <Row title="Presence"><Val>Timestamps only, never apps or window titles</Val></Row>
-      <Row title="Encrypted at rest"><Val>FileVault is on</Val></Row>
+      <Row title="Encrypted at rest"><Val>BitLocker is on</Val></Row>
     </>;
     case 'Data': return <>
-      <Row title="Your log"><Val>~/Library/Application Support/Cadence</Val></Row>
+      <Row title="Your log"><Val>%LOCALAPPDATA%\CadenceWin</Val></Row>
       <Row title="Size"><Val>4.3 MB</Val></Row>
       <Row title="Latest backup"><Val>Today. 14 daily and 8 weekly kept.</Val></Row>
-      <div className="st-btns"><button type="button" className="st-btn">Back up now</button><button type="button" className="st-btn">Show in Finder</button><button type="button" className="st-btn">Restore from a backup</button></div>
+      <div className="st-btns"><button type="button" className="st-btn">Back up now</button><button type="button" className="st-btn">Show in Explorer</button><button type="button" className="st-btn">Restore from a backup</button></div>
       <Hint>Quitting never deletes anything, and uninstalling leaves your data in place.</Hint>
     </>;
     case 'About': return <>

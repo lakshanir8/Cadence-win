@@ -1,5 +1,6 @@
 // The working menu-bar panel: same chrome as the static Panel, driven by the demo store. In the Windows app it is
 // the tray popup; the footer buttons ask the shell (window.ipc) to open the full screens in their own window.
+import { performFailureAction } from '../failure/failureActions'
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
 import { actions, useDemo } from '../store';
@@ -54,7 +55,7 @@ export function LivePanel() {
     const bar = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     void markPng(form, bar).then((b64) => ipc(`icon|${name}|${b64}`)).catch((e) => ipc(`icon-fail|${String(e)}`));
   }, [d, paused, inbox]);
-  useEffect(() => { if (new URLSearchParams(location.search).get('marktest')) void runMarkTest((m) => ipc(m)); }, []);
+  useEffect(() => { if (new URLSearchParams(location.search).get('marktest')) { void runMarkTest((m) => ipc(m)); performFailureAction('copyText', { unsavedText: 'cadence failure copy test' }); } }, []);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;
   const logged = d.entries.filter((e) => e.day === 'Today' && e.status === 'log').length;

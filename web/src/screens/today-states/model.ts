@@ -181,7 +181,7 @@ function build(d: In): Model {
     case 'sick': headline = 'You are off sick.'; sentence = 'Nothing is expected today. Rest up.'; break;
     case 'holiday': headline = 'It is a holiday.'; sentence = 'Nothing is expected today.'; break;
     case 'weekend': headline = 'It is the weekend.'; sentence = 'Anything you log shows as a small mark, and it never counts toward your workdays.'; break;
-    case 'first_run': headline = 'Hello. I keep time for your work.'; sentence = 'Your work log lives on this Mac. A few steps and we are ready.'; break;
+    case 'first_run': headline = 'Hello. I keep time for your work.'; sentence = 'Your work log lives on this PC. A few steps and we are ready.'; break;
     case 'first_sync': {
       const i = d.importing!;
       headline = 'Your history is coming in.';
