@@ -121,3 +121,46 @@ jobs:
         with:
           name: realworld-logs
           path: C:\cadtest-out\
+
+  macos-reference:
+    # The same checks on the original's own platform (free: this repo is public), to compare with the Windows job.
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the cadence CLI
+        run: swift build --product cadence 2>&1 | tail -5
+      - name: doctor, and the FileVault line (admin runner user and a fresh non-admin user)
+        run: |
+          mkdir -p out
+          export CADENCE_HOME="$PWD/out/home"
+          sw_vers | tee out/sw_vers.txt
+          fdesetup status 2>&1 | tee out/fdesetup-raw.txt || true
+          .build/debug/cadence doctor 2>&1 | tee out/doctor-runner.txt || true
+          grep -i 'filevault' out/doctor-runner.txt | tee out/mac-filevault-line.txt || true
+          sudo sysadminctl -addUser cadtest -password 'Cad-test-9x' 2>&1 | tail -2 || true
+          chmod -R a+rX .build 2>/dev/null; chmod a+rwx out
+          sudo -u cadtest -H env CADENCE_HOME=/tmp/cadtest-home "$PWD/.build/debug/cadence" doctor 2>&1 | tee out/doctor-standard.txt || true
+          grep -i 'filevault' out/doctor-standard.txt | tee out/mac-filevault-line-standard.txt || true
+          id cadtest | tee out/cadtest-id.txt || true
+          dseditgroup -o checkmember -m cadtest admin 2>&1 | tee out/cadtest-admin.txt || true
+      - name: launchd login-launch probe (a LaunchAgent started in the user domain)
+        run: |
+          cat > out/probe.plist <<P
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict><key>Label</key><string>cadence.probe</string><key>RunAtLoad</key><true/>
+          <key>ProgramArguments</key><array><string>/bin/sh</string><string>-c</string><string>whoami > $PWD/out/launchd-whoami.txt</string></array></dict></plist>
+          P
+          sed -i '' 's/^          //' out/probe.plist
+          launchctl bootstrap gui/$(id -u) out/probe.plist 2>&1 | tee out/launchd-bootstrap.txt || true
+          sleep 5
+          cat out/launchd-whoami.txt 2>&1 | tee out/launchd-result.txt || echo "launchd agent did not run" | tee out/launchd-result.txt
+          launchctl bootout gui/$(id -u)/cadence.probe 2>&1 || true
+      - name: FileVault unit tests
+        run: swift test --filter FileVaultCheckTests 2>&1 | tail -15 | tee out/filevault-tests.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-reference
+          path: out/
