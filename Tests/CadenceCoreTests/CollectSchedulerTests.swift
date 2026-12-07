@@ -460,7 +460,7 @@ import Testing
         #expect(f.fake.requests.isEmpty)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "builds a job file with POSIX mode 0644 and expects it refused; no mode bits on Windows (issue #19)")) func invalidJobsAreRejectedWithoutRunningAnything() throws {
+    @Test func invalidJobsAreRejectedWithoutRunningAnything() throws {
         let f = try Fixture([Self.collector("a")])
         let bad = [
             "garbage", #"{"job":"shell","name":"a"}"#, #"{"job":"run"}"#, #"{"job":"run","name":"a","extra":1}"#,
@@ -468,9 +468,10 @@ import Testing
             #"{"job":"backfill","name":"a","from":5}"#, #"[1]"#,
         ]
         for (index, text) in bad.enumerated() { try f.job("bad\(index).json", text, age: Double(100 - index)) }
-        try f.job("open.json", #"{"job":"run","name":"a"}"#, age: 1, mode: 0o644)
+        // The open-mode half needs POSIX mode bits; windowsAJobFileEveryoneCanWriteIsRefused covers it on Windows.
+        if !isWindowsPlatform { try f.job("open.json", #"{"job":"run","name":"a"}"#, age: 1, mode: 0o644) }
         let outcomes = try f.scheduler.processJobs()
-        #expect(outcomes.count == bad.count + 1)
+        #expect(outcomes.count == bad.count + (isWindowsPlatform ? 0 : 1))
         #expect(outcomes.allSatisfy { $0.job == nil && $0.removed })
         #expect(f.fake.requests.isEmpty && f.remaining().isEmpty)
     }
