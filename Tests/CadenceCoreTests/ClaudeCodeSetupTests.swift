@@ -244,6 +244,20 @@ import Testing
         #expect(home.mode(home.paths.settingsBackup) == 0o600)
     }
 
+    /// Windows twin of theFileKeepsItsOwnMode. There are no 0640 bits on Windows; the meaning that carries over is that
+    /// setup never widens who can read a file the user keeps private. The settings file is limited to this user (ACL),
+    /// and after setup it and its backup must still read as user-only (0600). UNTESTED on Windows until CI.
+    @Test(.enabled(if: isWindowsPlatform)) func windowsTheFileStaysPrivateToTheUser() throws {
+        let home = ClaudeHome()
+        home.writeSettings("{}")
+        #expect(setTestMode(home.paths.settings, 0o600))
+        _ = try home.setup(path: nil).apply()
+        PlatformFS.$aclFacts.withValue(true) {
+            #expect(PlatformFS.facts(home.paths.settings, followSymlinks: true)?.mode == 0o600)
+            #expect(PlatformFS.facts(home.paths.settingsBackup, followSymlinks: true)?.mode == 0o600)
+        }
+    }
+
     @Test func aNewClaudeFolderIsPrivate() throws {
         let home = ClaudeHome()
         _ = try home.setup(path: nil).apply()
