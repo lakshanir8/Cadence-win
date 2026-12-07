@@ -22,7 +22,7 @@ Status words: **ported** = the intent is asserted in Playwright. **partial** = o
 | DayStoreLoaderTests | ported (Swift on Windows CI) | Ported; passes on Windows CI, run 47896834289 (5057720). A Windows folder has no execute bit, which the loader now handles. |
 | FaultInjectionTests | blocked | Needs the housekeeping and writer rows; needs a real Windows store with locks. |
 | FirstRunTests | partial | screens.spec First run: six headings in order, only optional steps skip, GitHub shows the exact command, copy buttons. Not asserted: permissions closures, flag set on Finish. |
-| HousekeepingTests | blocked | Housekeeping row (app and UI). |
+| HousekeepingTests | ported (Swift on Windows CI) | Lead's port (ws/win-app-logic c7d57f8) passes in logic-app-ci run 47896834289. |
 | InboxTests | ported | capture-log.spec Inbox: why each proposal is here, accept, dismiss, accept all, edit keeps origin, empty state, note. Not in web UI: discreet-mode field words, refused decision. |
 | InsightsTests | partial | screens.spec Insights and static page. Month chapter order and copy rules are not asserted. |
 | KeyboardMapTests | partial | panel.spec: Down, Up, Space, typing returns to the field, Ctrl+Enter seals. Global Ctrl+Alt hotkeys are covered by the shell CI run, not by Playwright. |
@@ -33,7 +33,7 @@ Status words: **ported** = the intent is asserted in Playwright. **partial** = o
 | NotificationHorizonTests | ported (Swift on Windows CI) | Ported; passes on Windows CI, run 47896834289 (5057720). Delivering the notifications is not covered. |
 | NotificationPlanTests | ported (Swift on Windows CI) | Ported; passes on Windows CI, run 47896834289 (5057720). Delivering the notifications is not covered. |
 | PanelTests | ported | panel.spec: rows in plan order, six rows then "n more", no more row, tick, undo, action label, sealed read-only, log field, pause, day off, twelve static states. |
-| PresencePipelineTests | blocked | Presence UI and pipeline rows. |
+| PresencePipelineTests | ported (Swift on Windows CI) | Lead's port (ws/win-app-logic c7d57f8) passes in logic-app-ci run 47896834289; the Presence UI is not covered. |
 | ProofTests | partial | screens.spec Proof: actions present, preset radios. Real export and check run in the shell CI. |
 | RecapTests | partial | screens.spec Recap: hub, open, step, close, Copy as text. |
 | SettingsTests | partial | screens.spec Settings: eight panes open, switch persists after reload, sound radios. |
