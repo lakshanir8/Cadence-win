@@ -20,10 +20,15 @@ let core: [Target] = [
     ),
     // Tiny C shim for a glibc function the Swift Glibc module does not expose. Linux only.
     .target(name: "CCadenceShim", path: "Sources/CCadenceShim", publicHeadersPath: "include"),
+    // Windows Credential Manager, the Keychain twin for named secrets. Windows only.
+    .target(
+        name: "CCred", path: "Sources/CCred", publicHeadersPath: "include",
+        linkerSettings: [.linkedLibrary("Advapi32", .when(platforms: [.windows]))]),
     .target(
         name: "CadenceCore",
         dependencies: [
             .target(name: "CCadenceShim", condition: .when(platforms: [.linux])),
+            .target(name: "CCred", condition: .when(platforms: [.windows])),
             .target(name: "CSQLite", condition: .when(platforms: [.linux, .windows])),
             .product(name: "Crypto", package: "swift-crypto", condition: .when(platforms: [.linux, .windows])),
         ],
