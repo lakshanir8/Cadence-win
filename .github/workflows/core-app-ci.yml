@@ -368,6 +368,8 @@ jobs:
           Scenario 'capture paused file' $h @('paused') $false
           # The October demo gives real history (counted workdays), then today is empty and gets planned
           $h = Fresh 'demo'; $env:CADENCE_HOME = $h; & $cli demo seed 2>&1 | Out-Null
+          # The runner clock is past the default 17:30 wrap-up reminder, which would win; turn reminders off to see the rest.
+          & $cli config set reminders '[]' 2>&1 | Out-Null
           Scenario 'demo history, nothing planned today' $h @('morning','weekend','yesterday_open','closed_unsealed','fewer_than_usual','nothing_logged') $false
           & $cli plan add "mark probe two" --json | Out-Null
           Scenario 'demo history, one task planned' $h @('planned','weekend','yesterday_open','closed_unsealed') $false
