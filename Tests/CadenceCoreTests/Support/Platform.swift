@@ -54,3 +54,12 @@ let symlinksAvailable: Bool = {
         return false
     }
 }()
+
+/// A path or a message holding paths, in one spelling. On Windows a link's destination can come back with backslashes
+/// or a \\?\ prefix; the same place compares equal. Elsewhere the text is returned unchanged.
+func samePathText(_ text: String) -> String {
+    if !isWindowsPlatform { return text }
+    var result = text.replacingOccurrences(of: "\\\\?\\", with: "")
+    result = result.replacingOccurrences(of: "\\", with: "/")
+    return result.lowercased()
+}

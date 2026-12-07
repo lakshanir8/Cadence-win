@@ -230,7 +230,7 @@ import Testing
         try FileManager.default.createDirectory(at: home.paths.claudeFolder, withIntermediateDirectories: true)
         try FileManager.default.createSymbolicLink(at: home.paths.settings, withDestinationURL: target)
         _ = try home.setup(path: nil).apply()
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == target.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)).map(samePathText) == samePathText(target.path))
         #expect(try Self.parse(home.read(target))["hooks"]?["SessionStart"] != nil)
         if !isWindowsPlatform { #expect(home.mode(target) == 0o644) }
         #expect(home.read(home.paths.settingsBackup) == Self.userSettings)
@@ -378,7 +378,7 @@ import Testing
             }
             #expect(error.exitCode == 2, "\(name): \(error.message)")
             #expect(error.message.hasPrefix(file + " is a symbolic link"), "\(name): \(error.message)")
-            #expect(error.message.contains(phrase), "\(name): \(error.message)")
+            #expect(samePathText(error.message).contains(samePathText(phrase)), "\(name): \(error.message)")
             #expect(error.message.hasSuffix("then run this again"), "\(name): \(error.message)")
         }
         #expect(home.snapshot() == before)
@@ -392,7 +392,7 @@ import Testing
         try Self.link(home.paths.settings, to: missing.path)
         Self.expectRefusal(home, path: bin, contains: "to \(missing.path) that does not lead to a file", file: "~/.claude/settings.json")
         // The link is still a link to the same place, not a regular file with the link's own mode.
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == missing.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)).map(samePathText) == samePathText(missing.path))
         #expect(!FileManager.default.fileExists(atPath: missing.path))
         #expect(!FileManager.default.fileExists(atPath: home.paths.settingsBackup.path))
         #expect(!FileManager.default.fileExists(atPath: home.paths.skillFile.path))
@@ -416,7 +416,7 @@ import Testing
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("SKILL.md")
         try Self.link(home.paths.skillFile, to: missing.path)
         Self.expectRefusal(home, path: bin, contains: "to \(missing.path) that does not lead to a file", file: "~/.claude/skills/cadence/SKILL.md")
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.skillFile.path)) == missing.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.skillFile.path)).map(samePathText) == samePathText(missing.path))
         // The hooks were not written either: a refusal writes nothing at all.
         #expect(!FileManager.default.fileExists(atPath: home.paths.settings.path))
         #expect(!FileManager.default.fileExists(atPath: missing.path))
@@ -436,7 +436,7 @@ import Testing
         let plan = try home.setup(path: nil).plan()
         #expect(plan.skill.action == .replace)
         _ = try home.setup(path: nil).apply()
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.skillFile.path)) == target.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.skillFile.path)).map(samePathText) == samePathText(target.path))
         #expect(home.read(target) == ClaudeCodeIntegration.skillMarkdown)
         #expect(home.read(home.paths.skillBackup) == "my own notes\n")
         // Now identical through the link: nothing to do.
@@ -450,7 +450,7 @@ import Testing
         try Self.link(home.paths.settings, to: target.path)
         _ = try home.setup(path: nil).apply()
         if !isWindowsPlatform { #expect(home.mode(target) == 0o640) }
-        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == target.path)
+        #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)).map(samePathText) == samePathText(target.path))
     }
 
     @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {

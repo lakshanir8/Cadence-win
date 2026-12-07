@@ -335,14 +335,14 @@ import Testing
             let result = try f.check(name)
             #expect(result.level == .warn, "\(name)")
             #expect(
-                result.detail.hasPrefix("unknown, ~/.claude/settings.json is a symbolic link to \(missing.path) that does not lead to a file"),
+                samePathText(result.detail).hasPrefix(samePathText("unknown, ~/.claude/settings.json is a symbolic link to \(missing.path) that does not lead to a file")),
                 "\(result.detail)")
         }
         let skill = try f.check("skill")
         #expect(skill.level == .warn)
         #expect(
-            skill.detail
-                == "unknown, ~/.claude/skills/cadence/SKILL.md is a symbolic link to \(missing.path) that does not lead to a file")
+            samePathText(skill.detail)
+                == samePathText("unknown, ~/.claude/skills/cadence/SKILL.md is a symbolic link to \(missing.path) that does not lead to a file"))
         // A loop is named as one.
         let g = Fixture()
         try ClaudeCodeSetupTests.link(g.claude.paths.settings, to: g.claude.paths.settings.path)

@@ -251,6 +251,16 @@ enum ClaudeFiles {
             let type = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.type] as? FileAttributeType
             guard type == .typeSymbolicLink else { return nil }
             if FileManager.default.fileExists(atPath: url.path) { return nil }
+            // Windows does not say ELOOP: follow the chain by hand and call it a loop when a path comes round again.
+            var seen: Set<String> = []
+            var current = url
+            for _ in 0..<64 {
+                guard seen.insert(windowsLinkKey(current.path)).inserted else { return .brokenLink(destination: nil) }
+                let kind = (try? FileManager.default.attributesOfItem(atPath: current.path))?[.type] as? FileAttributeType
+                guard kind == .typeSymbolicLink, let next = try? FileManager.default.destinationOfSymbolicLink(atPath: current.path)
+                else { break }
+                current = URL(fileURLWithPath: next, relativeTo: current.deletingLastPathComponent()).standardizedFileURL
+            }
             return .brokenLink(destination: try? FileManager.default.destinationOfSymbolicLink(atPath: url.path))
         #else
         var info = stat()
@@ -346,7 +356,9 @@ enum ClaudeFiles {
     /// (always 0777) is never taken. Nil when the path does not lead to anything.
     static func mode(of url: URL) -> mode_t? {
         #if os(Windows)
-            guard let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
+            // attributesOfItem does not follow a link, so a dangling or looping one would still answer: fileExists does.
+            guard FileManager.default.fileExists(atPath: url.path),
+                let attributes = try? FileManager.default.attributesOfItem(atPath: url.path),
                 let bits = attributes[.posixPermissions] as? NSNumber
             else { return nil }
             return mode_t(truncating: bits) & 0o7777
@@ -356,6 +368,15 @@ enum ClaudeFiles {
             return info.st_mode & 0o7777
         #endif
     }
+
+    #if os(Windows)
+        /// One spelling for a Windows path, so the same file reached as C:\a\b, C:/a/b or \\?\C:\a\b compares equal.
+        static func windowsLinkKey(_ path: String) -> String {
+            var text = path
+            if text.hasPrefix("\\\\?\\") { text.removeFirst(4) }
+            return text.replacingOccurrences(of: "\\", with: "/").lowercased()
+        }
+    #endif
 
     static func isExecutableFile(_ path: String) -> Bool {
         var isFolder: ObjCBool = false
