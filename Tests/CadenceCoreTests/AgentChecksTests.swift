@@ -326,7 +326,7 @@ import Testing
 
     // MARK: links and CLAUDE_CONFIG_DIR
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aLinkThatLeadsNowhereIsUnknownNotMissing() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aLinkThatLeadsNowhereIsUnknownNotMissing() throws {
         let f = Fixture()
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("gone.json")
         try ClaudeCodeSetupTests.link(f.claude.paths.settings, to: missing.path)

@@ -223,7 +223,7 @@ import Testing
         #expect(home.runner.requests.isEmpty)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aSymlinkedSettingsFileStaysASymlink() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aSymlinkedSettingsFileStaysASymlink() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write(Self.userSettings, to: dotfiles.appendingPathComponent("settings.json"), mode: 0o644)
@@ -232,7 +232,7 @@ import Testing
         _ = try home.setup(path: nil).apply()
         #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == target.path)
         #expect(try Self.parse(home.read(target))["hooks"]?["SessionStart"] != nil)
-        #expect(home.mode(target) == 0o644)
+        if !isWindowsPlatform { #expect(home.mode(target) == 0o644) }
         #expect(home.read(home.paths.settingsBackup) == Self.userSettings)
     }
 
@@ -341,7 +341,7 @@ import Testing
         #expect(home.mode(home.paths.skillBackup) == 0o600)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func anIdenticalSkillIsLeftAlone() throws {
+    @Test func anIdenticalSkillIsLeftAlone() throws {
         let home = ClaudeHome()
         home.write(ClaudeCodeIntegration.skillMarkdown, to: home.paths.skillFile)
         #expect(try home.setup(path: nil).plan().skill.action == .none)
@@ -385,7 +385,7 @@ import Testing
         #expect(home.runner.requests.isEmpty)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aDanglingSettingsLinkIsRefusedAndNothingIsWritten() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aDanglingSettingsLinkIsRefusedAndNothingIsWritten() throws {
         let home = ClaudeHome()
         let bin = home.installFakeClaude()
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("settings.json")
@@ -398,7 +398,7 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: home.paths.skillFile.path))
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aLoopingSettingsLinkIsRefusedAndNothingIsWritten() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aLoopingSettingsLinkIsRefusedAndNothingIsWritten() throws {
         let home = ClaudeHome()
         try Self.link(home.paths.settings, to: home.paths.settings.path)
         Self.expectRefusal(home, path: nil, contains: "that loops", file: "~/.claude/settings.json")
@@ -410,7 +410,7 @@ import Testing
         Self.expectRefusal(home2, path: nil, contains: "that loops", file: "~/.claude/settings.json")
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aDanglingSkillLinkIsRefusedBeforeAnythingElseIsWritten() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aDanglingSkillLinkIsRefusedBeforeAnythingElseIsWritten() throws {
         let home = ClaudeHome()
         let bin = home.installFakeClaude()
         let missing = TestStore.tempDirectory("dotfiles").appendingPathComponent("SKILL.md")
@@ -422,13 +422,13 @@ import Testing
         #expect(!FileManager.default.fileExists(atPath: missing.path))
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aLoopingSkillLinkIsRefused() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aLoopingSkillLinkIsRefused() throws {
         let home = ClaudeHome()
         try Self.link(home.paths.skillFile, to: home.paths.skillFile.path)
         Self.expectRefusal(home, path: nil, contains: "that loops", file: "~/.claude/skills/cadence/SKILL.md")
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aWorkingSkillLinkIsFollowedAndStaysALink() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aWorkingSkillLinkIsFollowedAndStaysALink() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write("my own notes\n", to: dotfiles.appendingPathComponent("SKILL.md"), mode: 0o644)
@@ -443,17 +443,17 @@ import Testing
         #expect(try home.setup(path: nil).plan().skill.action == .none)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "needs symbolic links or POSIX file modes; Windows version not written yet (issue #19)")) func aWorkingSettingsLinkKeepsTheTargetsModeNotTheLinks() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aWorkingSettingsLinkKeepsTheTargetsModeNotTheLinks() throws {
         let home = ClaudeHome()
         let dotfiles = TestStore.tempDirectory("dotfiles")
         let target = home.write("{}", to: dotfiles.appendingPathComponent("settings.json"), mode: 0o640)
         try Self.link(home.paths.settings, to: target.path)
         _ = try home.setup(path: nil).apply()
-        #expect(home.mode(target) == 0o640)
+        if !isWindowsPlatform { #expect(home.mode(target) == 0o640) }
         #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: home.paths.settings.path)) == target.path)
     }
 
-    @Test(.disabled(if: isWindowsPlatform, "symbolic links need rights Windows users usually lack; skipped on Windows (issue #19)")) func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {
+    @Test(.enabled(if: !isWindowsPlatform || symlinksAvailable)) func aModeIsReadFromTheFileALinkPointsAtAndNeverFromTheLink() throws {
         let folder = TestStore.tempDirectory("modes")
         let file = folder.appendingPathComponent("real.json")
         _ = testCreateFile(atPath: file.path, contents: Data("{}".utf8), attributes: [.posixPermissions: 0o640])
@@ -463,8 +463,11 @@ import Testing
         try FileManager.default.createSymbolicLink(atPath: working.path, withDestinationPath: file.path)
         try FileManager.default.createSymbolicLink(atPath: dangling.path, withDestinationPath: folder.appendingPathComponent("gone.json").path)
         try FileManager.default.createSymbolicLink(atPath: loop.path, withDestinationPath: loop.path)
-        #expect(ClaudeFiles.mode(of: file) == 0o640)
-        #expect(ClaudeFiles.mode(of: working) == 0o640)
+        if !isWindowsPlatform {
+            #expect(ClaudeFiles.mode(of: file) == 0o640)
+            #expect(ClaudeFiles.mode(of: working) == 0o640)
+        }
+        #expect(ClaudeFiles.mode(of: working) == ClaudeFiles.mode(of: file))
         // A link's own mode is 0777; it is never taken.
         #expect(ClaudeFiles.mode(of: dangling) == nil)
         #expect(ClaudeFiles.mode(of: loop) == nil)
