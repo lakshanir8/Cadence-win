@@ -1,0 +1,65 @@
+module,status,evidence_or_gap
+CadenceCore/Backup,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/C14N,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Collectors,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); 3 POSIX tests skipped; Windows twins pass"
+CadenceCore/Config,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); 1 skipped"
+CadenceCore/Day,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Demo,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Findings,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Hashing,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Ingest,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Integration,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); 13 symlink/mode tests skipped; startup sign-in not provable on a runner"
+CadenceCore/Journal,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Ledger,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); GMT zone change also affects POSIX"
+CadenceCore/Map,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Model,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Parse,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Presence,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); Windows reads the System event log (new, not a pmset port); dry-run CI only, 1 span per day found"
+CadenceCore/Projections,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Proof,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Spool,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); atomic append under two writers not tested"
+CadenceCore/Store,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); single process only; two-process sharing not tested"
+CadenceCore/Support,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped); POSIX process tests skipped; Windows twins pass"
+CadenceCore/Time,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+CadenceCore/Witness,ported+tested,"CI run 47665257372 + earlier (983 core+110 CLI tests, 27 skipped)"
+"cadence CLI (24 Mac command files, all present)",ported+tested,CLI suites run in CI; CRLF/code page not tested; doctor has no ACL pass/fail
+CadenceMCP (7 files),ported+tested,suites pass on Windows; stdio CRLF/code page not tested
+CadenceIngest,ported+tested,1 file
+"cadence: plan edit/move, entry edit (new, not in Mac)",ported+tested,run 47638388966
+CadenceUI/Capture,ported+tested,"chips from real parser, entry survives reload (e2e 47665257372)"
+CadenceUI/Charts (10 chart files),ported untested,drawn in web; only the Insights week page is proven on real data
+CadenceUI/FirstRun,demo data,Finish calls setup startup-task; no CI check
+CadenceUI/Housekeeping,not ported,not compared / not found in web or shell
+CadenceUI/Inbox,ported untested,accept/dismiss wired to CLI; no click test
+CadenceUI/Insights,ported+tested,"from real `summary`, run 47644719926 and later"
+CadenceUI/Log,ported+tested,entry shown + survives reload; edit by UI untested
+CadenceUI/Logging,not ported,not compared
+CadenceUI/Mark (24 tray states),ported untested,2 of 24 reach the tray (run 47665257372); 5 mapped untested; rest need data the shell lacks
+CadenceUI/Panel,ported untested,tray click path tested on UI line; keys untested
+CadenceUI/Presence (UI),not ported,"CLI reader done, no UI"
+CadenceUI/Proof,ported+tested,"export + verify, passed, run 47665257372"
+CadenceUI/Recap,demo data,still demo data
+CadenceUI/Settings,ported untested,sounds + notification titles saved to config; clicks untested; other toggles in localStorage
+CadenceUI/Sheets,demo data,demo
+CadenceUI/Sound,ported untested,"web audio, not tested in CI"
+CadenceUI/Store (13 files),ported+tested,"real store through CLI, e2e"
+CadenceUI/Tempo,demo data,"drawn, demo data"
+CadenceUI/Tokens,ported+tested,"pixel-diff harness, web mean 88.1% over 64 comparisons (last measured)"
+CadenceUI/Window/Today,ported+tested,"tick written to store and survives reload, run 47665257372; seal click untested"
+CadenceUI/Window other sections (Inbox/Insights/Log/Proof/Recap/Settings),ported untested,see rows above
+CadenceApp/CaptureController,ported+tested,hotkey/capture UI line run 47623324273
+CadenceApp/FailureActions,not ported,
+CadenceApp/Hotkeys,ported+tested,UI line run 47623324273
+CadenceApp/Housekeeping,not ported,
+CadenceApp/LoginItems,ported untested,login item menu in shell selftest; sign-in not provable
+CadenceApp/Notifications,ported+tested,"reminder toast, run 47636996523"
+CadenceApp/PanelController,ported+tested,tray two-phase click
+CadenceApp/PresenceAdapter,ported+tested,"event log reader, run 47665257372"
+CadenceApp/SettingsWiring,ported untested,partial
+CadenceApp/SheetController,not ported,
+CadenceApp/SoundCues,ported untested,
+CadenceApp/StatusItemController,ported untested,tray exists; marks 2 of 24
+CadenceApp/Surfaces/WindowController/SystemClock/main,ported untested,"replaced by Rust shell (wry/tray-icon), not file-for-file"
+"CadenceTokenSheet (11 files, dev design sheets)",not ported,"dev tool, not ported"
+"UI tests (Mac Tests/CadenceUITests, 50 files)",not ported,no Windows equivalent; e2e.js has 9 checks
+"Mac-only: pmset parser source, launchd, Keychain, FileVault",not ported,"replaced by Windows equivalents above, not ported as-is"
