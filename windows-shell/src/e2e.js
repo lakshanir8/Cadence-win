@@ -125,7 +125,8 @@
       if (st.phase === 'sheetwrap') {
         await until(() => document.documentElement.dataset.store === 'real');
         await until(() => !!document.querySelector('[data-sheet=wrap]'), 15000);
-        await sleep(800);
+        await until(() => ['task', 'ready'].includes(document.querySelector('[data-sheet=wrap]')?.dataset.step), 15000);
+        await sleep(500);
         let guard = 0, sawB = false, sawA = false;
         while (document.querySelector('[data-sheet=wrap]')?.dataset.step === 'task' && guard++ < 12) {
           const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || '';

@@ -45,11 +45,20 @@ type Step = { s: 'task' | 'reason' | 'ready' | 'sealed'; i: number };
 
 function WrapLive() {
   const { tasks, sealed } = useDemo();
-  // The open tasks as they were when the sheet opened, so a task that is done or moved does not shift the others.
-  const open = useMemo(() => tasks.filter((t) => t.s === 'open'), []);  // eslint-disable-line react-hooks/exhaustive-deps
-  const [step, setStep] = useState<Step>({ s: open.length ? 'task' : 'ready', i: 0 });
+  // The open tasks as they were when the sheet opened, so a task that is done or moved does not shift the others. The
+  // real store answers a moment after the window opens, so the list is taken at the first open task, or after 4 s.
+  const [open, setOpen] = useState<typeof tasks | null>(null);
+  useEffect(() => {
+    if (open !== null) return;
+    const o = tasks.filter((t) => t.s === 'open');
+    if (o.length) { setOpen(o); return; }
+    const h = setTimeout(() => setOpen(tasks.filter((t) => t.s === 'open')), 4000);
+    return () => clearTimeout(h);
+  }, [tasks, open]);
+  const [step, setStep] = useState<Step>({ s: 'task', i: 0 });
   const stepRef = useRef(step); stepRef.current = step;
-  const next = (i: number) => setStep(i + 1 < open.length ? { s: 'task', i: i + 1 } : { s: 'ready', i });
+  const list = open ?? [];
+  const next = (i: number) => setStep(i + 1 < list.length ? { s: 'task', i: i + 1 } : { s: 'ready', i });
   const done = tasks.filter((t) => t.s === 'done').length;
   const seal = async (copy: boolean) => {
     if (copy && backend.real) {
@@ -64,7 +73,7 @@ function WrapLive() {
     const k = (e: KeyboardEvent) => {
       const st = stepRef.current;
       if (st.s === 'task' && !e.ctrlKey && !e.metaKey) {
-        const t = open[st.i];
+        const t = list[st.i];
         if (e.key === 'd' || e.key === 'D') { actions.toggleTask(t.id); next(st.i); }
         else if (e.key === 'm' || e.key === 'M') setStep({ s: 'reason', i: st.i });
         else if (e.key === 'x' || e.key === 'X') { actions.dropTask(t.id); next(st.i); }
@@ -75,32 +84,34 @@ function WrapLive() {
     return () => window.removeEventListener('keydown', k);
   });
   if (step.s === 'sealed' || (sealed && step.s !== 'ready')) return <div className="sh-card sh-seal" data-sheet="sealed"><h2>Sealed.</h2><p>Everything is accounted for. Rest well.</p></div>;
-  const n = open.length + 1;
-  const cur = step.s === 'ready' ? n - 1 : step.i;
-  const t = open[step.i];
+  if (open === null) return <div className="sh-card" data-sheet="wrap" data-step="loading"><div className="sh-kicker">Wrap up</div><h2 className="sh-title">Reading your plan</h2></div>;
+  const view: Step = (step.s === 'task' || step.s === 'reason') && !list[step.i] ? { s: 'ready', i: 0 } : step;
+  const n = list.length + 1;
+  const cur = view.s === 'ready' ? n - 1 : view.i;
+  const t = list[view.i];
   const notYet = <button className="sh-btn link" onClick={() => ipc('sheet-close')}>Not yet</button>;
   return (
-    <div className="sh-card" data-sheet="wrap" data-step={step.s}>
+    <div className="sh-card" data-sheet="wrap" data-step={view.s}>
       <Steps cur={cur} n={n} />
-      {step.s === 'task' && t && <>
-        <div className="sh-kicker">Wrap up, {open.length - step.i} left</div>
+      {view.s === 'task' && t && <>
+        <div className="sh-kicker">Wrap up, {list.length - view.i} left</div>
         <h2 className="sh-title">{t.t}</h2>
         <p className="sh-lead">How did this one go?</p>
         <div className="sh-row-btns">
-          <button className="sh-btn pchoice" data-act="done" onClick={() => { actions.toggleTask(t.id); next(step.i); }}>Done<Key k="D" /></button>
-          <button className="sh-btn choice" data-act="move" onClick={() => setStep({ s: 'reason', i: step.i })}>Move to tomorrow<Key k="M" /></button>
-          <button className="sh-btn choice" data-act="drop" onClick={() => { actions.dropTask(t.id); next(step.i); }}>Drop it<Key k="X" /></button>
+          <button className="sh-btn pchoice" data-act="done" onClick={() => { actions.toggleTask(t.id); next(view.i); }}>Done<Key k="D" /></button>
+          <button className="sh-btn choice" data-act="move" onClick={() => setStep({ s: 'reason', i: view.i })}>Move to tomorrow<Key k="M" /></button>
+          <button className="sh-btn choice" data-act="drop" onClick={() => { actions.dropTask(t.id); next(view.i); }}>Drop it<Key k="X" /></button>
         </div>
         <div className="sh-foot">{notYet}</div>
       </>}
-      {step.s === 'reason' && t && <>
+      {view.s === 'reason' && t && <>
         <div className="sh-kicker">Move to tomorrow</div>
         <h2 className="sh-title">{t.t}</h2>
         <p className="sh-lead">What happened? This helps your patterns, and it is never judged.</p>
-        <div className="sh-row-btns">{REASONS.map((r) => <button key={r} className="sh-btn choice" data-reason={r} onClick={() => { actions.moveTask(t.id, r); next(step.i); }}>{r}</button>)}</div>
+        <div className="sh-row-btns">{REASONS.map((r) => <button key={r} className="sh-btn choice" data-reason={r} onClick={() => { actions.moveTask(t.id, r); next(view.i); }}>{r}</button>)}</div>
         <div className="sh-foot">{notYet}</div>
       </>}
-      {step.s === 'ready' && <>
+      {view.s === 'ready' && <>
         <div className="sh-kicker">Ready to close</div>
         <h2 className="sh-title">{done} of {tasks.length} done.</h2>
         <p className="sh-lead two">Your stand-up is copied when you seal. Its last line shows this log existed today.</p>
