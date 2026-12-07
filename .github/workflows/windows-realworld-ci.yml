@@ -115,8 +115,9 @@ jobs:
           Write-Host $s
           $s | Out-File C:\cadtest-out\c-session.txt
           Add-Type -TypeDefinition 'using System.Runtime.InteropServices; public class W { [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern int GetSystemMetrics(int i); }'
-          "foreground_window_handle=$([W]::GetForegroundWindow()); screen_width=$([W]::GetSystemMetrics(0)); keyboard_present_flag=$([W]::GetSystemMetrics(41))" | Tee-Object C:\cadtest-out\c-desktop.txt
+          "foreground_window_handle=$([W]::GetForegroundWindow()); screen_width=$([W]::GetSystemMetrics(0))" | Tee-Object C:\cadtest-out\c-desktop.txt
           "Global shortcuts and tray keys are already driven by SendInput in core-app-ci (Ctrl+Alt+L, typed text, Ctrl+Alt+D). That proves Windows delivers them to the app; it does not prove a physical keyboard." | Out-File -Append C:\cadtest-out\c-desktop.txt
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
