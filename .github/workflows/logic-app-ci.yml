@@ -2,7 +2,7 @@ name: logic-app-ci
 on:
   push:
     branches: [ws/win-app-uitests]
-    paths: ['Sources/CadenceLogic/**','Tests/CadenceLogicTests/**','Package.swift','.github/workflows/logic-app-ci.yml']
+    paths: ['Sources/CadenceLogic/**','Sources/CadenceCore/**','Sources/cadence/**','Tests/CadenceLogicTests/**','Package.swift','.github/workflows/logic-app-ci.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,10 +50,17 @@ jobs:
         run: |
           swift build --target CadenceLogic -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/10-build-logic.txt
           exit $LASTEXITCODE
+      - name: Build cadence CLI (the latency test runs the real binary)
+        shell: pwsh
+        run: |
+          swift build --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/11-build-cli.txt
+          exit $LASTEXITCODE
       - name: swift test CadenceLogicTests
         shell: pwsh
         run: |
-          swift test --filter CadenceLogicTests -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-logic-test.txt
+          # One suite at a time: the latency and budget tests measure time and must not share the machine with each other.
+          $env:CADENCE_BUDGET_SLACK = '2'
+          swift test --no-parallel --filter CadenceLogicTests -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-logic-test.txt
           exit $LASTEXITCODE
       - name: Upload logs
         if: always()

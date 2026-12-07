@@ -250,4 +250,15 @@ enum FailureTable {
     static let corrupt = Row(
         kind: .corrupt, label: "Corrupt, missing or broken chain", title: "Your log did not pass its integrity check.",
         body: "Writing stopped; nothing is overwritten.", primary: "Restore from backup", secondary: "Show the damaged file")
+
+    /// The card the app builds for `row.kind` says exactly what the table says.
+    static func expect(_ row: Row, sourceLocation: SourceLocation = #_sourceLocation) {
+        let copy = FailureCopy(row.kind)
+        #expect(copy.label == row.label, sourceLocation: sourceLocation)
+        #expect(copy.title == row.title, sourceLocation: sourceLocation)
+        #expect(copy.body == row.body, sourceLocation: sourceLocation)
+        #expect(copy.primary.title == row.primary, sourceLocation: sourceLocation)
+        #expect(copy.secondary.title == row.secondary, sourceLocation: sourceLocation)
+        #expect(CopyRules.allows(copy.title + " " + copy.body), sourceLocation: sourceLocation)
+    }
 }
