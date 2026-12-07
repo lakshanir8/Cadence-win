@@ -98,6 +98,39 @@
         st.r.finish_button_found = !!fin; if (fin) fin.click();
         st.r.first_run_startup_task_ok = await until(() => document.documentElement.dataset.setup === 'startup-task-ok', 40000);
         if (!st.r.first_run_startup_task_ok) st.r.first_run_state = String(document.documentElement.dataset.setup);
+        st.phase = 'sheetplan'; save(); location.search = '?screen=sheet&kind=plan'; return;
+      }
+      if (st.phase === 'sheetplan') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        await until(() => !!document.querySelector('[data-sheet=plan] input'), 15000);
+        const inp = () => document.querySelector('[data-sheet=plan] input');
+        for (const t of ['Sheet probe A', 'Sheet probe B']) { setVal(inp(), t); await sleep(150); enter(inp()); await sleep(1800); }
+        st.r.sheet_plan_adds_shown = await until(() => txt().includes('Sheet probe A') && txt().includes('Sheet probe B'), 15000);
+        st.phase = 'sheetwrap'; save(); location.search = '?screen=sheet&kind=wrap'; return;
+      }
+      if (st.phase === 'sheetwrap') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        await until(() => !!document.querySelector('[data-sheet=wrap]'), 15000);
+        await sleep(800);
+        let guard = 0, sawB = false, sawA = false;
+        while (document.querySelector('[data-sheet=wrap]')?.dataset.step === 'task' && guard++ < 12) {
+          const title = document.querySelector('[data-sheet=wrap] .sh-title')?.textContent || '';
+          if (title.includes('Sheet probe B')) { sawB = true; document.querySelector('[data-act=move]').click(); await sleep(400); const rb = document.querySelector('[data-reason=Blocked]'); if (rb) rb.click(); }
+          else { if (title.includes('Sheet probe A')) sawA = true; document.querySelector('[data-act=done]').click(); }
+          await sleep(2200);
+        }
+        st.r.sheet_wrap_saw_both = sawA && sawB;
+        st.r.sheet_wrap_reached_ready = document.querySelector('[data-sheet=wrap]')?.dataset.step === 'ready';
+        try {
+          const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['plan', 'list', '--json']) })).json();
+          const j = JSON.parse(rr.out || 'null'); const hits = [];
+          const walk = (o) => { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === 'object') { if (JSON.stringify(o).length < 600 && Object.values(o).some((v) => typeof v === 'string' && v.includes('Sheet probe'))) hits.push(JSON.stringify(o)); else Object.values(o).forEach(walk); } };
+          walk(j);
+          const a = hits.find((h) => h.includes('Sheet probe A')), b = hits.find((h) => h.includes('Sheet probe B'));
+          st.r.sheet_done_in_store = !!a && /done/i.test(a);
+          st.r.sheet_move_in_store = !!b && /slipped|moved|Blocked/i.test(b);
+          if (!st.r.sheet_done_in_store || !st.r.sheet_move_in_store) st.r.sheet_store_state = hits.join(' | ').slice(0, 300);
+        } catch (e) { st.r.sheet_store_state = 'plan list failed ' + e; }
         st.phase = 'seal'; save(); location.search = '?screen=live'; return;
       }
       if (st.phase === 'seal') {

@@ -1,3 +1,4 @@
+import { SheetApp } from './sheets/LiveSheets';
 import { useEffect, useState } from 'react';
 import { Tempo, POSES, type PoseName } from './tempo/Tempo';
 import { PANELS } from './panel/data';
@@ -46,6 +47,7 @@ export function App() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('parity')) { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; return <Parity c={qs.get('parity')!} />; }
   if (qs.get('app') === 'panel') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; document.body.style.background = 'transparent'; return <div style={{ width: 340 }}><LivePanel /></div>; }
+  if (qs.get('screen') === 'sheet') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; return <SheetApp kind={qs.get('kind') ?? 'plan'} />; }
   if (qs.get('app') === 'capture') { document.documentElement.dataset.theme = qs.get('theme') === 'dark' ? 'dark' : 'light'; document.body.style.background = 'transparent'; return <CaptureApp />; }
   const screen = new URLSearchParams(location.search).get('screen') ?? 'panel';
   const [dark, setDark] = useState(new URLSearchParams(location.search).get('theme') === 'dark');

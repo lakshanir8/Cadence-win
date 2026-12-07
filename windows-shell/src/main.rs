@@ -474,6 +474,23 @@ impl App {
         self.others.push((w, v));
         self.note(&format!("window-opened {screen}"));
     }
+    /// The window every sheet lives in (SheetController.swift): 540 wide, one at a time, the top edge fixed so a flow
+    /// only grows or shrinks downward. Esc closes (the page sends sheet-close). kind is plan or wrap.
+    fn open_sheet(&mut self, target: &EventLoopWindowTarget<Ev>, proxy: &EventLoopProxy<Ev>, kind: &str) {
+        self.hide();
+        self.close_sheets();
+        let kind = if kind == "wrap" { "wrap" } else { "plan" };
+        let w = WindowBuilder::new().with_title(format!("Cadence sheet, {kind}")).with_inner_size(LogicalSize::new(540.0, 680.0))
+            .with_resizable(false).with_always_on_top(true).build(target).expect("sheet window");
+        let v = webview(&w, &format!("cadence://localhost/index.html?screen=sheet&kind={kind}"), "", proxy.clone(), false);
+        self.others.push((w, v));
+        self.note(&format!("sheet-opened {kind}"));
+    }
+    fn close_sheets(&mut self) {
+        let before = self.others.len();
+        self.others.retain(|(w, _)| !w.title().starts_with("Cadence sheet"));
+        if self.others.len() != before { self.note("sheet-closed"); }
+    }
     fn log_tray_rect(&mut self, tag: &str) {
         match self.tray.rect() {
             Some(r) => self.note(&format!("tray-rect {} {} {} {} ({tag})", r.position.x as i32, r.position.y as i32, r.size.width as i32, r.size.height as i32)),
@@ -567,12 +584,15 @@ fn main() {
     let mi_pause = MenuItem::new("Pause or resume capture", true, None);
     let mi_off = MenuItem::new("Not working today", true, None);
     let mi_set = MenuItem::new("Settings", true, None);
+    let mi_plan = MenuItem::new("Plan the day", true, None);
+    let mi_wrap = MenuItem::new("Wrap up the day", true, None);
     let mi_login = CheckMenuItem::new("Start at login", true, login_item_get(), None);
     let mi_quit = MenuItem::new("Quit Cadence", true, None);
-    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
+    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_plan, &mi_wrap, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
     let (id_panel, id_open, id_ins, id_rec, id_pause, id_login, id_quit) =
         (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_login.id().clone(), mi_quit.id().clone());
     let (id_log, id_off, id_set) = (mi_log.id().clone(), mi_off.id().clone(), mi_set.id().clone());
+    let (id_plan, id_wrap) = (mi_plan.id().clone(), mi_wrap.id().clone());
 
     let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(mark_icon(Mark::Ready)).build();
 
@@ -732,6 +752,8 @@ fn main() {
                     else if id == id_ins { app.open_screen(target, &proxy, "insights"); }
                     else if id == id_rec { app.open_screen(target, &proxy, "recap"); }
                     else if id == id_pause { let _ = app.panel_view.evaluate_script("window.cadenceTogglePause && window.cadenceTogglePause()"); }
+                    else if id == id_plan { app.open_sheet(target, &proxy, "plan"); }
+                    else if id == id_wrap { app.open_sheet(target, &proxy, "wrap"); }
                     else if id == id_login {
                         let on = !login_item_get();
                         match login_item_set(on) {
@@ -755,6 +777,8 @@ fn main() {
                             Err(e) => app.note(&format!("toast failed {e}")),
                         }
                     }
+                    else if let Some(k) = m.strip_prefix("open|sheet:") { let k = k.to_string(); app.open_sheet(target, &proxy, &k); }
+                    else if m == "sheet-close" { app.close_sheets(); }
                     else if let Some(s) = m.strip_prefix("open|") { let s = s.to_string(); app.open_screen(target, &proxy, &s); }
                     else if let Some(s) = m.strip_prefix("state|") {
                         let mark = match s {

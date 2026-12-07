@@ -89,7 +89,7 @@ const demoActions = {
 // SQLite store through the CLI (POST /__cli). Without it the demo store above is used unchanged.
 export const backend = { real: false, detected: false, lastError: '' };
 type CliResult = { code: number; out: string; err: string };
-async function cliRaw(args: string[]): Promise<CliResult> {
+export async function cliRaw(args: string[]): Promise<CliResult> {
   try {
     const r = await fetch('/__cli', { method: 'POST', body: JSON.stringify(args) });
     return (await r.json()) as CliResult;
@@ -173,6 +173,9 @@ export const actions = {
     if (t && t.s !== 'done') after(cliJson(['plan', 'done', id]));
   },
   addTask(t: string) { if (!backend.real) return demoActions.addTask(t); play('plan.committed'); after(cliJson(['plan', 'add', t])); },
+  // Wrap-up choices (`plan move` carries a task to the next workday with a reason; `plan drop` closes it as dropped).
+  moveTask(id: string, reason: string) { if (!backend.real) return; after(cliJson(['plan', 'move', id, '--reason', reason])); },
+  dropTask(id: string) { if (!backend.real) return; after(cliJson(['plan', 'drop', id])); },
   seal() { if (!backend.real) return demoActions.seal(); after(cliJson(['day', 'seal']).then(() => { play('ring.closed'); })); },
   undo() { if (!backend.real) demoActions.undo(); },
   reset() { if (!backend.real) demoActions.reset(); },
