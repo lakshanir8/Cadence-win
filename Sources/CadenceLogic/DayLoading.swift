@@ -47,13 +47,22 @@ public struct DayStoreLoader: DayLoading {
         }
     }
 
+    /// Whether the folder can be entered. Windows has no execute bit for folders, so only readability counts there.
+    private static func canEnter(_ path: String, _ manager: FileManager) -> Bool {
+        #if os(Windows)
+        return manager.isReadableFile(atPath: path)
+        #else
+        return manager.isExecutableFile(atPath: path) && manager.isReadableFile(atPath: path)
+        #endif
+    }
+
     private func read(_ roots: FileRoots) throws(CadenceError) -> DayState {
         let manager = FileManager.default
         guard manager.fileExists(atPath: roots.database.path) else {
             // A folder that is there but cannot be entered hides the file: that is a denial, not a first run.
             var isFolder: ObjCBool = false
             if manager.fileExists(atPath: roots.home.path, isDirectory: &isFolder), isFolder.boolValue,
-                !manager.isExecutableFile(atPath: roots.home.path) || !manager.isReadableFile(atPath: roots.home.path)
+                !Self.canEnter(roots.home.path, manager)
             {
                 throw .io("unable to open \(roots.home.path): permission denied")
             }

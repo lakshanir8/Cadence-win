@@ -46,7 +46,11 @@ import Testing
 
     @Test func theRealHomeComesFromThePasswordDatabase() throws {
         let home = try #require(StoreLocation.realHome())
+        #if os(Windows)
+        #expect(home.path.contains(":"))
+        #else
         #expect(home.path.hasPrefix("/"))
+        #endif
         var isDirectory: ObjCBool = false
         #expect(FileManager.default.fileExists(atPath: home.path, isDirectory: &isDirectory) && isDirectory.boolValue)
     }
