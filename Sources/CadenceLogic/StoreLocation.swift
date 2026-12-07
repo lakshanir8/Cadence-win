@@ -19,7 +19,7 @@ public enum StoreLocation: Sendable, Equatable {
     public static func resolve(environment: [String: String], realHome: URL?) -> StoreLocation {
         guard let realHome else {
             // With no home to expand against, only an absolute CADENCE_HOME can still be understood.
-            if let explicit = environment["CADENCE_HOME"], explicit.hasPrefix("/") {
+            if let explicit = environment["CADENCE_HOME"], Self.isAbsolute(explicit) {
                 return .found(FileRoots(home: URL(fileURLWithPath: explicit, isDirectory: true)))
             }
             return .failed(StoreFailure(detail: String(localized: "Cadence could not find your home folder")))
@@ -29,10 +29,20 @@ public enum StoreLocation: Sendable, Equatable {
 
     /// The signed-in user's real home folder from `getpwuid(getuid())`, or nil if the lookup fails.
     public static func realHome() -> URL? {
+        #if os(Windows)
+        return FileManager.default.homeDirectoryForCurrentUser
+        #else
         guard let entry = getpwuid(getuid()), let directory = entry.pointee.pw_dir else { return nil }
         let path = String(cString: directory)
         guard path.hasPrefix("/") else { return nil }
         return URL(fileURLWithPath: path, isDirectory: true)
+        #endif
+    }
+
+    private static func isAbsolute(_ path: String) -> Bool {
+        if path.hasPrefix("/") || path.hasPrefix("\\") { return true }
+        let chars = Array(path)
+        return chars.count > 2 && chars[1] == ":" && (chars[2] == "\\" || chars[2] == "/")
     }
 
     /// The database file the observer watches, or nil when the location is unknown.
