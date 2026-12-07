@@ -3,8 +3,8 @@
 import { performFailureAction } from '../failure/failureActions'
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
-import { actions, useDemo } from '../store';
-import { markPng, pickState, runMarkTest } from './trayMark';
+import { actions, cliRaw, useDemo } from '../store';
+import { markPng, pickState, runMarkTest, storyMark } from './trayMark';
 
 export const ipc = (msg: string) => { const w = window as any; if (w.ipc) w.ipc.postMessage(msg); else if (msg.startsWith('open|')) window.open(`?screen=${msg.slice(5)}`, '_blank'); };
 
@@ -46,6 +46,15 @@ export function LivePanel() {
   }, []);
   // Report the day state to the shell so the tray mark can follow it (state|open, state|inbox, ...).
   const inbox = d.entries.some((e) => e.status === 'inbox');
+  const [story, setStory] = useState<{ named: string; planned: number; resolved: number; state: string } | null>(null);
+  // With the real store the state is the one `cadence mark` gives (the core's own DayStory, section 5.2), read again when
+  // the day changes and every minute (the wrap-up time and the date pass without any edit).
+  useEffect(() => {
+    let live = true;
+    const read = () => { if (document.documentElement.dataset.store === 'real') void storyMark(cliRaw).then((v) => { if (live) setStory(v); }); };
+    read(); const t = setInterval(read, 60000);
+    return () => { live = false; clearInterval(t); };
+  }, [d]);
   useEffect(() => {
     const s = paused ? 'paused' : d.sealed ? 'sealed' : inbox ? 'inbox' : d.tasks.some((t) => t.s === 'open') ? 'open' : 'done';
     ipc(`state|${s}`);
@@ -53,12 +62,13 @@ export function LivePanel() {
     const open = d.tasks.filter((t) => t.s === 'open').length;
     const now = new Date();
     const wrapDue = !d.sealed && open > 0 && now.getHours() * 60 + now.getMinutes() >= 17 * 60 + 30;
-    const named = dayOff ? 'On leave' : wrapDue && !paused ? 'Wrap-up due' : undefined;
-    const facts = { planned: d.tasks.length, resolved: d.tasks.filter((t) => t.s !== 'open').length, entries: d.entries.length, sealed: !!d.sealed, paused, weekend: wd === 0 || wd === 6, named };
+    const fromStory = !paused && !dayOff && story ? story.named : undefined;
+    const named = dayOff ? 'On leave' : fromStory ?? (wrapDue && !paused ? 'Wrap-up due' : undefined);
+    const facts = { planned: story ? story.planned : d.tasks.length, resolved: story ? story.resolved : d.tasks.filter((t) => t.s !== 'open').length, entries: d.entries.length, sealed: !!d.sealed, paused, weekend: wd === 0 || wd === 6, named };
     const { name, form } = pickState(facts);
     const bar = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     void markPng(form, bar).then((b64) => ipc(`icon|${name}|${b64}`)).catch((e) => ipc(`icon-fail|${String(e)}`));
-  }, [d, paused, inbox, dayOff]);
+  }, [d, paused, inbox, dayOff, story]);
   useEffect(() => { if (new URLSearchParams(location.search).get('marktest')) { void runMarkTest((m) => ipc(m)); performFailureAction('copyText', { unsavedText: 'cadence failure copy test' }); } }, []);
   const done = d.tasks.filter((t) => t.s === 'done').length;
   const open = d.tasks.length - done;

@@ -24,7 +24,7 @@ export function pickState(f: DayFacts): { name: string; form: Form } {
   else name = 'In rhythm';
   const base = by(name);
   const form: Form = JSON.parse(JSON.stringify(base.form));
-  if (form.water && f.planned > 0 && (name === 'In rhythm' || name === 'Plan settled' || name === 'Capture paused')) {
+  if (form.water && f.planned > 0 && ['In rhythm', 'Plan settled', 'Capture paused', 'More than usual', 'Fewer than usual', 'On call', 'Wrap-up due', 'A source is behind', 'Still learning', 'First sync running'].includes(name)) {
     form.water.level = Math.max(0, Math.min(1, f.resolved / f.planned));
   }
   return { name, form };
@@ -64,4 +64,25 @@ export async function runMarkTest(send: (m: string) => void): Promise<void> {
     try { send(`icon|${name}|${await markPng(form, 'light')}`); } catch (e) { send(`icon-fail|${String(e)}`); }
     await new Promise((r) => setTimeout(r, 500));
   }
+}
+
+/// The names `cadence mark --json` gives (DayStory.State) and the specimen each one draws.
+export const STORY_TO_MARK: Record<string, string> = {
+  store_problem: 'Store problem', paused: 'Capture paused', sealed: 'Sealed', edited_after_wrap_up: 'Edited after wrap-up',
+  yesterday_open: 'Yesterday still open', closed_unsealed: 'A day closed unsealed', leave: 'On leave', sick: 'Off sick',
+  holiday: 'Holiday', weekend: 'Weekend', first_run: 'First run', first_sync: 'First sync running', learning: 'Still learning',
+  source_behind: 'A source is behind', on_call: 'On call', wrap_up_due: 'Wrap-up due', nothing_logged: 'Nothing logged by wrap-up',
+  plan_settled: 'Plan settled', morning: 'Morning, not planned', planned: 'Planned, not started', in_rhythm: 'In rhythm',
+  more_than_usual: 'More than usual', fewer_than_usual: 'Fewer than usual',
+};
+
+/// The state the app's own core picks for now (`cadence mark`), as a mark name, with the day's counts for the water level.
+export async function storyMark(run: (args: string[]) => Promise<{ code: number; out: string }>): Promise<{ named: string; planned: number; resolved: number; state: string } | null> {
+  try {
+    const r = await run(['mark', '--json']);
+    if (r.code !== 0) return null;
+    const j = JSON.parse(r.out);
+    const named = STORY_TO_MARK[j.state as string];
+    return named ? { named, planned: Number(j.planned) || 0, resolved: Number(j.resolved) || 0, state: String(j.state) } : null;
+  } catch { return null; }
 }

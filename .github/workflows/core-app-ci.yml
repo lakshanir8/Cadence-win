@@ -320,6 +320,65 @@ jobs:
           & windows-shell/target/release/cadence.exe --version 2>&1 | Tee-Object windows-shell/out/20-cli-version.txt
           & windows-shell/target/release/cadence.exe demo seed 2>&1 | Tee-Object windows-shell/out/21-demo-seed.txt
           & windows-shell/target/release/cadence.exe today --json 2>&1 | Select-Object -First 1 | ForEach-Object { $_.Substring(0, [Math]::Min(300, $_.Length)) } | Tee-Object windows-shell/out/22-today-before.txt
+      - name: Mark state from real store data (cadence mark, the core's own DayStory)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $cli = "$PWD/target/release/cadence.exe"
+          New-Item -ItemType Directory -Force out | Out-Null
+          $today = Get-Date -Format yyyy-MM-dd
+          $rows = @(); $bad = @()
+          function Mark($dir) { $env:CADENCE_HOME = $dir; $r = (& $cli mark --json 2>&1 | Out-String); try { ($r | ConvertFrom-Json).state } catch { "unreadable: $r" } }
+          function Scenario($name, $dir, $expect, $hard) {
+            $got = Mark $dir
+            $ok = ($expect -contains $got)
+            $script:rows += "$name`t$($expect -join '|')`t$got`t$(if ($ok) { 'ok' } else { 'DIFFERENT' })"
+            if (-not $ok -and $hard) { $script:bad += $name }
+          }
+          $base = "$env:RUNNER_TEMP\mark"
+          Remove-Item -Recurse -Force $base -ErrorAction SilentlyContinue
+          function Fresh($n) { $h = "$base\$n"; New-Item -ItemType Directory -Force $h | Out-Null; $h }
+          # No store yet
+          $h = Fresh 'first-run'; Scenario 'first run (no store)' $h @('first_run') $true
+          # A store that cannot be read
+          $h = Fresh 'problem'; $env:CADENCE_HOME = $h; & $cli today --json | Out-Null
+          Get-ChildItem $h -Filter 'cadence.db*' | Remove-Item -Force
+          [System.IO.File]::WriteAllBytes("$h\cadence.db", [byte[]](1..200 | ForEach-Object { $_ % 251 }))
+          Scenario 'unreadable store' $h @('store_problem') $true
+          # A new store with a plan: still learning (no workdays counted yet), or weekend if the runner day is one
+          $h = Fresh 'learning'; $env:CADENCE_HOME = $h; & $cli plan add "mark probe one" --json | Out-Null
+          Scenario 'new store with a plan' $h @('learning','weekend') $true
+          # Sealed, then a late entry
+          $h = Fresh 'sealed'; $env:CADENCE_HOME = $h; & $cli plan add "mark probe seal" --json | Out-Null; & $cli day seal --json | Out-Null
+          Scenario 'sealed day' $h @('sealed') $true
+          & $cli log "late entry after the wrap-up" --json | Out-Null
+          Scenario 'late entry after the seal' $h @('edited_after_wrap_up') $false
+          # Days off
+          $h = Fresh 'leave'; $env:CADENCE_HOME = $h; & $cli day leave $today --json | Out-Null
+          Scenario 'leave today' $h @('leave') $true
+          $h = Fresh 'holiday'; $env:CADENCE_HOME = $h; & $cli day holiday $today --json | Out-Null
+          Scenario 'holiday today' $h @('holiday') $true
+          $h = Fresh 'sick'; $env:CADENCE_HOME = $h; & $cli day leave $today --unplanned --label sick --json | Out-Null
+          Scenario 'sick today' $h @('sick','leave') $false
+          # Capture paused, written the way the app writes the pause file
+          $h = Fresh 'paused'; $env:CADENCE_HOME = $h; & $cli plan add "mark probe pause" --json | Out-Null
+          New-Item -ItemType Directory -Force "$h\state" | Out-Null
+          $until = (Get-Date).ToUniversalTime().AddHours(2).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'")
+          Set-Content -Path "$h\state\capture-paused.json" -Value ('{"until":"' + $until + '"}') -Encoding ascii -NoNewline
+          Scenario 'capture paused file' $h @('paused') $false
+          # The October demo gives real history (counted workdays), then today is empty and gets planned
+          $h = Fresh 'demo'; $env:CADENCE_HOME = $h; & $cli demo seed 2>&1 | Out-Null
+          Scenario 'demo history, nothing planned today' $h @('morning','weekend','yesterday_open','closed_unsealed','fewer_than_usual','nothing_logged') $false
+          & $cli plan add "mark probe two" --json | Out-Null
+          Scenario 'demo history, one task planned' $h @('planned','weekend','yesterday_open','closed_unsealed') $false
+          $tid = ((& $cli plan list --json | ConvertFrom-Json).tasks | Where-Object { $_.title -eq 'mark probe two' } | Select-Object -First 1).id
+          & $cli plan done $tid --json | Out-Null
+          Scenario 'demo history, the task done' $h @('plan_settled','weekend','yesterday_open','closed_unsealed') $false
+          $rows | ForEach-Object { Write-Host $_ }
+          "scenario`texpected`tobserved`tresult" | Out-File out/e2e-mark-states.txt
+          $rows | Out-File -Append out/e2e-mark-states.txt
+          $env:CADENCE_HOME = $null
+          if ($bad.Count -gt 0) { Write-Host ("mark state from real data did not match: " + ($bad -join ', ')); exit 1 }
       - name: Real-store click-through (page to cadence.exe to SQLite and back)
         shell: pwsh
         working-directory: windows-shell
