@@ -78,6 +78,13 @@ jobs:
         shell: pwsh
         run: |
           $tr = 'cmd.exe /c "whoami > C:\cadtest-out\b-whoami.txt & echo %USERNAME% > C:\cadtest-out\b-username.txt & set CADENCE_HOME=C:\cadtest-out\home-task& C:\cadtest-bin\cadence.exe today --json > C:\cadtest-out\b-today.txt 2>&1 & echo done > C:\cadtest-out\b-done.txt"'
+          # Grant "Log on as a batch job" to cadtest so Task Scheduler may start its task.
+          $sid = (New-Object System.Security.Principal.NTAccount('cadtest')).Translate([System.Security.Principal.SecurityIdentifier]).Value
+          secedit /export /cfg C:\cadtest-out\sec.inf /areas USER_RIGHTS | Out-Null
+          $inf = Get-Content C:\cadtest-out\sec.inf
+          if ($inf -match '^SeBatchLogonRight') { $inf = $inf -replace '^(SeBatchLogonRight\s*=.*)$', ('$1,*' + $sid) } else { $inf = $inf -replace '^(\[Privilege Rights\])$', ('$1' + "`r`n" + 'SeBatchLogonRight = *' + $sid) }
+          $inf | Set-Content C:\cadtest-out\sec2.inf
+          secedit /configure /db C:\cadtest-out\sec.sdb /cfg C:\cadtest-out\sec2.inf /areas USER_RIGHTS | Out-Host
           schtasks /Create /TN CadenceLogonProbe /TR $tr /SC ONLOGON /RU cadtest /RP $env:CADPW /RL LIMITED /F | Out-Host
           schtasks /Query /TN CadenceLogonProbe /V /FO LIST | Select-String 'Task To Run|Run As User|Schedule Type|Logon Mode' | ForEach-Object { $_.Line } | Tee-Object C:\cadtest-out\b-query.txt
           # Start it now. Task Scheduler logs cadtest on (a fresh logon session, loads the profile), runs the command, ends it.
