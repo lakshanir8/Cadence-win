@@ -20,14 +20,14 @@ The "no network" guarantee covers the app container only. The helper that runs `
 
 ## What is in this repo
 
-Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47665257372 (commit ca7aeaf).
+Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47737731244 (commit 971ae28).
 
 | Part | Proven | Not proven |
 |---|---|---|
 | CadenceCore, CadenceIngest, CadenceMCP, `cadence` CLI (Swift) | 983 core + 110 CLI tests pass, 27 skipped (`docs/WINDOWS-SKIPPED-TESTS.md`), 0 failures | The 27 skipped tests. MCP stdio line endings and code page. |
 | New CLI commands `plan edit`, `plan move`, `entry edit` | CI run 47638388966 (plan edit and move) | `entry edit` by UI |
 | Windows shell (Rust: tray, hotkeys, toasts, startup) | Tray image path, wrap-up reminder toast, hotkey line (run 47623324273) | 22 of 24 tray mark states, startup sign-in |
-| Windows UI (web, rewrite) on the real store | Capture, log, plan add and done, Insights, Proof export and verify, all surviving reload | Inbox, seal, panel keys, settings clicks (e2e added, awaiting run). Recap, Sheets, Tempo, first run still use demo data. |
+| Windows UI (web, rewrite) on the real store | Capture, log, plan add and done, inbox accept, day seal, Insights, Proof export and verify. CLI ground truth confirms accept and seal (run 47737731244) | Inbox dismiss, panel keys, settings clicks, entry edit by UI. Recap, Sheets, Tempo, first run still use demo data. |
 | Presence from the System event log, BitLocker check | Event log reader (2 spans, run 47665257372). BitLocker on the admin path only | BitLocker without admin |
 
 Pixel parity: web mean 88.1% over 64 comparisons, measured earlier by the pixel-diff harness, not re-run since. See `docs/AUDIT.md` and `docs/PARITY-CHECKLIST.md`.
