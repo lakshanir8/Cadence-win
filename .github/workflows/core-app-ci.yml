@@ -361,8 +361,9 @@ jobs:
           $res.dismissed_not_in_inbox = (-not (@($ibAfter.entries) | Where-Object { $_.title -like '*E2E dismiss probe*' }))
           $res.inbox_titles_after = @(@($ibAfter.entries) | ForEach-Object { $_.title })
           $res.dismissed_status_query = @(@((& $cli query --search "E2E dismiss probe" --status dismissed --json | ConvertFrom-Json).entries) | ForEach-Object { $_.status })
-          $dp = @($ibAfter.entries) | Where-Object { $_.title -like '*E2E dismiss probe*' } | Select-Object -First 1
-          if ($dp) { $dout = & $cli inbox dismiss $dp.id --json 2>&1; Write-Host ("direct CLI dismiss exit " + $LASTEXITCODE + ": " + ($dout -join ' ')); $ib2 = & $cli inbox list --json | ConvertFrom-Json; $res.dismissed_by_cli_directly = (-not (@($ib2.entries) | Where-Object { $_.title -like '*E2E dismiss probe*' })) }
+          $qe = & $cli query --search "E2E inbox probe edited" --status accepted --json | ConvertFrom-Json
+          $res.entry_edited_in_store = (@($qe.entries).Count -ge 1)
+          if (-not $res.entry_edited_in_store) { $res | ConvertTo-Json | Write-Host; Write-Host "entry edit by UI not in the store"; exit 1 }
           if ($res.sounds_in_config -ne 'full' -or -not $res.dismissed_not_in_log -or -not $res.dismissed_not_in_inbox) { $res | ConvertTo-Json | Write-Host; Write-Host "settings or dismiss not in the store"; exit 1 }
           $res.inbox_probe_left_inbox = (-not (@($ibAfter.entries) | Where-Object { $_.title -like '*E2E inbox probe*' }))
           $res.inbox_probe_in_log = (@($qa.entries).Count -ge 1)

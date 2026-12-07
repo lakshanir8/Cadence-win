@@ -53,7 +53,7 @@
         await until(() => document.documentElement.dataset.store === 'real');
         st.r.inbox_proposal_shown = await until(() => txt().includes('E2E inbox probe'), 15000);
         st.r.inbox_dismiss_probe_shown = await until(() => txt().includes('E2E dismiss probe'), 8000);
-        const dis = rowBtn('E2E dismiss probe', 'button.li-q');
+        const card = rowBtn('E2E dismiss probe', 'button.li-q'); const dis = card && [...card.parentElement.querySelectorAll('button.li-q')].find((b) => b.textContent.trim() === 'Dismiss');
         st.r.inbox_dismiss_clicked = !!dis; if (dis) dis.click();
         await sleep(2500);
         st.r.inbox_dismiss_gone = !txt().includes('E2E dismiss probe');
@@ -62,6 +62,15 @@
         if (acc) acc.click();
         st.r.inbox_accept_clicked = !!acc;
         await sleep(3000);
+        const logRow = await (async () => { await until(() => [...document.querySelectorAll('.li-row .tt')].some((e) => e.textContent.trim() === 'E2E inbox probe'), 10000); return [...document.querySelectorAll('.li-row')].find((r) => r.querySelector('.tt') && r.querySelector('.tt').textContent.trim() === 'E2E inbox probe'); })();
+        st.r.accepted_row_in_log = !!logRow;
+        if (logRow) {
+          logRow.click(); await sleep(500);
+          const eb = [...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Edit title');
+          st.r.edit_title_button_found = !!eb;
+          if (eb) { eb.click(); await sleep(400); const inp = document.querySelector('input.li-edit'); st.r.edit_input_found = !!inp; if (inp) { setVal(inp, 'E2E inbox probe edited'); await sleep(200); enter(inp); } }
+          await sleep(2500);
+        }
         if (!st.r.inbox_proposal_shown || !acc) st.r.inbox_state = 'text=' + txt().slice(0, 160).replace(/\s+/g, ' ');
         st.phase = 'settings'; save(); location.search = '?screen=settings'; return;
       }
