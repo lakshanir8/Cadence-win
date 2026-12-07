@@ -19,14 +19,14 @@ const HEAD = [
   'Two small permissions.',
 ];
 // FirstRunModel.GitHubOffer, built from the specimen config.json (ACME fixture).
-const GH = '/Users/you/Applications/Cadence.app/Contents/Helpers/cadence collector github --since {since} --until {until} --name github --gh /opt/homebrew/bin/gh\nGH_HOST=git.example.com';
+const GH = 'C:\\Users\\you\\AppData\\Local\\Programs\\Cadence\\cadence.exe collector github --since {since} --until {until} --name github --gh gh.exe\nGH_HOST=git.example.com';
 const GH_SCHEDULE = 'Every 30 min';
 const GH_HOST = 'git.example.com';
 // FirstRunModel.claudeCodeCommand.
 const CLAUDE_CMD = 'cadence setup claude-code --apply';
 // FirstRunModel.importCommand, with the one map in the specimen fixture.
 const IMPORT_CMD = 'cadence import genai ~/Downloads/october-usage.csv --map maps/october-app.json --dry-run';
-const FOLDER = '~/Library/Application Support/Cadence';
+const FOLDER = '%LOCALAPPDATA%\\CadenceWin';
 
 const SKIPPABLE = new Set([2, 3, 4]);
 // CadenceSize.compactWidth.
@@ -215,28 +215,28 @@ function Content(props: {
     case 0:
       return (
         <p className="fr-p">
-          I log what you plan and what you do, then help you tell the story at review time. Your log stays on this Mac. This app makes no network
+          I log what you plan and what you do, then help you tell the story at review time. Your log stays on this PC. This app makes no network
           calls, and any source you connect runs only a command you approve.
         </p>
       );
     case 1:
       return (
         <>
-          <p className="fr-p">A private folder on this Mac, with daily backups. You can read it with the command-line tool whenever you like.</p>
+          <p className="fr-p">A private folder on this PC, with daily backups. You can read it with the command-line tool whenever you like.</p>
           <pre className="fr-code">{FOLDER}</pre>
           {fileVault === 'on' && (
             <div className="fr-status good">
               <span>✓</span>
-              <span>FileVault is on, so your log is encrypted at rest.</span>
+              <span>BitLocker is on, so your log is encrypted at rest.</span>
             </div>
           )}
           {fileVault === 'off' && (
             <div className="fr-status warn">
               <span>!</span>
-              <span>FileVault is off, so your log is not encrypted at rest. Turn it on in System Settings, Privacy &amp; Security.</span>
+              <span>BitLocker is off, so your log is not encrypted at rest. Turn it on in Settings, Privacy &amp; security, Device encryption.</span>
             </div>
           )}
-          {fileVault === 'unknown' && <p className="fr-hint">Cadence could not read the FileVault state. Run cadence doctor in Terminal to check.</p>}
+          {fileVault === 'unknown' && <p className="fr-hint">Cadence could not read the BitLocker state. Run cadence doctor in a terminal to check.</p>}
         </>
       );
     case 2:
@@ -272,13 +272,13 @@ function Content(props: {
           <p className="fr-p">A small hook records when sessions start and end, and a skill lets Claude log what it did. Nothing from your code or prompts is read.</p>
           <pre className="fr-code">{CLAUDE_CMD}</pre>
           <p className="fr-hint">
-            Cadence cannot change Claude Code&apos;s settings from inside its sandbox, so run this once in Terminal. It saves a backup of your
+            Cadence cannot change Claude Code&apos;s settings from inside its sandbox, so run this once in a terminal. It saves a backup of your
             settings first.
           </p>
           {copied.has(3) ? (
             <div className="fr-status good">
               <span>✓</span>
-              <span>Copied. Paste it in Terminal, then carry on here.</span>
+              <span>Copied. Paste it in a terminal, then carry on here.</span>
             </div>
           ) : (
             <div className="fr-action">
@@ -295,13 +295,13 @@ function Content(props: {
           <p className="fr-p">Bring in October so your usual range starts sooner. Backfilled entries are always labelled as backfilled.</p>
           <pre className="fr-code">{importCommand}</pre>
           <p className="fr-hint">
-            Run it in Terminal with your own export file. The dry run writes nothing; run it again without --dry-run to import. It reads only that
+            Run it in a terminal with your own export file. The dry run writes nothing; run it again without --dry-run to import. It reads only that
             file and sends nothing.
           </p>
           {copied.has(4) ? (
             <div className="fr-status good">
               <span>✓</span>
-              <span>Copied. Paste it in Terminal, then carry on here.</span>
+              <span>Copied. Paste it in a terminal, then carry on here.</span>
             </div>
           ) : (
             <div className="fr-action">
@@ -328,8 +328,8 @@ function Content(props: {
               <div className="t">Plan and wrap-up reminders</div>
               <div className="d">
                 {notifications === 'denied'
-                  ? 'Notifications are off for Cadence. Turn them on in System Settings, Notifications.'
-                  : 'Counts only, never titles. macOS will ask you once.'}
+                  ? 'Notifications are off for Cadence. Turn them on in Settings, System, Notifications.'
+                  : 'Counts only, never titles. Windows may ask you once.'}
               </div>
             </div>
             <Switch

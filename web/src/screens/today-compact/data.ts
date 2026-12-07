@@ -130,7 +130,7 @@ export function derive(s: Spec) {
     case 'sick': headline = 'You are off sick.'; sentence = 'Nothing is expected today. Rest up.'; break;
     case 'holiday': headline = 'It is a holiday.'; sentence = 'Nothing is expected today.'; break;
     case 'weekend': headline = 'It is the weekend.'; sentence = 'Anything you log shows as a small mark, and it never counts toward your workdays.'; break;
-    case 'firstRun': headline = 'Hello. I keep time for your work.'; sentence = 'Your work log lives on this Mac. A few steps and we are ready.'; break;
+    case 'firstRun': headline = 'Hello. I keep time for your work.'; sentence = 'Your work log lives on this PC. A few steps and we are ready.'; break;
     case 'firstSync': { const i = s.importing!; headline = 'Your history is coming in.'; sentence = `Importing ${i.label}: ${i.done} of ${plural(i.total, 'workday')} so far, each marked as backfilled. You can use Cadence while this runs.`; break; }
     case 'learning': headline = 'Still learning your rhythm.'; sentence = `${s.counted === 0 ? 'No workdays logged yet.' : plural(s.counted, 'workday') + ' logged so far.'} After ${LEARN}, you will see your usual range.`; break;
     case 'sourceBehind': { const b = s.behind!; headline = `${b.source} is behind.`; sentence = `${itemsTxt} so far. Last synced at ${b.last}, so this count may be low.`; break; }
