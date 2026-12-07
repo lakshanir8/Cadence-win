@@ -264,6 +264,10 @@ fn webview(window: &Window, url: &str, init: &str, proxy: EventLoopProxy<Ev>, tr
 
 /// One tray mark, drawn in code so no image file is needed. A dark disc with a light check is the resting face;
 /// a small dot top-right carries the day state, discreet is the ring alone.
+fn decode_b64(b64: &str) -> String {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.decode(b64).ok().and_then(|b| String::from_utf8(b).ok()).unwrap_or_default()
+}
 fn decode_png_icon(b64: &str) -> Result<Icon, String> {
     use base64::Engine;
     let bytes = base64::engine::general_purpose::STANDARD.decode(b64).map_err(|e| e.to_string())?;
@@ -779,6 +783,28 @@ fn main() {
                     }
                     else if let Some(r) = m.strip_prefix("icon-fail|") { app.note(&format!("mark image render FAILED {r}")); }
                     else if let Some(cmd) = m.strip_prefix("bridge|") { let cmd = cmd.to_string(); app.bridge(&cmd); }
+                    else if let Some(r) = m.strip_prefix("failure|") {
+                        // failure|<action>[|arg]: the Windows twin of FailureActions. Shows, copies or quits; never writes the store.
+                        let (act, arg) = r.split_once('|').unwrap_or((r, ""));
+                        let home = std::env::var("CADENCE_HOME").ok().map(std::path::PathBuf::from).unwrap_or_else(|| {
+                            std::path::PathBuf::from(std::env::var("LOCALAPPDATA").unwrap_or_default()).join("CadenceWin")
+                        });
+                        match act {
+                            "show-folder" => { let _ = std::process::Command::new("explorer.exe").arg(&home).spawn(); app.note("failure show-folder"); }
+                            "show-db" => { let _ = std::process::Command::new("explorer.exe").arg(format!("/select,{}", home.join("cadence.db").display())).spawn(); app.note("failure show-db"); }
+                            "copy" => {
+                                use std::io::Write;
+                                let text = decode_b64(arg);
+                                if let Ok(mut c) = std::process::Command::new("clip").stdin(std::process::Stdio::piped()).spawn() {
+                                    if let Some(si) = c.stdin.as_mut() { let _ = si.write_all(text.as_bytes()); }
+                                    let _ = c.wait();
+                                    app.note("failure copy");
+                                }
+                            }
+                            "quit" => { app.note("failure quit"); *flow = ControlFlow::Exit; }
+                            other => app.note(&format!("failure unknown {other}")),
+                        }
+                    }
                     else if let Some(r) = m.strip_prefix("panel-test|") { app.note(&format!("panel-test {r}")); }
                     else { app.note(&format!("ipc {m}")); }
                 }
