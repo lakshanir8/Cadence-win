@@ -3,6 +3,8 @@
 // Each opens the story pager. Cards lift 2 points on hover, at the press timing.
 import { useEffect, useRef, useState } from 'react';
 import { Sym } from '../Sym';
+import { realHub } from './real';
+import { whenBackendReady } from '../store';
 import { demoHub, TODAY, type Recap, type RecapHub } from './model';
 import { StoryView } from './Story';
 
@@ -132,7 +134,10 @@ export function RecapLive() {
   }, [story]);
 
   // Sets the day of the last 1:1 and reads again (RecapModel.choose).
-  const chooseOneOnOne = (iso: string) => { if (iso !== oneOnOneDate) { setOneOnOneDate(iso); setHub(demoHub(iso)); } };
+  // With the real store on, the hub is built from `cadence summary`; without it the October demo stays.
+  const [isReal, setIsReal] = useState(false);
+  useEffect(() => { void whenBackendReady().then(async (real) => { if (!real) return; const h = await realHub(oneOnOneDate); if (h) { setIsReal(true); setHub(h); } }); }, []);
+  const chooseOneOnOne = (iso: string) => { if (iso !== oneOnOneDate) { setOneOnOneDate(iso); if (isReal) { void realHub(iso).then((h) => { if (h) setHub(h); }); } else setHub(demoHub(iso)); } };
 
   const open = (r: Recap) => { if (r.frames.length) setStory(r); };
   const close = () => { setShown(false); setStory(null); };

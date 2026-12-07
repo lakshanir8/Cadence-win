@@ -80,6 +80,15 @@
         const full = [...document.querySelectorAll('[role=radio]')].find((b) => b.textContent.trim() === 'Full');
         st.r.settings_full_found = !!full; if (full) full.click();
         await sleep(3000);
+        st.phase = 'recap'; save(); location.search = '?screen=recap'; return;
+      }
+      if (st.phase === 'recap') {
+        await until(() => document.documentElement.dataset.store === 'real');
+        st.r.recap_from_real_summary = await until(() => document.documentElement.dataset.recap === 'real', 15000);
+        let want = null; try { const rr = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['summary', '--range', 'week', '--json']) })).json(); const j = JSON.parse(rr.out); const d = j.plan_done; if (d && typeof d.value === 'number' && d.of) want = Math.round((d.value / d.of) * 100); } catch (e) { st.r.recap_cli_err = String(e); }
+        await sleep(800);
+        st.r.recap_week_figure_matches_cli = want == null ? /nothing|no data|-/i.test(txt()) : txt().includes(String(want));
+        if (!st.r.recap_week_figure_matches_cli) st.r.recap_state = 'want=' + want + ' text=' + txt().slice(0, 200).replace(/\s+/g, ' ');
         st.phase = 'firstrun'; save(); location.search = '?screen=firstrun'; return;
       }
       if (st.phase === 'firstrun') {
