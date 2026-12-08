@@ -586,7 +586,35 @@ jobs:
           Copy-Item windows-shell/target/release/cadence-shell.exe dist-app/CadenceApp.exe
           Copy-Item windows-shell/target/release/cadence.exe dist-app/cadence.exe
           Get-ChildItem dist-app | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)  $($_.Length) bytes" } | Tee-Object dist-app/SHA256.txt
-      - name: Upload the standalone app (CadenceApp.exe + cadence.exe)
+      - name: Build the installer with NSIS and test install and uninstall
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          choco install nsis -y --no-progress 2>&1 | Select-Object -Last 3
+          $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $mk)) { $mk = "$env:ProgramFiles\NSIS\makensis.exe" }
+          New-Item -ItemType Directory -Force out | Out-Null
+          & $mk installer.nsi 2>&1 | Tee-Object out/30-nsis-build.txt | Select-Object -Last 8
+          if (-not (Test-Path out/cadence-setup.exe)) { Write-Host 'installer not built'; exit 1 }
+          $dir = "$env:RUNNER_TEMP\cadence-installed"
+          Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
+          $p = Start-Process -FilePath out/cadence-setup.exe -ArgumentList '/S', "/D=$dir" -Wait -PassThru
+          "install exit code: $($p.ExitCode)" | Tee-Object out/31-install.txt
+          $need = 'CadenceApp.exe','cadence.exe','uninstall-cadence.exe'
+          $miss = @($need | Where-Object { -not (Test-Path (Join-Path $dir $_)) })
+          "installed files missing: $($miss -join ', ')" | Tee-Object out/31-install.txt -Append
+          if ($miss.Count -gt 0) { exit 1 }
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\installed-home"
+          & "$dir\cadence.exe" --version 2>&1 | Tee-Object out/32-installed-cli.txt
+          if ($LASTEXITCODE -ne 0) { Write-Host 'installed cadence.exe did not run'; exit 1 }
+          $u = Start-Process -FilePath "$dir\uninstall-cadence.exe" -ArgumentList '/S', "_?=$dir" -Wait -PassThru
+          Start-Sleep -Seconds 2
+          $left = @($need | Where-Object { Test-Path (Join-Path $dir $_) } | Where-Object { $_ -ne 'uninstall-cadence.exe' })
+          "after uninstall, app files still present: $($left -join ', ')" | Tee-Object out/33-uninstall.txt
+          if ($left.Count -gt 0) { exit 1 }
+          Copy-Item out/cadence-setup.exe ../dist-app/cadence-setup.exe -Force
+          "$((Get-FileHash ../dist-app/cadence-setup.exe -Algorithm SHA256).Hash)  cadence-setup.exe  $((Get-Item ../dist-app/cadence-setup.exe).Length) bytes" | Tee-Object ../dist-app/SHA256.txt -Append
+      - name: Upload the standalone app (CadenceApp.exe + cadence.exe + cadence-setup.exe)
         uses: actions/upload-artifact@v4
         with:
           name: cadence-app-windows-${{ github.sha }}

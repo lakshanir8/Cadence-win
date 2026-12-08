@@ -21,11 +21,14 @@ RequestExecutionLevel user
 
 Section "Cadence"
   SetOutPath "$INSTDIR"
-  File "target\release\cadence-shell.exe"
+  ; The app needs cadence.exe beside it. The app is named CadenceApp.exe because Cadence.exe and cadence.exe
+  ; are the same file name on Windows.
+  File /oname=CadenceApp.exe "target\release\cadence-shell.exe"
+  File "target\release\cadence.exe"
   WriteUninstaller "$INSTDIR\uninstall-cadence.exe"
   CreateDirectory "$SMPROGRAMS\Cadence"
-  CreateShortcut "$SMPROGRAMS\Cadence\Cadence.lnk" "$INSTDIR\cadence-shell.exe"
-  CreateShortcut "$DESKTOP\Cadence.lnk" "$INSTDIR\cadence-shell.exe"
+  CreateShortcut "$SMPROGRAMS\Cadence\Cadence.lnk" "$INSTDIR\CadenceApp.exe"
+  CreateShortcut "$DESKTOP\Cadence.lnk" "$INSTDIR\CadenceApp.exe"
   ; Optional autostart, off by default: the app's tray menu ("Start at login") writes the Run key.
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cadence" "DisplayName" "Cadence"
   WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Cadence" "UninstallString" "$INSTDIR\uninstall-cadence.exe"
@@ -37,7 +40,8 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\Cadence\Cadence.lnk"
   RMDir "$SMPROGRAMS\Cadence"
   Delete "$DESKTOP\Cadence.lnk"
-  Delete "$INSTDIR\cadence-shell.exe"
+  Delete "$INSTDIR\CadenceApp.exe"
+  Delete "$INSTDIR\cadence.exe"
   Delete "$INSTDIR\uninstall-cadence.exe"
   RMDir "$INSTDIR"
 SectionEnd
