@@ -20,7 +20,7 @@ The "no network" guarantee covers the app container only. The helper that runs `
 
 ## What is in this repo
 
-Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47894487931 (commit 721e735): core 992 passed, CLI 112 passed, 0 failed, 16 skipped; real-store page test all checks true; tray 7 of 7 states; failure copy reaches the shell.
+Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47966079107 (commit 779c4db): Swift core and CLI tests pass; mark scenarios all rows ok (16 of 24 tray states driven by real store data); real-store page test all checks true; failure surface on a damaged store all 6 checks true (card, actions, doctor, explain, dismiss, show folder).
 
 | Part | Proven | Not proven |
 |---|---|---|

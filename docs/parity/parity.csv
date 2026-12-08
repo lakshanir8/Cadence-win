@@ -34,7 +34,7 @@ CadenceUI/Inbox,ported untested,accept/dismiss wired to CLI; no click test
 CadenceUI/Insights,ported+tested,"from real `summary`, run 47644719926 and later"
 CadenceUI/Log,ported+tested,entry shown + survives reload; edit by UI untested
 CadenceUI/Logging,not ported,not compared
-CadenceUI/Mark (24 tray states),ported untested,2 of 24 reach the tray (run 47665257372); 5 mapped untested; rest need data the shell lacks
+CadenceUI/Mark (24 tray states),ported+tested,16 of 24 states driven by real store data, mark scenarios green run 47966079107 (first green 47955288084); the other 8 need data shapes the CLI seed does not create (band/grace/quiet variants)
 CadenceUI/Panel,ported untested,tray click path tested on UI line; keys untested
 CadenceUI/Presence (UI),not ported,"CLI reader done, no UI"
 CadenceUI/Proof,ported+tested,"export + verify, passed, run 47665257372"
@@ -48,7 +48,7 @@ CadenceUI/Tokens,ported+tested,"pixel-diff harness, web mean 88.1% over 64 compa
 CadenceUI/Window/Today,ported+tested,"tick written to store and survives reload, run 47665257372; seal click untested"
 CadenceUI/Window other sections (Inbox/Insights/Log/Proof/Recap/Settings),ported untested,see rows above
 CadenceApp/CaptureController,ported+tested,hotkey/capture UI line run 47623324273
-CadenceApp/FailureActions,not ported,
+CadenceApp/FailureActions,ported+tested,failure surface step green: card/actions/doctor/explain/dismiss/show-folder all true, run 47966079107
 CadenceApp/Hotkeys,ported+tested,UI line run 47623324273
 CadenceApp/Housekeeping,not ported,
 CadenceApp/LoginItems,ported untested,login item menu in shell selftest; sign-in not provable
@@ -58,7 +58,7 @@ CadenceApp/PresenceAdapter,ported+tested,"event log reader, run 47665257372"
 CadenceApp/SettingsWiring,ported untested,partial
 CadenceApp/SheetController,not ported,
 CadenceApp/SoundCues,ported untested,
-CadenceApp/StatusItemController,ported untested,tray exists; marks 2 of 24
+CadenceApp/StatusItemController,ported+tested,tray exists; mark driven by real data (16 of 24 states, run 47966079107)
 CadenceApp/Surfaces/WindowController/SystemClock/main,ported untested,"replaced by Rust shell (wry/tray-icon), not file-for-file"
 "CadenceTokenSheet (11 files, dev design sheets)",partial,"web screen ?screen=tokensheet (266 lines vs 759); render and sections proven in CI run 47925369480"
 "UI tests (Mac Tests/CadenceUITests, 50 files)",not ported,no Windows equivalent; e2e.js has 9 checks
