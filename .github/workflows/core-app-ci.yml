@@ -1,7 +1,7 @@
 name: core-app-ci
 on:
   push:
-    branches: [ws/win-app]
+    branches: [ws/win-app, ws/win-update-check]
   workflow_dispatch:
 permissions:
   contents: read
@@ -314,6 +314,38 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           cargo build --release 2>&1 | Tee-Object out/10-build.txt
+      - name: Opt-in update check (unit tests, off by default, one check from a local feed file)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          cargo test --release update_check 2>&1 | Tee-Object out/12-update-unit.txt
+          if ($LASTEXITCODE -ne 0) { Write-Host 'update_check unit tests failed'; exit 1 }
+          $exe = "$PWD/target/release/cadence-shell.exe"
+          $env:CADENCE_HOME = "$env:RUNNER_TEMP\upd-home"
+          Remove-Item -Recurse -Force $env:CADENCE_HOME -ErrorAction SilentlyContinue
+          $feedDir = "$env:RUNNER_TEMP\upd-feed"; New-Item -ItemType Directory -Force -Path $feedDir | Out-Null
+          '{"tag_name":"v9.9.9","html_url":"https://github.com/lakshanir8/Cadence-win/releases/tag/v9.9.9","draft":false,"prerelease":false}' | Set-Content "$feedDir\newer.json"
+          '{"tag_name":"v0.1.0","html_url":"https://github.com/lakshanir8/Cadence-win/releases/tag/v0.1.0","draft":false,"prerelease":false}' | Set-Content "$feedDir\same.json"
+          $newer = "file:///" + ("$feedDir\newer.json" -replace '\\','/')
+          $same = "file:///" + ("$feedDir\same.json" -replace '\\','/')
+          $out = @()
+          $fail = $false
+          function Expect($label, $got, $want) { $script:out += "$label -> $got"; if ("$got" -notlike $want) { $script:out += "  FAIL, wanted $want"; $script:fail = $true } }
+          $env:CADENCE_UPDATE_FEED = $newer
+          Expect 'default (no file)' (& $exe --update-check print) 'disabled'
+          Expect 'check while off, feed present' (& $exe --update-check now) 'off: no request made*'
+          Expect 'opt in' (& $exe --update-check on) 'enabled'
+          Expect 'print after opt in' (& $exe --update-check print) 'enabled'
+          Expect 'check, newer release in feed' (& $exe --update-check now) 'update available v9.9.9 https://github.com/lakshanir8/Cadence-win/*'
+          $env:CADENCE_UPDATE_FEED = $same
+          Expect 'check, same version in feed' (& $exe --update-check now) 'up to date*'
+          $env:CADENCE_UPDATE_FEED = "file:///$($feedDir -replace '\\','/')/missing.json"
+          Expect 'check, feed unreadable' (& $exe --update-check now) 'check failed*'
+          $env:CADENCE_UPDATE_FEED = $newer
+          Expect 'opt out' (& $exe --update-check off) 'disabled'
+          Expect 'check after opt out' (& $exe --update-check now) 'off: no request made*'
+          $out | Tee-Object out/13-update-check.txt
+          if ($fail) { exit 1 }
       - name: Put cadence.exe beside the shell and show it runs
         shell: pwsh
         run: |

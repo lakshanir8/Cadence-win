@@ -33,7 +33,7 @@ Also, prompts, responses, code and file names are never stored, and working fold
 - The `cadence` binary has no networking code. `make check` inspects the imported symbols of both binaries for URLSession, Network.framework and socket calls.
 - The CLI and the collector agent are signed with the hardened runtime and no entitlements.
 - Network traffic comes only from collector commands you approved, which run tools such as `gh` or `curl`. The agent reads their JSON from stdout. A collector you approve can send anything you let it.
-- Telemetry: none. There are no analytics, no update checks and no crash upload. Crashes stay in the local DiagnosticReports folder.
+- Telemetry: none. There are no analytics and no crash upload. The Windows shell has one optional update check. It is off by default and makes no request until you switch it on in the tray menu ("Check for updates"). When on, it asks GitHub for the latest release of the Cadence-win repository at most once a day and shows a "new version available" link. It sends nothing about you and never downloads or installs anything. Crashes stay in the local DiagnosticReports folder.
 
 The app's entitlements (docs/SPEC.md section 8.3):
 

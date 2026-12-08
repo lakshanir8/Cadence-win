@@ -39,6 +39,8 @@ use wry::{
     WebView, WebViewBuilder,
 };
 
+mod update_check;
+
 static UI: Dir<'static> = include_dir!("$CARGO_MANIFEST_DIR/../web/dist");
 
 const PANEL_W: f64 = 340.0;
@@ -145,6 +147,7 @@ enum Ev {
     LogTrayRect(&'static str),
     Script(&'static str),
     Ipc(String),
+    Update(String, String),
     Quit,
 }
 
@@ -531,6 +534,22 @@ fn main() {
         return;
     }
 
+    if let Some(mode) = flag_val("--update-check") {
+        match mode.as_str() {
+            "print" => println!("{}", if update_check::load().enabled { "enabled" } else { "disabled" }),
+            "on" => match update_check::set_enabled(true) { Ok(()) => println!("enabled"), Err(e) => { eprintln!("{e}"); std::process::exit(1); } },
+            "off" => match update_check::set_enabled(false) { Ok(()) => println!("disabled"), Err(e) => { eprintln!("{e}"); std::process::exit(1); } },
+            "now" => match update_check::check_now() {
+                None => println!("off: no request made"),
+                Some(Ok(Some((tag, url)))) => println!("update available {tag} {url}"),
+                Some(Ok(None)) => println!("up to date or no release published (current {})", update_check::CURRENT),
+                Some(Err(e)) => { println!("check failed: {e}"); std::process::exit(1); }
+            },
+            _ => { eprintln!("usage: --update-check print|on|off|now"); std::process::exit(2); }
+        }
+        return;
+    }
+
     let smoke = flag_val("--smoke");
     let selftest = flag_val("--selftest");
     let e2e = flag_val("--e2e");
@@ -587,13 +606,19 @@ fn main() {
     let mi_plan = MenuItem::new("Plan the day", true, None);
     let mi_wrap = MenuItem::new("Wrap up the day", true, None);
     let mi_login = CheckMenuItem::new("Start at login", true, login_item_get(), None);
+    let mi_upd = CheckMenuItem::new("Check for updates (off by default)", true, update_check::load().enabled, None);
     let mi_quit = MenuItem::new("Quit Cadence", true, None);
-    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_plan, &mi_wrap, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
+    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_plan, &mi_wrap, &mi_login, &mi_upd, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
     let (id_panel, id_open, id_ins, id_rec, id_pause, id_login, id_quit) =
         (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_login.id().clone(), mi_quit.id().clone());
     let (id_log, id_off, id_set) = (mi_log.id().clone(), mi_off.id().clone(), mi_set.id().clone());
     let (id_plan, id_wrap) = (mi_plan.id().clone(), mi_wrap.id().clone());
 
+    let menu_h = menu.clone();
+    let id_upd = mi_upd.id().clone();
+    let mi_found = MenuItem::new("Update available", true, None);
+    let id_found = mi_found.id().clone();
+    let mut found_url: Option<String> = None;
     let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(mark_icon(Mark::Ready)).build();
 
     let manager = GlobalHotKeyManager::new().expect("hotkey manager");
@@ -635,6 +660,10 @@ fn main() {
     app.log_tray_rect("start");
 
     std::thread::spawn(reminder_loop);
+    {
+        let p = proxy.clone();
+        std::thread::spawn(move || update_check::watch(move |tag, url| { let _ = p.send_event(Ev::Update(tag, url)); }));
+    }
     if selftest.is_some() {
         // Timed script. The keystrokes (Ctrl+Alt+L at ~9s, typed text at ~12s, Ctrl+Alt+D at ~37s) and the mouse
         // clicks (away at ~28s, tray icon at ~31s) are real, sent by the CI step; everything else runs here.
@@ -764,6 +793,16 @@ fn main() {
                             Err(e) => app.note(&format!("login-item FAILED {e}")),
                         }
                     }
+                    else if id == id_upd {
+                        let on = !update_check::load().enabled;
+                        match update_check::set_enabled(on) {
+                            Ok(()) => { mi_upd.set_checked(on); app.note(&format!("update-check {}", if on { "enabled" } else { "disabled" })); }
+                            Err(e) => { mi_upd.set_checked(!on); app.note(&format!("update-check FAILED {e}")); }
+                        }
+                    }
+                    else if id == id_found {
+                        if let Some(u) = &found_url { let _ = std::process::Command::new("explorer.exe").arg(u).spawn(); app.note("update page opened"); }
+                    }
                     else if id == id_quit { *flow = ControlFlow::Exit; }
                 }
                 Ev::Script(js) => { let _ = app.panel_view.evaluate_script(js); }
@@ -831,6 +870,13 @@ fn main() {
                     }
                     else if let Some(r) = m.strip_prefix("panel-test|") { app.note(&format!("panel-test {r}")); }
                     else { app.note(&format!("ipc {m}")); }
+                }
+                Ev::Update(tag, url) => {
+                    if found_url.is_none() { let _ = menu_h.insert(&mi_found, 0); }
+                    mi_found.set_text(format!("Update available: {tag}. Open the download page"));
+                    found_url = Some(url);
+                    app.note(&format!("update available {tag}"));
+                    let _ = toast("Cadence", &format!("A new version is available: {tag}. See the tray menu."));
                 }
                 Ev::Quit => { app.note("exit"); *flow = ControlFlow::Exit; }
             },

@@ -24,12 +24,28 @@ there is no macOS runner here.
 
 ## Updates
 
-Neither app has a built-in updater. A search of the repository found no Sparkle, appcast,
-update check or self-update code. The privacy documents promise "no update checks", and the
-app has no network permission, so an updater would first need a design decision.
+Neither app installs updates for you. Windows has an **opt-in update check**; macOS has nothing.
 
-To update on Windows, run a newer `cadence-setup.exe`. Updating over an existing install has not
-been tested in CI. On macOS, rebuild and run `scripts/install.sh` again.
+**Windows (new, opt-in, off by default).** In the tray menu, tick "Check for updates". Until you do,
+Cadence makes no update request at all. Once on, it asks GitHub's public releases API
+(`api.github.com/repos/lakshanir8/Cadence-win/releases/latest`) at most once a day. If the latest
+published release is newer than your build, the tray menu gets an "Update available" item that opens
+the release page in your browser, and one notification appears. Nothing is downloaded or installed.
+The request carries no identifier, only a plain GET. Untick the box to turn it off. The request is
+made by the system `curl.exe`, so the app's web view stays offline.
+
+Command line twin: `CadenceApp.exe --update-check print|on|off|now`.
+
+What is proven in CI: the version and release parsing (unit tests), that the default is off, that
+`now` makes no request while off, and one check against a local feed file (newer, same, unreadable).
+What is not proven: a real request to GitHub (the repository has no published release yet, and may be
+private, in which case the check finds nothing), and the tray checkbox clicked by a person.
+
+To update by hand, run a newer `cadence-setup.exe`. Updating over an existing install has not been
+tested in CI.
+
+**macOS.** No updater. A search of the repository found no Sparkle, appcast or update-check code. Rebuild
+and run `scripts/install.sh` again. The Mac privacy documents still say "no update checks".
 
 ## Performance: a known gap
 

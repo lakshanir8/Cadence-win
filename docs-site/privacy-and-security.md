@@ -53,6 +53,10 @@ AppContainer without the `internetClient` capability.
 The helper that runs `gh` and other collectors has network access by design, as it
 does upstream.
 
+The one other network use is the **optional update check** (off by default, tray menu "Check for
+updates"). It is a single plain GET to the GitHub releases API at most once a day, made by the system
+`curl.exe`, notify only. See [Install, updates and performance](install-update-and-performance).
+
 ## Secrets
 
 Collector tokens go in Windows Credential Manager through `cadence secret`. A fixed
