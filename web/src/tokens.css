@@ -9,6 +9,13 @@
   --font-text: 'Inter', -apple-system, 'SF Pro Text', system-ui, 'Segoe UI', sans-serif;
   --font-round: 'Nunito', ui-rounded, 'SF Pro Rounded', system-ui, sans-serif;
   --font-mono: 'Geist Mono', ui-monospace, Consolas, monospace;
+  /* Motion, from Sources/CadenceUI/Tokens/CadenceMotion.swift. One place for every duration and curve (SPEC 5.7). */
+  --ease: cubic-bezier(.22, .61, .36, 1);
+  --m-press: .12s; --m-open: .18s; --m-world: .45s; --m-tick: .22s; --m-entry: .42s; --m-sweep: 1.4s;
+  --m-recap-tile: .36s; --m-mark-rise: .3s; --m-mark-seal: .6s; --m-breath: 1.6s; --m-bubbles: 1.6s;
+  /* The original's spring (response .35, damping .8) sampled into linear(); it overshoots once and settles in 0.41s. */
+  --spring: linear(0, 0.0399, 0.1351, 0.2572, 0.3867, 0.5113, 0.6235, 0.72, 0.7998, 0.8633, 0.9123, 0.9488, 0.9749, 0.9927, 1.0042, 1.0109, 1.0142, 1.0152, 1.0146, 1.0132, 1.0114, 1.0094, 1.0075, 1.0058, 1);
+  --spring-dur: 0.41s;
 }
 [data-theme='dark'] {
   --canvas: #100E17; --card: #1C1926; --track: #2B2738;

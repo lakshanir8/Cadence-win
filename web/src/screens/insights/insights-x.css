@@ -7,7 +7,7 @@
 html[data-theme=dark] .in-x-col { --in-x-deliv: #2CC98E; --in-x-review: #6E9EF7; --in-x-init: #F58A47; --in-x-own: #EDB62B; --in-x-lead: #F26CA5; --in-x-ai: #9377F2; }
 .in-x-col .head { display: flex; justify-content: space-between; align-items: center; height: 32px; font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); }
 .in-x-col .seg { display: flex; padding: 2px; height: 28px; box-sizing: border-box; border-radius: 99px; background: var(--track); }
-.in-x-col .seg button { all: unset; box-sizing: border-box; cursor: pointer; padding: 0 12px; height: 24px; border-radius: 99px; font: 600 13px/24px var(--font-text); letter-spacing: 0; color: var(--ink-2); transition: color .12s ease, background-color .12s ease; }
+.in-x-col .seg button { all: unset; box-sizing: border-box; cursor: pointer; padding: 0 12px; height: 24px; border-radius: 99px; font: 600 13px/24px var(--font-text); letter-spacing: 0; color: var(--ink-2); transition: color var(--m-press) var(--ease), background-color var(--m-press) var(--ease); }
 .in-x-col .seg button:hover { color: var(--ink); }
 .in-x-col .seg button.on { background: var(--card); color: var(--ink); }
 .in-x-col .title { margin: -12px 0 0; min-height: 32px; font: 900 28px/32px var(--font-round); letter-spacing: -.025em; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -20,7 +20,7 @@ html[data-theme=dark] .in-x-col { --in-x-deliv: #2CC98E; --in-x-review: #6E9EF7;
 .in-x-card .num small { font: 800 28px/32px var(--font-round); letter-spacing: -.01em; }
 .in-x-card .sent { font: 800 22px/28px var(--font-round); letter-spacing: .004em; color: var(--ink); }
 .in-x-card .cmp { min-height: 16px; font: 400 12px/16px var(--font-text); color: var(--ink-3); }
-.in-x-card .twin { all: unset; box-sizing: border-box; cursor: pointer; margin-top: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--track); font: 600 12px/24px var(--font-text); color: var(--ink-2); transition: color .12s ease; }
+.in-x-card .twin { all: unset; box-sizing: border-box; cursor: pointer; margin-top: 4px; height: 24px; padding: 0 8px; border-radius: 99px; background: var(--track); font: 600 12px/24px var(--font-text); color: var(--ink-2); transition: color var(--m-press) var(--ease); }
 .in-x-card .twin:hover, .in-x-card .twin:active { color: var(--ink); }
 .in-x-card .twin:focus-visible, .in-x-col .seg button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .in-x-col .seg button, .in-x-card .twin { transition: none; } }

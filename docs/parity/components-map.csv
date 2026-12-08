@@ -1,0 +1,235 @@
+mac_group,kind,mac_component,status,windows_name,windows_file
+CadenceApp,View,WrapUpSheetHost,COVERED (counterpart found),WrapLive,web/src/sheets/LiveSheets.tsx
+CadenceApp,View,PlanSheetHost,COVERED (counterpart found),PlanLive,web/src/sheets/LiveSheets.tsx
+CadenceTokenSheet,View,CaptureSheet,COVERED (counterpart found),CaptureBar,web/src/capture/Capture.tsx
+CadenceTokenSheet,View,ProofSheet,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+CadenceTokenSheet,View,LogInboxSheet,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+CadenceTokenSheet,View,FirstRunSheet,COVERED (counterpart found),FirstRun,web/src/firstrun/FirstRun.tsx
+CadenceTokenSheet,View,SettingsSheet,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+CadenceTokenSheet,View,Sheet,COVERED (counterpart found),Today,web/src/today/Today.tsx
+CadenceTokenSheet,View,RecapSheet,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+CadenceTokenSheet,View,PanelSheet,COVERED (counterpart found),Panel,web/src/panel/Panel.tsx
+CadenceTokenSheet,View,InsightsSheet,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Sheets,View,PlanSheet,COVERED (counterpart found),PlanSheet,web/src/screens/sheets/index.tsx
+Sheets,View,PickTick,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,TicketChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,ButtonStyle,PickRowStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,PickRowBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,ButtonStyle,AddButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,AddButtonBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetFrame,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,ViewModifier,GlassUnlessSolid,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,SheetKicker,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetTitle,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetLead,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,StepBar,COVERED (counterpart found),Steps,web/src/screens/sheets/index.tsx
+Sheets,View,KeyCap,COVERED (counterpart found),Key,web/src/screens/sheets/index.tsx
+Sheets,ButtonStyle,SheetButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,SheetButtonBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetFooter,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetIssue,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SheetGallery,COVERED (counterpart found),Screen,web/src/screens/sheets/index.tsx
+Sheets,View,SheetTempoSlot,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SealingView,COVERED (counterpart found),Sealing,web/src/screens/sheets/index.tsx
+Sheets,View,WrapUpSheet,COVERED (counterpart found),WrapSheet,web/src/screens/sheets/index.tsx
+Sheets,View,StandupPreview,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Sheets,View,SignalTile,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,View,InsightsView,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Insights,View,RangeSegment,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,ButtonStyle,SegmentStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Insights,View,SegmentLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,ButtonStyle,TwinStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Insights,View,TwinLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,View,ChapterNumber,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,View,ChapterWords,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,View,ChapterCard,COVERED (counterpart found),ChapterCard,web/src/screens/insights/index.tsx
+Insights,View,ChapterChart,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Insights,View,FormingCard,COVERED (counterpart found),FormingCard,web/src/screens/insights/index.tsx
+Insights,View,Skeleton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,SplitBar,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,Layout,ProportionalRow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Charts,View,DayShapeChart,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,SlipReasons,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,Shape,Hatch,"PROBABLE (drawn inline, not a component)",Hatch drawn in Insights,web/src/insights/Insights.tsx
+Charts,View,BarFill,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,ViewModifier,ChartAccessibility,"STYLE (realised as CSS, not a component; not individually checked)",,
+Charts,View,ChartTableView,COVERED (counterpart found),ChartTable,web/src/screens/insights/index.tsx
+Charts,View,ChartHint,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,ConsistencyCalendar,"PROBABLE (drawn inline, not a component)",CAL (const) in Insights,web/src/insights/Insights.tsx
+Charts,View,CountTiles,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,StreakRoad,COVERED (counterpart found),Road,web/src/screens/insights/index.tsx
+Charts,View,WeekBars,COVERED (counterpart found),WeekBars,web/src/insights/Insights.tsx
+Charts,View,PlanWeeks,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,RhythmBand,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Charts,View,Strata,"PROBABLE (drawn inline, not a component)",Strata drawn in Insights,web/src/insights/Insights.tsx
+Panel,ViewModifier,PanelChrome,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,TempoSlot,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Panel,View,KeyHint,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Panel,View,TickMark,COVERED (counterpart found),Tick,web/src/panel/Panel.tsx
+Panel,View,PlanRow,COVERED (counterpart found),Tick,web/src/panel/Panel.tsx
+Panel,View,PanelHighlight,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Panel,ButtonStyle,PanelTextButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,PanelTextButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Panel,ButtonStyle,PanelPrimaryStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,PanelPrimary,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Panel,View,PanelView,COVERED (counterpart found),Panel,web/src/panel/Panel.tsx
+Panel,View,PanelCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Tempo,View,TempoView,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Tempo,View,TempoCanvas,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Tempo,ViewModifier,TempoAccessibility,"STYLE (realised as CSS, not a component; not individually checked)",,
+Tempo,View,TempoAppIcon,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Tempo,View,TempoSheet,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Log,View,LogView,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Log,View,LogScreen,COVERED (counterpart found),LiveLogInbox,web/src/log/Log.tsx
+Log,View,LogDayRows,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogRowLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,ButtonStyle,LogRowStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,LogRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogDetailCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogLinkRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,InlineLinkField,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,HistoryList,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,Layout,FlowLayout,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,SectionHead,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,FamilyDot,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,OriginBadge,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,InlineTitleField,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,EditProblem,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogTicketChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,AfterWrapUpMark,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,ButtonStyle,WindowButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,WindowButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,ButtonStyle,FilterChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,FilterChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,ButtonStyle,IconButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,IconButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,ListEmptyState,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,ViewModifier,FieldChipLook,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,ButtonStyle,FieldChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,FieldChipBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogKindChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogLinkChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LinkGlyphButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Tokens,View,CadenceIconView,COVERED (counterpart found),Sym,web/src/Sym.tsx
+Tokens,ViewModifier,CadenceAnimationModifier,"STYLE (realised as CSS, not a component; not individually checked)",,
+Tokens,View,TokenSheet,COVERED (counterpart found),TokenSheet,web/src/screens/tokensheet/index.tsx
+Tokens,View,FlowRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Tokens,Shape,EaseCurve,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,ProofSection,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Window,View,LogSection,COVERED (counterpart found),LiveLogInbox,web/src/log/Log.tsx
+Window,View,SettingsSection,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+Window,View,WindowRoot,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,InboxLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,SectionPlaceholder,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,IssueBanner,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,NotificationsOffBanner,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,InsightsSection,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Window,View,RecapSection,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+Window,View,InboxSection,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Window,View,TodayHero,COVERED (counterpart found),Hero,web/src/screens/today-states/StateView.tsx
+Window,View,Stars,COVERED (counterpart found),Stars,web/src/screens/today-states/StateView.tsx
+Window,View,LearningDots,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,Layout,WrapRow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,BandBlock,COVERED (counterpart found),Band,web/src/today/Today.tsx
+Window,View,BandChart,COVERED (counterpart found),BandChart,web/src/screens/today-states/StateView.tsx
+Window,View,BandTable,COVERED (counterpart found),Table,web/src/today/Today.tsx
+Window,View,ActionButtons,COVERED (counterpart found),Buttons,web/src/screens/today-states/StateView.tsx
+Window,View,PlanCard,COVERED (counterpart found),PlanCard,web/src/screens/today-states/StateView.tsx
+Window,View,MetricCardView,COVERED (counterpart found),MetricCard,web/src/screens/today-states/StateView.tsx
+Window,View,Blocks,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,TwinTable,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,FoundCard,COVERED (counterpart found),FoundCard,web/src/screens/today-states/StateView.tsx
+Window,View,LogCard,COVERED (counterpart found),LogCard,web/src/screens/today-states/StateView.tsx
+Window,View,WeekCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,UnplannedCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,YesterdayCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,FailureCard,COVERED (counterpart found),FailureCard,web/src/failure/FailureCard.tsx
+Window,View,FirstRunPlaceholder,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,ButtonStyle,CapsuleButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,CapsuleButtonBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,ButtonStyle,RowButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,RowButtonBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,TwinToggle,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,CardSlots,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,CardLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Window,View,Numeral,COVERED (counterpart found),Numeral,web/src/screens/today-states/StateView.tsx
+Window,View,TaskRowView,COVERED (counterpart found),TaskRow,web/src/screens/today-states/StateView.tsx
+Window,View,TickGlyph,COVERED (counterpart found),Tick,web/src/screens/today-states/StateView.tsx
+Window,View,FoundRowView,COVERED (counterpart found),FoundRow,web/src/screens/today-states/StateView.tsx
+Window,View,LogField,COVERED (counterpart found),LogField,web/src/screens/today-states/StateView.tsx
+Window,View,Hint,COVERED (counterpart found),Hint,web/src/screens/today-states/StateView.tsx
+Window,View,TodayContent,COVERED (counterpart found),Today,web/src/today/Today.tsx
+Window,View,TodayView,COVERED (counterpart found),Today,web/src/today/Today.tsx
+Capture,View,CaptureBarView,COVERED (counterpart found),CaptureBar,web/src/capture/Capture.tsx
+Capture,View,ChipLabel,COVERED (counterpart found),Chip,web/src/capture/Capture.tsx
+Capture,ButtonStyle,ChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Capture,ButtonStyle,ChoiceStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Capture,View,Pressable,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Capture,View,ChipEditor,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Capture,View,CaptureKeyHint,COVERED (counterpart found),Key,web/src/capture/Capture.tsx
+Capture,Layout,ChipFlow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,SettingsSheetFrame,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,SourceSheet,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,RestoreSheet,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,HotkeyRecorder,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,SettingsView,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+Settings,View,SettingsNav,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,ButtonStyle,NavItemStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,NavItem,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,SettingsPaneView,COVERED (counterpart found),PaneBody,web/src/screens/settings/index.tsx
+Settings,View,SettingsRowView,COVERED (counterpart found),Row,web/src/screens/settings/index.tsx
+Settings,View,RowFrame,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,RowLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,WrapChips,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,ButtonStyle,TimeChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,TimeChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,SourceRowView,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,StatusStrip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,View,CodeBlock,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,ButtonStyle,ChoiceButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,ChoiceButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,ButtonStyle,SettingsCapsuleButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,CapsuleButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Settings,ButtonStyle,LinkButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,ToggleStyle,CadenceSwitchStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,CadenceSwitch,COVERED (counterpart found),Switch,web/src/screens/settings/index.tsx
+FirstRun,View,FirstRunView,COVERED (counterpart found),FirstRun,web/src/firstrun/FirstRun.tsx
+FirstRun,View,FirstRunStepView,COVERED (counterpart found),Content,web/src/firstrun/FirstRun.tsx
+FirstRun,View,StepBars,COVERED (counterpart found),Steps,web/src/firstrun/FirstRun.tsx
+FirstRun,View,Paragraph,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+FirstRun,View,SettingsHint,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,ProofView,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Proof,View,ProofCard,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Proof,View,Kicker,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,Say,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,ProofNumeral,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,Comparison,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,PresetBar,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,ButtonStyle,SegmentStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,View,Segment,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,CustomRange,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,InclusionRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,Rule,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,PreviewRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,Ticket,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,CodeRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,View,OutcomeBlock,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Proof,ButtonStyle,ProofPrimaryStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,ButtonStyle,ProofQuietStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,ButtonStyle,ProofOnWorldStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,View,Capsuled,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Inbox,View,InboxView,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Inbox,View,InboxScreen,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Inbox,View,InboxCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Recap,View,RecapView,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+Recap,View,RecapCard,COVERED (counterpart found),Card,web/src/recap/Hub.tsx
+Recap,ButtonStyle,LiftStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,LiftBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Recap,ButtonStyle,OnWorldStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,DayPopoverButton,COVERED (counterpart found),DayPopoverButton,web/src/recap/Hub.tsx
+Recap,View,StoryView,COVERED (counterpart found),StoryView,web/src/recap/Story.tsx
+Recap,View,TileGrid,COVERED (counterpart found),TileGrid,web/src/recap/Story.tsx
+Recap,View,Tile,COVERED (counterpart found),Tile,web/src/recap/Story.tsx
+Recap,View,StoryButton,COVERED (counterpart found),StoryButton,web/src/recap/Story.tsx
+Recap,ButtonStyle,WashStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,WashBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,

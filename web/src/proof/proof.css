@@ -39,8 +39,8 @@
 .pf-again { margin-top: 8px; background: var(--card); }
 .pf-1col .pf-grid { grid-template-columns: 1fr; }
 @media (prefers-reduced-motion: no-preference) {
-  .pf button { transition: background-color .15s ease, color .15s ease, transform .12s ease; }
+  .pf button { transition: background-color var(--m-press) var(--ease), color var(--m-press) var(--ease), transform var(--m-press) var(--ease); }
   .pf button:active:not(:disabled) { transform: scale(.97); }
-  .pf-st { animation: pf-in .25s ease; }
+  .pf-st { animation: pf-in var(--m-open) var(--ease); }
   @keyframes pf-in { from { opacity: 0; } }
 }

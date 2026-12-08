@@ -13,11 +13,13 @@ export function useReducedMotion(): boolean {
   return r;
 }
 
-const EASE = 'cubic-bezier(.22,.61,.36,1)'; // CadenceMotion.ease
+// Values live in tokens.css (--m-*, --ease, --spring) so every screen shares them.
 export const MOTION = {
-  press: `0.12s ${EASE}`, // hover and press
-  open: `0.18s ${EASE}`, // story overlay opens
-  world: `0.45s ${EASE}`, // colour world change between frames
-  // recap tile: spring response .36 damping .8, approximated with an overshooting bezier
-  tile: '0.36s cubic-bezier(.34,1.3,.64,1)',
+  press: 'var(--m-press) var(--ease)', // hover and press
+  open: 'var(--m-open) var(--ease)', // story overlay opens
+  world: 'var(--m-world) var(--ease)', // colour world change between frames
+  tick: 'var(--spring-dur) var(--spring)', // task tick (spring)
+  entry: 'var(--spring-dur) var(--spring)', // new entry appears (spring)
+  sweep: 'var(--m-sweep) var(--ease)', // sealing sweep
+  tile: 'var(--spring-dur) var(--spring)', // recap tiles (spring response .35, damping .8)
 };

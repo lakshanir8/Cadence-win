@@ -145,6 +145,7 @@ enum Ev {
     LogTrayRect(&'static str),
     Script(&'static str),
     Ipc(String),
+    MarkFrame(u64, Mark, Mark, u32, u32),
     Quit,
 }
 
@@ -281,7 +282,7 @@ fn decode_png_icon(b64: &str) -> Result<Icon, String> {
     Icon::from_rgba(buf, info.width, info.height).map_err(|e| e.to_string())
 }
 
-fn mark_icon(mark: Mark) -> Icon {
+fn mark_pixels(mark: Mark) -> Vec<u8> {
     let n = 32usize;
     let mut px = vec![0u8; n * n * 4];
     let set = |px: &mut [u8], x: usize, y: usize, c: [u8; 4]| { let i = (y * n + x) * 4; px[i..i + 4].copy_from_slice(&c); };
@@ -336,8 +337,42 @@ fn mark_icon(mark: Mark) -> Icon {
             }
         }
     }
-    Icon::from_rgba(px, n as u32, n as u32).expect("icon")
+    px
 }
+
+fn mark_icon(mark: Mark) -> Icon {
+    Icon::from_rgba(mark_pixels(mark), 32, 32).expect("icon")
+}
+
+/// The original's ease (CadenceMotion.ease, cubic-bezier .22 .61 .36 1) at t in 0..1: solve x for the curve parameter, read y.
+fn ease_progress(t: f32) -> f32 {
+    if t <= 0.0 { return 0.0; }
+    if t >= 1.0 { return 1.0; }
+    let axis = |u: f32, a: f32, b: f32| 3.0 * (1.0 - u) * (1.0 - u) * u * a + 3.0 * (1.0 - u) * u * u * b + u * u * u;
+    let (mut lo, mut hi) = (0.0f32, 1.0f32);
+    for _ in 0..24 {
+        let mid = (lo + hi) / 2.0;
+        if axis(mid, 0.22, 0.36) < t { lo = mid } else { hi = mid }
+    }
+    axis((lo + hi) / 2.0, 0.61, 1.0)
+}
+
+/// One frame of the menu-bar crossfade: premultiplied blend of two marks at progress p (0..1).
+fn blend_icon(from: &[u8], to: &[u8], p: f32) -> Icon {
+    let mut out = vec![0u8; from.len()];
+    for i in (0..from.len()).step_by(4) {
+        let (af, at) = (from[i + 3] as f32 * (1.0 - p), to[i + 3] as f32 * p);
+        let a = af + at;
+        if a > 0.0 {
+            for c in 0..3 { out[i + c] = ((from[i + c] as f32 * af + to[i + c] as f32 * at) / a).round() as u8; }
+        }
+        out[i + 3] = a.round().min(255.0) as u8;
+    }
+    Icon::from_rgba(out, 32, 32).expect("icon")
+}
+
+const MARK_WORLD_MS: u64 = 450; // CadenceMotion.world: the menu-bar crossfade
+const MARK_FRAME_MS: u64 = 30;
 
 struct App {
     mark_name: String,
@@ -351,6 +386,9 @@ struct App {
     tray: TrayIcon,
     mark: Mark,
     discreet: bool,
+    anim_gen: u64,
+    anim_proxy: EventLoopProxy<Ev>,
+    shown: Mark,
     login_item: CheckMenuItem,
     capture_rect: Option<String>,
     panel_had_focus: bool,
@@ -368,11 +406,24 @@ impl App {
     fn set_mark(&mut self, mark: Mark, why: &str) {
         self.mark = mark;
         let shown = if self.discreet { Mark::Discreet } else { mark };
-        if let Err(e) = self.tray.set_icon(Some(mark_icon(shown))) {
-            self.note(&format!("mark {:?} FAILED {e}", shown));
-        } else {
-            self.note(&format!("mark {:?} ({why})", shown));
+        let from = self.shown;
+        self.shown = shown;
+        self.anim_gen += 1;
+        if from == shown {
+            if let Err(e) = self.tray.set_icon(Some(mark_icon(shown))) { self.note(&format!("mark {:?} FAILED {e}", shown)); }
+            else { self.note(&format!("mark {:?} ({why})", shown)); }
+            return;
         }
+        // Crossfade over the world token (0.45 s, ease). A timer thread sends frames; the loop draws them.
+        self.note(&format!("mark {:?} ({why}) crossfade-start from {:?}", shown, from));
+        let (gen, p) = (self.anim_gen, self.anim_proxy.clone());
+        let total = (MARK_WORLD_MS / MARK_FRAME_MS) as u32;
+        std::thread::spawn(move || {
+            for k in 1..=total {
+                std::thread::sleep(Duration::from_millis(MARK_FRAME_MS));
+                if p.send_event(Ev::MarkFrame(gen, from, shown, k, total)).is_err() { return; }
+            }
+        });
     }
     fn set_discreet(&mut self, on: bool) {
         self.discreet = on;
@@ -625,7 +676,7 @@ fn main() {
         panel, panel_view, capture: None, others: vec![], last_hide: Instant::now() - Duration::from_secs(5),
         anchor: None, log,
         tray: tray.expect("tray icon"),
-        mark_name: String::new(), mark: Mark::Ready, discreet: false, login_item: mi_login, capture_rect: None,
+        mark_name: String::new(), mark: Mark::Ready, discreet: false, anim_gen: 0, anim_proxy: proxy.clone(), shown: Mark::Ready, login_item: mi_login, capture_rect: None,
         panel_had_focus: false, capture_had_focus: false,
     };
     app.note("tray-icon: created");
@@ -721,6 +772,14 @@ fn main() {
                 Ev::TogglePanel => app.toggle(),
                 Ev::HideCapture => app.hide_capture(),
                 Ev::CycleMark(m) => app.set_mark(m, "selftest"),
+                Ev::MarkFrame(gen, from, to, k, total) => {
+                    if gen == app.anim_gen {
+                        let p = ease_progress(k as f32 / total as f32);
+                        let icon = if k == total { mark_icon(to) } else { blend_icon(&mark_pixels(from), &mark_pixels(to), p) };
+                        if let Err(e) = app.tray.set_icon(Some(icon)) { app.note(&format!("mark-frame FAILED {e}")); }
+                        else if k == total { app.note(&format!("mark {:?} crossfade-done frames={total}", to)); }
+                    }
+                }
                 Ev::BridgeTest => app.bridge("--version"),
                 Ev::LogTrayRect(tag) => app.log_tray_rect(tag),
                 Ev::LoginPrint => {

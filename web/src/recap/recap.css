@@ -33,7 +33,7 @@
 .rch { position: relative; width: 100%; }
 .rch-cards { display: flex; gap: 12px; align-items: stretch; width: 100%; }
 .rch-cards-col { flex-direction: column; }
-.rch-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; border: 0; border-radius: 24px; padding: 16px; min-height: 208px; text-align: left; font: inherit; cursor: pointer; transition: transform .12s cubic-bezier(.22,.61,.36,1); }
+.rch-card { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; border: 0; border-radius: 24px; padding: 16px; min-height: 208px; text-align: left; font: inherit; cursor: pointer; transition: transform var(--m-press) var(--ease); }
 .rch-card:hover:not(:disabled) { transform: translateY(-2px); }
 .rch-card:disabled { cursor: default; }
 .rch-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
@@ -54,7 +54,7 @@ div.rch-card { cursor: default; }
 .rch-day { display: inline-flex; align-items: center; gap: 4px; border: 0; background: transparent; color: inherit; font: 600 14px/20px var(--font-text); padding: 2px 4px; margin: -2px -4px; border-radius: 6px; cursor: pointer; }
 .rch-day:hover { background: rgba(255,255,255,.14); }
 .rch-day:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.rch-open { height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: rgba(255,255,255,.14); color: inherit; font: 600 14px/20px var(--font-text); cursor: pointer; transition: background-color .12s cubic-bezier(.22,.61,.36,1); }
+.rch-open { height: 32px; padding: 0 12px; border: 0; border-radius: 99px; background: rgba(255,255,255,.14); color: inherit; font: 600 14px/20px var(--font-text); cursor: pointer; transition: background-color var(--m-press) var(--ease); }
 .rch-open:active:not(:disabled) { background: rgba(255,255,255,.28); }
 .rch-open:disabled { opacity: .5; cursor: default; }
 .rch-open:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
@@ -86,7 +86,7 @@ div.rch-card { cursor: default; }
 .rch-row-r { color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* The story pager, full bleed on the frame's deep colour. */
-.rch-story { position: absolute; top: 0; left: 0; right: 0; min-height: 100%; z-index: 20; background: var(--canvas); padding: 16px; display: flex; transition: opacity .18s cubic-bezier(.22,.61,.36,1); }
+.rch-story { position: absolute; top: 0; left: 0; right: 0; min-height: 100%; z-index: 20; background: var(--canvas); padding: 16px; display: flex; transition: opacity var(--m-open) var(--ease); }
 .rcs { display: flex; flex: 1; outline: none; }
 .rcs-frame { flex: 1; min-height: 560px; border-radius: 24px; padding: 16px 32px 20px; display: flex; flex-direction: column; }
 .rcs-bars { display: flex; gap: 4px; margin-bottom: 16px; }
@@ -104,7 +104,7 @@ div.rch-card { cursor: default; }
 .rcs-nav { display: inline-flex; gap: 8px; }
 
 /* The story's quiet buttons: the frame's ink, a wash on hover and press. */
-.rcs-btn { height: 32px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 600 14px/20px var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color .12s cubic-bezier(.22,.61,.36,1); }
+.rcs-btn { height: 32px; min-width: 32px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: inherit; font: 600 14px/20px var(--font-text); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; transition: background-color var(--m-press) var(--ease); }
 .rcs-btn:hover:not(:disabled), .rcs-btn:active:not(:disabled) { background: color-mix(in srgb, currentColor 14%, transparent); }
 .rcs-btn:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .rcs-btn:disabled { cursor: default; }

@@ -206,6 +206,8 @@ jobs:
           if (-not (& $has 'capture-saved')) { $errs += 'typed text was not saved from the capture bar' }
           if (-not (& $has 'toast (ok|failed)')) { $errs += 'no toast attempt recorded' }
           foreach ($m in 'mark Open','mark Inbox','mark Paused','mark Sealed','mark Discreet','mark Ready') { if (-not (& $has $m)) { $errs += "missing mark: $m" } }
+          if (-not (& $has 'crossfade-start')) { $errs += 'tray mark crossfade never started' }
+          if (-not (& $has 'crossfade-done frames=15')) { $errs += 'tray mark crossfade never reached its last frame (15 frames over 0.45 s)' }
           if (-not (& $has 'bridge ')) { $errs += 'no bridge result' }
           if (-not (& $has 'login-item ')) { $errs += 'no login-item read' }
           # Real tray click #1 opened the panel, a real click away hid it, real tray click #2 reopened it.
