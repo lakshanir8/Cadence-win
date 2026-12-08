@@ -73,7 +73,9 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          swift test -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-swift-test.txt
+          # CadenceLogicTests include timing budgets (SPEC 8.6). They are run by logic-app-ci one suite at a time with
+          # CADENCE_BUDGET_SLACK=2. Run in parallel here they measure a loaded machine and miss their gates.
+          swift test --skip CadenceLogicTests -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-swift-test.txt
           exit $LASTEXITCODE
       - name: Release build of cadence.exe
         id: rel

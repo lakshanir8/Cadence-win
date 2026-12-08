@@ -1,7 +1,7 @@
 name: logic-app-ci
 on:
   push:
-    branches: [ws/win-app-uitests]
+    branches: [ws/win-app-uitests, ws/win-app]
     paths: ['Sources/CadenceLogic/**','Sources/CadenceCore/**','Sources/cadence/**','Tests/CadenceLogicTests/**','Package.swift','.github/workflows/logic-app-ci.yml']
   workflow_dispatch:
 permissions:
