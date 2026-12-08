@@ -12,31 +12,32 @@ The macOS build has 234 named UI items under `Sources/CadenceUI`. This page says
 ## What the status words mean
 
 - **Covered**: a Windows component with the same name or a clear counterpart exists in `web/src`. Matched by name and by hand, not by a render comparison.
+- **Ported, not wired**: the component exists in `web/src` with the Mac name, but no screen uses it yet.
 - **Probable**: the look is drawn inline inside a bigger component, not as its own component.
 - **Style type**: a Mac ButtonStyle, ToggleStyle, Layout, Shape or ViewModifier. These become CSS on Windows. They are not counted as components and are not checked one by one.
 - **No counterpart seen**: no Windows component found by name. It may live inside a larger one, or it may be missing. Not yet checked.
 
 "Covered" does not mean "looks the same". Looks are measured only by the pixel-diff harness (`web/parity/`).
 
-| Mac group | Items | Covered | Probable | Style type | No counterpart seen |
-|---|---|---|---|---|---|
-| CadenceApp | 2 | 2 | 0 | 0 | 0 |
-| CadenceTokenSheet | 9 | 9 | 0 | 0 | 0 |
-| Sheets | 24 | 6 | 0 | 4 | 14 |
-| Insights | 12 | 3 | 0 | 2 | 7 |
-| Charts | 16 | 3 | 3 | 2 | 8 |
-| Panel | 12 | 3 | 0 | 3 | 6 |
-| Tempo | 5 | 3 | 0 | 1 | 1 |
-| Log | 31 | 2 | 0 | 7 | 22 |
-| Tokens | 5 | 2 | 0 | 2 | 1 |
-| Window | 45 | 25 | 0 | 3 | 17 |
-| Capture | 8 | 3 | 0 | 3 | 2 |
-| Settings | 25 | 4 | 0 | 6 | 15 |
-| FirstRun | 5 | 3 | 0 | 0 | 2 |
-| Proof | 20 | 2 | 0 | 4 | 14 |
-| Inbox | 3 | 2 | 0 | 0 | 1 |
-| Recap | 12 | 7 | 0 | 3 | 2 |
-| **All** | **234** | **79** | **3** | **40** | **112** |
+| Mac group | Items | Covered | Ported, not wired | Probable | Style type | No counterpart seen |
+|---|---|---|---|---|---|---|
+| CadenceApp | 2 | 2 | 0 | 0 | 0 | 0 |
+| CadenceTokenSheet | 9 | 9 | 0 | 0 | 0 | 0 |
+| Sheets | 24 | 6 | 0 | 0 | 4 | 14 |
+| Insights | 12 | 3 | 0 | 0 | 2 | 7 |
+| Charts | 16 | 3 | 0 | 3 | 2 | 8 |
+| Panel | 12 | 3 | 0 | 0 | 3 | 6 |
+| Tempo | 5 | 3 | 0 | 0 | 1 | 1 |
+| Log | 31 | 20 | 3 | 0 | 7 | 1 |
+| Tokens | 5 | 2 | 0 | 0 | 2 | 1 |
+| Window | 45 | 25 | 0 | 0 | 3 | 17 |
+| Capture | 8 | 3 | 0 | 0 | 3 | 2 |
+| Settings | 25 | 4 | 0 | 0 | 6 | 15 |
+| FirstRun | 5 | 3 | 0 | 0 | 0 | 2 |
+| Proof | 20 | 2 | 0 | 0 | 4 | 14 |
+| Inbox | 3 | 2 | 0 | 0 | 0 | 1 |
+| Recap | 12 | 7 | 0 | 0 | 3 | 2 |
+| **All** | **234** | **97** | **3** | **3** | **40** | **91** |
 
 Counted this way the Windows web code has 118 components with a lowercase name (an upper bound), against 234 Mac items.
 

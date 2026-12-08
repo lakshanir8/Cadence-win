@@ -48,3 +48,29 @@
 .li-empty span { font: 400 13px var(--font-text); color: var(--ink-2); }
 .li-btns .cb-choice { background: var(--track); height: 32px; } .li-detail h3 { font-size: 26px; line-height: 30px; }
 .li-edit{font:inherit;border:1px solid var(--ink-3);border-radius:8px;padding:2px 6px;background:var(--card);color:var(--ink);width:100%}.li-search input{border:0;background:none;outline:0;font:inherit;color:inherit}
+/* Parts added with the Log port (Mac LogParts, LogFieldParts) */
+.fd { display: inline-block; border-radius: 50%; flex: none; }
+:root:not([data-theme='dark']) .fd { box-shadow: inset 0 0 0 .5px var(--ink); }
+.li-chip .fd, .li-row .fd { }
+.li-ticket { height: 20px; padding: 0 6px; border-radius: 6px; background: var(--track); color: var(--ink-2); font: 500 12px/20px var(--font-mono); white-space: nowrap; }
+.li-icon { width: 28px; height: 28px; border: 0; border-radius: 99px; background: none; color: var(--ink-2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; transition: background var(--m-press) var(--ease); }
+.li-icon:hover { background: color-mix(in srgb, var(--ink) 12%, var(--track)); }
+.li-problem { font: 400 12px/16px var(--font-text); color: var(--warn); margin-top: 4px; }
+.li-fchip { height: 20px; padding: 0 8px; border: 0; border-radius: 99px; background: color-mix(in srgb, var(--ink) 8%, var(--track)); color: var(--ink); font: 600 11px/20px var(--font-text); display: inline-flex; align-items: center; gap: 4px; cursor: pointer; transition: transform var(--m-press) var(--ease); }
+.li-fchip:hover { transform: scale(1.03); }
+.li-fchip.static { cursor: default; }
+.li-fchip.static:hover { transform: none; }
+.li-fchip:focus-visible, .li-icon:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.li-link { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+.li-linkfield { display: grid; gap: 6px; margin: 0 0 8px; }
+.li-linkfield input { height: 28px; border: 0; border-radius: 8px; padding: 0 8px; background: var(--track); color: var(--ink); font: 400 13px var(--font-text); }
+.li-q:hover, .cb-choice:hover { background: color-mix(in srgb, var(--ink) 12%, var(--track)); }
+.li.solo { display: block; padding: 0; border-radius: 0; background: none; box-sizing: border-box; }
+.li-rowlink { margin-left: auto; margin-right: -4px; }
+.li-rowlink + .org { margin-left: 4px; }
+.li-btns { flex-wrap: wrap; }
+.li-btns button { white-space: nowrap; padding: 0 14px; }
+.li-chips { row-gap: 8px; }
+.li-day { margin: 12px 0 8px; font-size: 15px; line-height: 20px; }
+.li-row { height: 41px; }
+.li-detail h3 { font-size: 24px; line-height: 28px; }

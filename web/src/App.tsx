@@ -1,3 +1,4 @@
+import { LogParity } from './log/Log';
 import { SheetApp } from './sheets/LiveSheets';
 import { useEffect, useState } from 'react';
 import { Tempo, POSES, type PoseName } from './tempo/Tempo';
@@ -28,6 +29,7 @@ function Parity({ c }: { c: string }) {
   if (kind === 'first-run') { const i = Number(name[0]) - 1; el = <FirstRun start={i} />; }
   if (kind === 'today') { const d = DAYS.find((x) => slug(x.name) === name); el = d && <Today d={d} width={868} />; }
   if (kind === 'recap') { el = name === 'hub' ? <Hub /> : <Frame f={FRAMES[Number(name.slice(-1)) - 1]} i={Number(name.slice(-1)) - 1} />; }
+  if (kind === 'log' || kind === 'inbox') el = <LogParity name={name} />;
   if (kind === 'proof') el = <ProofOne state={name === 'ok' ? 'ok' : 'bad'} />;
   for (const m of PLUGINS) { if ((m.meta.parityKind ?? m.meta.key) !== kind || !m.parity) continue; const r = m.parity(name); if (r) { el = r; break; } }
   if (kind === 'insights') el = name === 'month' ? <InsightsMonth /> : <InsightsForming />;

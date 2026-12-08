@@ -1,0 +1,9 @@
+component | theme | original box | our box | mean abs diff | % pixels close
+log/entry-open | light | 869x678 | 868x731 | 16.05 | 89.5
+log/entry-open | dark | 869x688 | 868x731 | 15.93 | 85.8
+inbox/proposals | light | 648x333 | 648x328 | 17.35 | 89.0
+inbox/proposals | dark | 648x344 | 648x328 | 15.74 | 89.4
+inbox/empty | light | 531x287 | 648x287 | 4.67 | 96.1
+inbox/empty | dark | 531x287 | 648x287 | 5.37 | 95.9
+
+mean of "% close" over 6 comparisons: 91.0

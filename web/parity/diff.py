@@ -17,7 +17,9 @@ for k in keys:
         if kind == 'first-run':
             sname = {'1':'1-welcome','2':'2-your-data','3':'3-github','4':'4-claude-code','5':'5-history','6':'6-permissions'}[name[0]]
         if kind == 'recap' and name != 'hub': sname = f'weekly-frame-0{name[-1]}'
-        orig_p = f'{SUITE}/{kind}/{sname}-{th}@1x.png'
+        sdir = kind
+        if kind in ('log', 'inbox'): sdir, sname = 'log-inbox', f'{kind}-{name}'
+        orig_p = f'{SUITE}/{sdir}/{sname}-{th}@1x.png'
         mine_p = f'out/{k.replace("/", "__")}-{th}.png'
         if not (os.path.exists(orig_p) and os.path.exists(mine_p)): rows.append((k, th, 'missing', '', '', '')); continue
         o = np.array(Image.open(orig_p).convert('RGB')).astype(int); m = Image.open(mine_p).convert('RGB')

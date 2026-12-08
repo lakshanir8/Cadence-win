@@ -81,35 +81,35 @@ Tempo,View,TempoAppIcon,"NO COUNTERPART SEEN (sub-part inside a bigger Windows c
 Tempo,View,TempoSheet,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
 Log,View,LogView,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
 Log,View,LogScreen,COVERED (counterpart found),LiveLogInbox,web/src/log/Log.tsx
-Log,View,LogDayRows,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogDayRows,COVERED (same name),LogDayRows,web/src/log/parts.tsx
 Log,View,LogRowLabel,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
 Log,ButtonStyle,LogRowStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,LogRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LogDetailCard,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LogLinkRow,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,InlineLinkField,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,HistoryList,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,LogRow,COVERED (same name),LogRow,web/src/log/parts.tsx
+Log,View,LogDetailCard,COVERED (same name),LogDetailCard,web/src/log/parts.tsx
+Log,View,LogLinkRow,"PORTED, NOT WIRED (component exists, nothing in the app uses it yet)",LogLinkRow,web/src/log/parts.tsx
+Log,View,InlineLinkField,"PORTED, NOT WIRED (component exists, nothing in the app uses it yet)",InlineLinkField,web/src/log/parts.tsx
+Log,View,HistoryList,COVERED (same name),HistoryList,web/src/log/parts.tsx
 Log,Layout,FlowLayout,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,SectionHead,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,FamilyDot,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,OriginBadge,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,InlineTitleField,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,EditProblem,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LogTicketChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,AfterWrapUpMark,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,SectionHead,COVERED (same name),SectionHead,web/src/log/parts.tsx
+Log,View,FamilyDot,COVERED (same name),FamilyDot,web/src/log/parts.tsx
+Log,View,OriginBadge,COVERED (same name),OriginBadge,web/src/log/parts.tsx
+Log,View,InlineTitleField,COVERED (same name),InlineTitleField,web/src/log/parts.tsx
+Log,View,EditProblem,COVERED (same name),EditProblem,web/src/log/parts.tsx
+Log,View,LogTicketChip,COVERED (same name),LogTicketChip,web/src/log/parts.tsx
+Log,View,AfterWrapUpMark,COVERED (same name),AfterWrapUpMark,web/src/log/parts.tsx
 Log,ButtonStyle,WindowButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,WindowButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,WindowButton,COVERED (same name),WindowButton,web/src/log/parts.tsx
 Log,ButtonStyle,FilterChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,FilterChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,FilterChip,COVERED (same name),FilterChip,web/src/log/parts.tsx
 Log,ButtonStyle,IconButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,IconButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,ListEmptyState,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,IconButton,COVERED (same name),IconButton,web/src/log/parts.tsx
+Log,View,ListEmptyState,COVERED (same name),ListEmptyState,web/src/log/parts.tsx
 Log,ViewModifier,FieldChipLook,"STYLE (realised as CSS, not a component; not individually checked)",,
 Log,ButtonStyle,FieldChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
-Log,View,FieldChipBody,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LogKindChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LogLinkChip,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
-Log,View,LinkGlyphButton,"NO COUNTERPART SEEN (sub-part inside a bigger Windows component, or missing; not checked)",,
+Log,View,FieldChipBody,COVERED (same name),FieldChipBody,web/src/log/parts.tsx
+Log,View,LogKindChip,"PORTED, NOT WIRED (component exists, nothing in the app uses it yet)",LogKindChip,web/src/log/parts.tsx
+Log,View,LogLinkChip,COVERED (same name),LogLinkChip,web/src/log/parts.tsx
+Log,View,LinkGlyphButton,COVERED (same name),LinkGlyphButton,web/src/log/parts.tsx
 Tokens,View,CadenceIconView,COVERED (counterpart found),Sym,web/src/Sym.tsx
 Tokens,ViewModifier,CadenceAnimationModifier,"STYLE (realised as CSS, not a component; not individually checked)",,
 Tokens,View,TokenSheet,COVERED (counterpart found),TokenSheet,web/src/screens/tokensheet/index.tsx
