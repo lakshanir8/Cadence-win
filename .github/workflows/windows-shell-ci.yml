@@ -273,6 +273,9 @@ jobs:
         shell: pwsh
         working-directory: windows-shell
         run: |
+          # installer.nsi packs cadence.exe, which core-app-ci builds (Swift). This job builds only the shell, so the
+          # installer is proven there (run 48010258933), not here. Skipped is not passed.
+          if (-not (Test-Path target/release/cadence.exe)) { Write-Host 'INSTALLER-SKIPPED: cadence.exe is not built in this job'; exit 0 }
           choco install nsis -y --no-progress | Out-Null
           & "C:\Program Files (x86)\NSIS\makensis.exe" /V2 installer.nsi 2>&1 | Tee-Object out/20-installer.txt
           if (-not (Test-Path out/cadence-setup.exe)) { Write-Host 'NO-INSTALLER'; exit 1 }
