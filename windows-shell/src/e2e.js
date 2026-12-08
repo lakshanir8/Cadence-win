@@ -25,6 +25,9 @@
         const either = await until(() => !!document.querySelector('.failcard') || document.documentElement.dataset.store === 'real', 20000);
         let markState = '';
         try { const mm = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['mark', '--json']) })).json(); markState = (JSON.parse(mm.out || '{}') || {}).state || ''; } catch (e) { markState = ''; }
+        if (markState === 'store_problem' && !new URLSearchParams(location.search).get('app')) {
+          location.search = '?app=panel'; return; // the failure surface lives in the panel (the tray popup screen)
+        }
         if (markState === 'store_problem') {
           st.r.failure_card_shown = await until(() => !!document.querySelector('.failcard') && txt().includes('The store cannot be read.'), 10000);
           st.r.failure_actions_listed = [...document.querySelectorAll('.failcard button')].length >= 7;
