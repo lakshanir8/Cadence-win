@@ -583,10 +583,10 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path dist-app | Out-Null
-          Copy-Item windows-shell/target/release/cadence-shell.exe dist-app/Cadence.exe
+          Copy-Item windows-shell/target/release/cadence-shell.exe dist-app/CadenceApp.exe
           Copy-Item windows-shell/target/release/cadence.exe dist-app/cadence.exe
           Get-ChildItem dist-app | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)  $($_.Length) bytes" } | Tee-Object dist-app/SHA256.txt
-      - name: Upload the standalone app (Cadence.exe + cadence.exe)
+      - name: Upload the standalone app (CadenceApp.exe + cadence.exe)
         uses: actions/upload-artifact@v4
         with:
           name: cadence-app-windows-${{ github.sha }}
