@@ -52,9 +52,16 @@ export function LivePanel() {
   // the day changes and every minute (the wrap-up time and the date pass without any edit).
   useEffect(() => {
     let live = true;
-    const read = () => { if (document.documentElement.dataset.store === 'real') void storyMark(cliRaw).then((v) => { if (live) setStory(v); }); };
-    read(); const t = setInterval(read, 60000);
-    return () => { live = false; clearInterval(t); };
+    let fast: ReturnType<typeof setInterval> | undefined;
+    const read = () => {
+      if (document.documentElement.dataset.store !== 'real') return;
+      void storyMark(cliRaw).then((v) => { if (live && v) { setStory(v); if (fast) clearInterval(fast); } });
+    };
+    read(); // usually too early: the store check is still running, so poll fast until the first story lands
+    fast = setInterval(read, 2000);
+    const cap = setTimeout(() => { if (fast) clearInterval(fast); }, 30000);
+    const slow = setInterval(read, 60000);
+    return () => { live = false; if (fast) clearInterval(fast); clearInterval(slow); clearTimeout(cap); };
   }, [d]);
   useEffect(() => {
     const s = paused ? 'paused' : d.sealed ? 'sealed' : inbox ? 'inbox' : d.tasks.some((t) => t.s === 'open') ? 'open' : 'done';
