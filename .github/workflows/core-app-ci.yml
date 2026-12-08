@@ -357,11 +357,13 @@ jobs:
           & $cli log "late entry after the wrap-up" --json | Out-Null
           Scenario 'late entry after the seal' $h @('edited_after_wrap_up') $false
           # Days off
-          $h = Fresh 'leave'; $env:CADENCE_HOME = $h; & $cli day leave $today --json | Out-Null
+          # The runner's calendar day and the Cadence day differ between midnight and the 04:00 boundary: read the day from the CLI.
+          $cday = ((& $cli today --json | ConvertFrom-Json).day.date)
+          $h = Fresh 'leave'; $env:CADENCE_HOME = $h; & $cli day leave $cday --json | Out-Null
           Scenario 'leave today' $h @('leave') $true
-          $h = Fresh 'holiday'; $env:CADENCE_HOME = $h; & $cli day holiday $today --json | Out-Null
+          $h = Fresh 'holiday'; $env:CADENCE_HOME = $h; & $cli day holiday $cday --json | Out-Null
           Scenario 'holiday today' $h @('holiday') $true
-          $h = Fresh 'sick'; $env:CADENCE_HOME = $h; & $cli day leave $today --unplanned --label sick --json | Out-Null
+          $h = Fresh 'sick'; $env:CADENCE_HOME = $h; & $cli day leave $cday --unplanned --label sick --json | Out-Null
           Scenario 'sick today' $h @('sick','leave') $false
           # Capture paused, written the way the app writes the pause file
           $h = Fresh 'paused'; $env:CADENCE_HOME = $h; & $cli plan add "mark probe pause" --json | Out-Null
@@ -409,7 +411,8 @@ jobs:
           if (-not $ok) { $bad += 'weekend read for a Saturday' }
           # In rhythm, fewer and more than usual: read the usual-by-now band the CLI reports, then log against it.
           function RhythmStore($name) { $dir = Fresh $name; $env:CADENCE_HOME = $dir; & $cli demo seed 2>&1 | Out-Null; & $cli config set reminders '[]' 2>&1 | Out-Null; $dir }
-          function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { $o = (& $cli log "mark probe rhythm $tag $_" --json 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { Write-Host "LOG-FAILED($tag): $o" } } }
+          # work.done: a plain note is the presence family (EntryKind.family), and presence never counts as an item.
+          function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { $o = (& $cli log "mark probe rhythm $tag $_" --kind work.done --json 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { Write-Host "LOG-FAILED($tag): $o" } } }
           $h = RhythmStore 'rhythm-in'
           $m = Mark $h
           if ($null -eq $m -or $null -eq $m.usual_low) {
