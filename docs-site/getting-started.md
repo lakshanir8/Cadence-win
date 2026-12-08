@@ -27,7 +27,7 @@ check that it works.
 
 ## Get the build
 
-There is no installer and no release yet. Builds come from GitHub Actions.
+There is no release yet. Builds, including an unsigned `cadence-setup.exe`, come from GitHub Actions.
 
 1. Open the latest green run of `core-app-ci` on branch `ws/win-app` at
    <https://github.com/lakshanir8/Cadence-win/actions>.

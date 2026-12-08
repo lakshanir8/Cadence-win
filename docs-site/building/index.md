@@ -66,7 +66,13 @@ proves the Swift build.
 
 ## Installer
 
-`windows-shell/installer.nsi` is an NSIS script (free) that makes `cadence-setup.exe`
-with Start menu and desktop shortcuts and an uninstaller. It is **not built or tested
-in CI yet** and is unsigned. It currently packages only `cadence-shell.exe`. It must also
-package `cadence.exe` beside it before it is usable, because the app needs both.
+`windows-shell/installer.nsi` is an NSIS script (free) that makes `cadence-setup.exe`.
+It packages `CadenceApp.exe` and `cadence.exe` together, adds Start menu and desktop
+shortcuts, and writes an uninstaller. It is unsigned, so Windows SmartScreen will warn.
+
+**Proven in CI** (core-app-ci run 48010258933, commit 4131396): NSIS builds the setup
+(35,514,081 bytes), a silent install (`/S`) exits 0 with every file present, the installed
+`cadence.exe --version` answers, and a silent uninstall leaves no app files behind.
+
+**Not proven:** the interactive wizard pages (CI only runs the silent path), upgrading over an
+existing install, and behaviour under SmartScreen.

@@ -37,9 +37,9 @@ The full table is `docs/parity/parity.csv` (64 rows), with the module map in
 
 - Eight mark states from real data: see [The 24 mark states](mark-states).
 - The no-network guarantee (AppContainer). See [Privacy and security](privacy-and-security).
-- The NSIS installer, code signing, and any run by a person on a real desktop.
+- Code signing, the installer wizard pages, upgrade over an existing install, and any run by a person on a real desktop. (The silent install and uninstall are proven: see [Install, updates and performance](install-update-and-performance).)
 - 27 Swift tests are skipped on Windows (`docs/WINDOWS-SKIPPED-TESTS.md`).
-- Some modules live on sibling branches and are not merged into `ws/win-app`: the housekeeping UI, the presence pipeline UI, the logic module and the UI tests.
+- Modules 1, 3, 5 and 7 (housekeeping UI, presence pipeline UI, logic module, UI tests) are merged into `ws/win-app`. Other sibling branches are not merged.
 
 ## Pixel parity
 
