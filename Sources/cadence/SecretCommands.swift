@@ -24,7 +24,7 @@ struct SecretSet: ParsableCommand {
         do {
             try SecretStore.save(name, secret: secret)
             print("saved \(name)")
-        } catch let failure as SecretStore.Failure {
+        } catch let failure {
             throw CadenceError.validation("secret: \(failure.rawValue)")
         }
     }
@@ -38,7 +38,7 @@ struct SecretGet: ParsableCommand {
     func run() throws {
         do {
             print(try SecretStore.read(name))
-        } catch let failure as SecretStore.Failure {
+        } catch let failure {
             throw CadenceError.validation("secret: \(failure.rawValue)")
         }
     }
@@ -53,7 +53,7 @@ struct SecretDelete: ParsableCommand {
         do {
             try SecretStore.delete(name)
             print("deleted \(name)")
-        } catch let failure as SecretStore.Failure {
+        } catch let failure {
             throw CadenceError.validation("secret: \(failure.rawValue)")
         }
     }

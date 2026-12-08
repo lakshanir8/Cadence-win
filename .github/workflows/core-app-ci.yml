@@ -409,7 +409,7 @@ jobs:
           if (-not $ok) { $bad += 'weekend read for a Saturday' }
           # In rhythm, fewer and more than usual: read the usual-by-now band the CLI reports, then log against it.
           function RhythmStore($name) { $dir = Fresh $name; $env:CADENCE_HOME = $dir; & $cli demo seed 2>&1 | Out-Null; & $cli config set reminders '[]' 2>&1 | Out-Null; $dir }
-          function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { & $cli log "mark probe rhythm $tag $_" --json | Out-Null } }
+          function LogN($n, $tag) { if ($n -lt 1) { return }; 1..$n | ForEach-Object { $o = (& $cli log "mark probe rhythm $tag $_" --json 2>&1 | Out-String); if ($LASTEXITCODE -ne 0) { Write-Host "LOG-FAILED($tag): $o" } } }
           $h = RhythmStore 'rhythm-in'
           $m = Mark $h
           if ($null -eq $m -or $null -eq $m.usual_low) {
@@ -443,6 +443,8 @@ jobs:
             LogN ($high + 2) 'more'
             $expectMore = $(if ($isWeekend) { 'weekend' } else { 'more_than_usual' })
             Scenario "more than usual ($($high + 2) items over a high of $high)" $h @($expectMore) $sane
+            $probe = (& $cli query --search "mark probe rhythm" --json 2>&1 | Out-String)
+            Write-Host "rhythm probe (rhythm-more store): $probe"
           }
           $rows | ForEach-Object { Write-Host $_ }
           "scenario`texpected`tobserved`tresult" | Out-File out/e2e-mark-states.txt
@@ -470,6 +472,9 @@ jobs:
         shell: pwsh
         working-directory: windows-shell
         run: |
+          Get-Process cadence-shell, msedgewebview2 -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          Start-Sleep -Seconds 2
+          Remove-Item -Recurse -Force "$PWD/target/release/cadence-shell.exe.WebView2" -ErrorAction SilentlyContinue
           $h = "$env:RUNNER_TEMP\e2e-damaged"
           Remove-Item -Recurse -Force $h -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force $h | Out-Null
@@ -477,8 +482,8 @@ jobs:
           $env:CADENCE_HOME = $h
           $f = "$PWD/out/e2e-failure.txt"
           $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--e2e', $f -PassThru
-          $p.WaitForExit(90000) | Out-Null
-          if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-RESULT'; exit 1 }
+          if (-not $p.WaitForExit(90000)) { Write-Host 'shell did not exit in 90s; killing'; $p.Kill() }
+          if (Test-Path $f) { Get-Content $f } else { Write-Host ("NO-RESULT exited=" + $p.HasExited + " code=" + $(if ($p.HasExited) { $p.ExitCode } else { 'n/a' })); exit 1 }
           $e2e = Get-Content $f -Raw
           if (-not $e2e.StartsWith('SMOKE-OK')) { Write-Host 'failure surface test did not pass'; exit 1 }
           exit 0

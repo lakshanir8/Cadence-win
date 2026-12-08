@@ -21,10 +21,12 @@
     try {
       if (st.phase === 'act') {
         // A damaged store brings up the failure surface (SPEC 4.6) instead of the working panel; check it and stop.
+        // The demo panel renders .p-head even on a damaged store, so ask the core itself which case this run is.
         const either = await until(() => !!document.querySelector('.failcard') || document.documentElement.dataset.store === 'real', 20000);
-        await until(() => !!document.querySelector('.failcard') || !!document.querySelector('.p-head'), 8000);
-        if (document.querySelector('.failcard')) {
-          st.r.failure_card_shown = txt().includes('The store cannot be read.');
+        let markState = '';
+        try { const mm = await (await fetch('/__cli', { method: 'POST', body: JSON.stringify(['mark', '--json']) })).json(); markState = (JSON.parse(mm.out || '{}') || {}).state || ''; } catch (e) { markState = ''; }
+        if (markState === 'store_problem') {
+          st.r.failure_card_shown = await until(() => !!document.querySelector('.failcard') && txt().includes('The store cannot be read.'), 10000);
           st.r.failure_actions_listed = [...document.querySelectorAll('.failcard button')].length >= 7;
           const docb = [...document.querySelectorAll('.failcard button')].find((b) => b.textContent.includes('cadence doctor'));
           st.r.failure_doctor_button_clicked = !!docb; if (docb) docb.click();
@@ -37,6 +39,7 @@
           SS.removeItem(K); done(); return;
         }
         st.r.store_is_real = either;
+        if (markState === 'store_problem') st.r.store_is_real = 'store_problem but no failure card';
         await sleep(1500);
         const input = document.querySelector('.cb-field.live');
         setVal(input, 'Reviewed 3 PRs for ACME-4821 ~45m #payments');
