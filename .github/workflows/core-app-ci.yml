@@ -579,6 +579,19 @@ jobs:
           $e2e = Get-Content out/e2e-result.txt -Raw -ErrorAction SilentlyContinue
           if (-not $e2e -or -not $e2e.StartsWith('SMOKE-OK')) { Write-Host "page test did not pass"; exit 1 }
           if (-not $res.entry_in_sqlite -or -not $res.task_in_sqlite) { exit 1 }
+      - name: Collect the tested standalone exe files (only runs when every step above passed)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist-app | Out-Null
+          Copy-Item windows-shell/target/release/cadence-shell.exe dist-app/Cadence.exe
+          Copy-Item windows-shell/target/release/cadence.exe dist-app/cadence.exe
+          Get-ChildItem dist-app | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)  $($_.Length) bytes" } | Tee-Object dist-app/SHA256.txt
+      - name: Upload the standalone app (Cadence.exe + cadence.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadence-app-windows-${{ github.sha }}
+          path: dist-app/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
