@@ -35,6 +35,9 @@ let core: [Target] = [
         exclude: ["Store/Schema.sql"]
     ),
     .target(name: "CadenceIngest", dependencies: ["CadenceCore"]),
+    // The Foundation-only logic of the Mac CadenceUI target (day clock, notification plan, day model, writer, loaders),
+    // ported so it builds and is tested on Windows. The SwiftUI and AppKit views stay in CadenceUI on macOS.
+    .target(name: "CadenceLogic", dependencies: ["CadenceCore"]),
     .target(name: "CadenceMCP", dependencies: ["CadenceCore", "CadenceIngest"]),
     .executableTarget(
         name: "cadence",
@@ -46,6 +49,7 @@ let core: [Target] = [
     // Tests read shared fixtures from Tests/Vectors via #filePath.
     .testTarget(name: "CadenceCoreTests", dependencies: ["CadenceCore"]),
     .testTarget(name: "CadenceIngestTests", dependencies: ["CadenceIngest"]),
+    .testTarget(name: "CadenceLogicTests", dependencies: ["CadenceLogic", "CadenceCore"]),
     .testTarget(name: "CadenceMCPTests", dependencies: ["CadenceMCP"]),
     // Runs the built `cadence` binary against a temp CADENCE_HOME. The dependency on `cadence` makes
     // SwiftPM build the binary first; the tests find it next to the test bundle.

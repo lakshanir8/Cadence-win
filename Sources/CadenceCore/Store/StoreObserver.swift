@@ -40,6 +40,19 @@ public final class StoreVersionProbe: StoreVersionSource, @unchecked Sendable {
         let current = FileIdentity(device: UInt64(truncatingIfNeeded: info.st_dev), inode: UInt64(truncatingIfNeeded: info.st_ino))
         // A different file under the same name has its own change counter; the old connection would never move.
         if current != identity { db = nil }
+        // With no WAL sidecars no writer is active, and a read-only connection opens the file as immutable: its
+        // `data_version` would never move, so a clean exit of the CLI's write would go unseen. The file's own time and
+        // size say what changed then. The first write after that makes sidecars, and the connection takes over.
+        let manager = FileManager.default
+        if !manager.fileExists(atPath: path + "-wal"), !manager.fileExists(atPath: path + "-shm") {
+            db = nil
+            let attributes = (try? manager.attributesOfItem(atPath: path)) ?? [:]
+            let modified = (attributes[.modificationDate] as? Date)?.timeIntervalSince1970 ?? 0
+            let size = (attributes[.size] as? NSNumber)?.int64Value ?? 0
+            let stamp = Int64(modified * 1000) &* 1_000_003 &+ size
+            identity = current
+            return .version(stamp &* 2)
+        }
         do {
             let connection = try db ?? SQLiteDatabase(path: path, readOnly: true)
             let version = try connection.dataVersion()
