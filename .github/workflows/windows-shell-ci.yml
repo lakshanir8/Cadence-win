@@ -2,7 +2,7 @@ name: windows-shell-ci
 
 on:
   push:
-    branches: [ws/ui]
+    branches: [ws/ui, ws/win-ui-parity]
     paths: ['windows-shell/**', 'web/**', '.github/workflows/windows-shell-ci.yml']
   workflow_dispatch:
 
