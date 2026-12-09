@@ -78,6 +78,7 @@ export function Today({ d, width: widthProp }: { d: Day; width?: number }) {
             <Label>Your plan</Label>
             <div className="td-sent">You've finished</div>
             <div className="td-num">{d.plan.done} of {d.plan.of}</div>
+            <div className="td-cmp">&nbsp;</div>
             <Blocks states={d.plan.tasks.map((t) => t.s)} />
             {d.plan.tasks.map((t) => <div key={t.t} className="td-task"><Tick s={t.s} /><span className="tt">{t.t}</span>{t.ticket && <span className="td-ticket">{t.ticket}</span>}{t.note && <span className="note">{t.note}</span>}</div>)}
             <CapsuleButtonBody small>{d.plan.action}</CapsuleButtonBody>
