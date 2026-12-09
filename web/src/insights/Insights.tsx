@@ -42,9 +42,9 @@ export function InsightsMonth() {
         <WeekBars vals={[75, 80, 89, 92, 78]} labels={['W40', 'W41', 'W42', 'W43', 'W44']} partial={[0, 4]} color="var(--brand)" max={100} />
       </Card>
       <Card label="Streak" num="19" sentence="Workdays sealed in a row." hint="Days off never break it.">
-        <svg viewBox="0 0 220 96" width="100%"><path d="M12 14H190a17 17 0 0 1 0 34H30a17 17 0 0 0 0 34H190" fill="none" stroke="var(--track)" strokeWidth="14" strokeLinecap="round" /><path d="M12 14H190a17 17 0 0 1 0 34H30a17 17 0 0 0 0 34H190" fill="none" stroke="var(--brand)" strokeWidth="14" strokeLinecap="round" pathLength="100" strokeDasharray="95 100" />
-          {[[150, 14, '5'], [100, 48, '10'], [180, 82, '19']].map(([x, y, t]) => <g key={t as string}><circle cx={x as number} cy={y as number} r="8" fill="var(--brand)" stroke="#fff" strokeWidth="2" /><text x={x as number} y={(y as number) + 3} textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff">{t}</text></g>)}
-          <circle cx="205" cy="82" r="8" fill="var(--card)" stroke="var(--ink-2)" strokeWidth="1.6" /><text x="205" y="85" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--ink-2)">20</text></svg>
+        <svg viewBox="0 0 220 64" width="100%"><path d="M12 10H190a11 11 0 0 1 0 22H30a11 11 0 0 0 0 22H190" fill="none" stroke="var(--track)" strokeWidth="12" strokeLinecap="round" /><path d="M12 10H190a11 11 0 0 1 0 22H30a11 11 0 0 0 0 22H190" fill="none" stroke="var(--brand)" strokeWidth="12" strokeLinecap="round" pathLength="100" strokeDasharray="95 100" />
+          {[[150, 10, '5'], [100, 32, '10'], [178, 54, '19']].map(([x, y, t]) => <g key={t as string}><circle cx={x as number} cy={y as number} r="7" fill="var(--brand)" stroke="#fff" strokeWidth="1.8" /><text x={x as number} y={(y as number) + 2.5} textAnchor="middle" fontSize="7" fontWeight="800" fill="#fff">{t}</text></g>)}
+          <circle cx="200" cy="54" r="7" fill="var(--card)" stroke="var(--ink-2)" strokeWidth="1.4" /><text x="200" y="56.5" textAnchor="middle" fontSize="7" fontWeight="800" fill="var(--ink-2)">20</text></svg>
       </Card>
       <Card label="Consistency" num="19" unit="of 19" sentence="Days closed this month. Every one is sealed.">
         <div className="in-cal"><div className="dow">{['Mon', 'Tue', 'Wed', 'Thu', 'Fri'].map((d) => <span key={d}>{d}</span>)}</div>

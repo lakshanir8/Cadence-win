@@ -5,7 +5,7 @@
 .in-seg { display: flex; background: var(--track); border-radius: 99px; padding: 2px; }
 .in-seg span { padding: 0 10px; height: 24px; line-height: 24px; border-radius: 99px; font: 600 12px/24px var(--font-text); color: var(--ink-2); }
 .in-seg span.on { background: var(--card); color: var(--ink); }
-.in-card { background: var(--card); border-radius: 24px; padding: 24px; display: grid; grid-template-columns: 5fr 6fr; gap: 24px; min-height: 216px; box-sizing: border-box; align-items: center; }
+.in-card { background: var(--card); border-radius: 24px; padding: 24px; display: grid; grid-template-columns: 5fr 6fr; gap: 24px; min-height: 230px; box-sizing: border-box; align-items: center; }
 .in-card .r { padding-top: 0; min-width: 0; }
 .in-label { font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); }
 .in-num { font: 900 58px/60px var(--font-round); letter-spacing: -.03em; margin-top: 4px; }
