@@ -79,3 +79,4 @@
 .td-table { width: 100%; border-collapse: collapse; font: 500 13px/20px var(--font-text); } .td-table td { padding: 4px 0; border-bottom: 1px solid var(--line); }
 .td-inbox b { margin-left: 6px; padding: 0 6px; border-radius: 99px; background: var(--ink); color: var(--canvas); font: 700 11px/16px var(--font-text); }
 .td-root { display: grid; gap: 16px; }
+.td-card.td-pick { padding-top: 16px; padding-bottom: 16px; }
