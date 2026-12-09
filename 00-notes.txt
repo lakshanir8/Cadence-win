@@ -25,3 +25,4 @@ OPEN
 LINKS
 - 91-items Sheet: https://docs.google.com/spreadsheets/d/1oOqjbMlLpzLwXimjO148G92VQmF_58oPwyVVWI92Qkg/edit
 - Drive Work/Cadence-win 1KQFlwUEAaQ3gpoM2IQqT0NOGHdsa3xOE
+- Harness artifact (Dec 10): light panel snapshots' content box misses the low-contrast panel edge (324x405 detected vs true ~340x443 from the dark twin), so light panel scores are systematically understated. Dark comparisons carry the true panel geometry: our heights match within 2px everywhere. Left the harness untouched to keep scores comparable.
