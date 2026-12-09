@@ -6,8 +6,8 @@ import './insights.css';
 import type { ReactNode } from 'react';
 
 const Seg = RangeSegment;
-const Card = ({ label, num, unit, sentence, hint, children, noTable }: { label: string; num: string; unit?: string; sentence: string; hint?: string; children?: ReactNode; noTable?: boolean }) => (
-  <section className="in-card">
+const Card = ({ label, num, unit, sentence, hint, children, noTable, cls }: { label: string; num: string; unit?: string; sentence: string; hint?: string; children?: ReactNode; noTable?: boolean; cls?: string }) => (
+  <section className={"in-card" + (cls ? " " + cls : "")}>
     <div className="l">
       <ChapterWords label={label} num={num} unit={unit} sentence={sentence} hint={hint} />
       {!noTable && <TwinLabel />}
@@ -57,7 +57,7 @@ export function InsightsMonth() {
       <Card label="Reviews" num="47" sentence="You reviewed on 19 of 19 workdays this month.">
         <WeekBars vals={[3, 12, 12, 8, 12]} labels={['W40', 'W41', 'W42', 'W43', 'W44']} partial={[0, 4]} color="#5B93FF" max={13} />
       </Card>
-      <Card label="Beyond the plan" num="12" sentence="Led 3 meetings, challenged 1 decision and mentored 3 times. On call 27 to 28 Oct, with 1 incident.">
+      <Card label="Beyond the plan" num="12" cls="tall" sentence="Led 3 meetings, challenged 1 decision and mentored 3 times. On call 27 to 28 Oct, with 1 incident.">
         <div className="in-strata">{[['3', 'Led meetings', '#EE6AA3'], ['1', 'Challenged decisions', '#EE6AA3'], ['3', 'Mentored', '#EE6AA3'], ['4', 'Raised discussions', '#EE6AA3'], ['1', 'Handled incidents', '#F8C146']].map(([n, t, c]) => <div key={t} style={{ background: c }}><b>{n}</b><span>{t}</span></div>)}</div>
       </Card>
       <Card label="Slipped" num="9" sentence="6 of 9 slips were reprioritised.">
