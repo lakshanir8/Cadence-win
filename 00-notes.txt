@@ -9,13 +9,13 @@ DECISIONS
 - Docs hosting deferred by him. Release, signing, deploy need his word.
 
 VERIFIED: core-app-ci 48249058185, windows-shell-ci 48243169567, logic-app-ci 48010258920.
-MEASURED: web 88.1% (64), Log 91.0% (6), Settings 93.4% (16), Sheets 95.4% (16), Proof 88.2% (4), Insights 85.9% (4), Today 87.6% (8); map 97 of 234.
+MEASURED: web 88.1% (64), Log 91.0% (6), Settings 93.4% (16), Sheets 95.4% (16), Proof 88.2% (4), Insights 85.9% (4), Today 87.6% (8), Panel 87.8% (24); map 97 of 234.
 
 OPEN
 - Merge ws/win-update-check into ws/win-app: no answer.
 - first_sync/source_behind in cadence mark: wait for confirm.
 - Not wired: pause sync, presence spool import. Diagnostics output 1 line.
-- Window parts built (most unwired). Not started: Panel, rest.
+- Window parts built (most unwired). Panel parts built; rest of the 91 not started, rest.
 - lakshanmodules publish: code not finished; no write credential confirmed.
 
 LINKS

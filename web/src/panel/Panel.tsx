@@ -1,5 +1,6 @@
 import { Sym } from '../Sym';
 import type { PanelData, Row } from './data';
+import { KeyHint, PanelTextButton, PanelPrimary } from './parts';
 
 function Tick({ status }: { status: Row['status'] }) {
   if (status === 'done') return <span className="tick done"><Sym name="checkmark" size={12} weight={3} style={{ color: "var(--card)" }} /></span>;
@@ -14,12 +15,12 @@ export function Panel({ d }: { d: PanelData }) {
       <div className="panel-main">
         <h2 className="p-headline">{d.headline}</h2>
         <p className="p-line">{d.line}</p>
-        {d.note && <div className="p-note"><span>{d.note.text}</span><button className="p-small p-strong">{d.note.button}</button></div>}
+        {d.note && <div className="p-note"><span>{d.note.text}</span><PanelTextButton strong>{d.note.button}</PanelTextButton></div>}
         {(a.kind === 'plan' || a.kind === 'carried') && (
           <>
             <div className="p-head">
               <span>{a.kind === 'plan' ? a.label : 'Carried from yesterday'}</span>
-              <span className="count">{a.count}{a.kind === 'plan' && a.undo && <button className="p-small p-strong">Undo</button>}</span>
+              <span className="count">{a.count}{a.kind === 'plan' && a.undo && <PanelTextButton strong>Undo</PanelTextButton>}</span>
             </div>
             <div className="p-rows">
               {a.rows.map((r, i) => (
@@ -30,20 +31,23 @@ export function Panel({ d }: { d: PanelData }) {
           </>
         )}
         {a.kind === 'noPlan' && <div className="p-empty">No plan yet.</div>}
-        {a.kind === 'enjoy' && <div className="p-empty"><span>Enjoy the day.</span><button className="p-small p-strong">Working after all</button></div>}
+        {a.kind === 'enjoy' && <div className="p-empty"><span>Enjoy the day.</span><PanelTextButton strong>Working after all</PanelTextButton></div>}
         <label className={`p-field${d.logOff ? ' off' : ''}`}>
           <input placeholder={d.logPlaceholder} disabled={d.logOff} />
-          <span className="kbd">⌃⌥L</span>
+          <KeyHint k="⌃⌥L" />
         </label>
-        {d.action && <button className="p-action"><span>{d.action}</span><span className="kbd">⌘↩</span></button>}
+        {d.action && <PanelPrimary label={d.action} k="⌘↩" />}
       </div>
       <div className="p-footer">
         <div className="rule" />
         <div className="bar">
-          <div><button className="p-small">Open Cadence</button><button className="p-small">Insights</button><button className="p-small">Recap</button></div>
-          {d.dayOff && <button className="p-small">Day off</button>}
+          <div><PanelTextButton>Open Cadence</PanelTextButton><PanelTextButton>Insights</PanelTextButton><PanelTextButton>Recap</PanelTextButton></div>
+          {d.dayOff && <PanelTextButton>Day off</PanelTextButton>}
         </div>
       </div>
     </div>
   );
 }
+
+/** The panel drawn from its content, so the parity harness can draw every state with sample data. */
+export const PanelCard = Panel;
