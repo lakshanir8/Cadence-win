@@ -3,6 +3,7 @@ import { Sym } from '../Sym';
 // designed states; hero chart is an approximation of the rhythm band (see notes in the report).
 import { Tempo } from '../tempo/Tempo';
 import type { Day, Found } from './data';
+import { CardLabel, TwinToggle, CapsuleButtonBody, RowButtonBody, Blocks, CardSlots } from './parts';
 import './today.css';
 
 const FAM: Record<Found['fam'], string> = { delivery: '#22C98A', review: '#5B93FF', initiative: '#FF8438', ownership: '#FFBE16', leadership: '#FF5FA2', claude: '#7B61FF' };
@@ -40,8 +41,8 @@ export function Tick({ s }: { s: 'done' | 'open' | 'slipped' }) {
 }
 
 export const Card = ({ children, cls = '' }: { children: any; cls?: string }) => <div className={`td-card ${cls}`}>{children}</div>;
-const Label = ({ children, right }: { children: any; right?: any }) => <div className="td-label"><span>{children}</span>{right}</div>;
-const Table = () => <span className="td-twin">Table</span>;
+const Label = CardLabel;
+const Table = TwinToggle;
 
 const darken = (hex: string) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.84).toString(16).padStart(2, '0')).join('').toUpperCase();
 
@@ -68,7 +69,7 @@ export function Today({ d, width: widthProp }: { d: Day; width?: number }) {
           <Card cls="td-pick">
             <div className="td-pickh">Pick up where you left off</div>
             {d.plan.tasks.map((t) => <div key={t.t} className="td-task"><Tick s={t.s} /><span className="tt">{t.t}</span>{t.ticket && <span className="td-ticket">{t.ticket}</span>}<span className="note">{t.note}</span></div>)}
-            <div className="td-field big"><span>Merged ACME-4821 retry fix</span><button className="td-mini">Log</button><button className="td-primary">Plan your day</button></div>
+            <div className="td-field big"><span>Merged ACME-4821 retry fix</span><RowButtonBody>Log</RowButtonBody><CapsuleButtonBody>Plan your day</CapsuleButtonBody></div>
           </Card>
           <p className="td-foot">Merges, reviews and sessions appear here as they happen.</p>
         </>
@@ -77,9 +78,9 @@ export function Today({ d, width: widthProp }: { d: Day; width?: number }) {
             <Label>Your plan</Label>
             <div className="td-sent">You've finished</div>
             <div className="td-num">{d.plan.done} of {d.plan.of}</div>
-            <div className="td-pebbles">{d.plan.tasks.map((t, i) => <i key={i} className={t.s} />)}</div>
+            <Blocks states={d.plan.tasks.map((t) => t.s)} />
             {d.plan.tasks.map((t) => <div key={t.t} className="td-task"><Tick s={t.s} /><span className="tt">{t.t}</span>{t.ticket && <span className="td-ticket">{t.ticket}</span>}{t.note && <span className="note">{t.note}</span>}</div>)}
-            <button className="td-primary sm">{d.plan.action}</button>
+            <CapsuleButtonBody small>{d.plan.action}</CapsuleButtonBody>
           </Card>
           <div className="td-metrics"><Card cls="m delivery"><Label right={<Table />}>Delivery</Label><div className="td-sent">You have merged</div><div className="td-num">{d.delivery!.n} <small>{d.delivery!.unit}</small></div><div className="td-cmp">{d.delivery!.sub}</div><div className="td-blocks">{Array.from({ length: d.delivery!.blocks }, (_, i) => <i key={i} style={{ background: '#22C98A' }} />)}</div></Card>
           <Card cls="m reviews"><Label right={<Table />}>Reviews</Label><div className="td-sent">You have given</div><div className="td-num">{d.reviews!.n} <small>{d.reviews!.unit}</small></div><div className="td-cmp">Code and document reviews today</div><div className="td-blocks">{Array.from({ length: d.reviews!.blocks }, (_, i) => <i key={i} style={{ background: '#5B93FF' }} />)}</div></Card>
@@ -87,7 +88,7 @@ export function Today({ d, width: widthProp }: { d: Day; width?: number }) {
           <Card cls="m beyond"><Label right={<Table />}>Beyond the plan</Label><div className="td-sent">You also logged</div><div className="td-num">{d.beyond!.n.startsWith('-') ? '-' : <>{d.beyond!.n.split(' ')[0]} <small>{d.beyond!.n.split(' ').slice(1).join(' ')}</small></>}</div><div className="td-cmp">{d.beyond!.sub}</div><div className="td-legend">{d.beyond!.legend.map(([c, t]) => <span key={t}><i style={{ background: c }} />{t}</span>)}</div></Card>
           </div></div>
           <div className="td-bottom"><Card cls="found"><Label right={<span className="td-see">See everything</span>}>Found today</Label>{d.found.map((f) => <div key={f.time + f.title} className="td-found"><span className="time">{f.time}</span><i style={{ background: FAM[f.fam] }} /><span className="tt">{f.title}</span><span className="org">{f.origin}</span></div>)}</Card>
-          <Card cls="log"><Label>Log something</Label><div className="td-sent">One line is enough.</div><div className="td-field"><span>Merged ACME-4821 retry fix</span><button className="td-mini">Log</button></div><div className="td-hint">From anywhere: press ^⌥L.</div></Card></div></>
+          <Card cls="log"><Label>Log something</Label><div className="td-sent">One line is enough.</div><div className="td-field"><span>Merged ACME-4821 retry fix</span><RowButtonBody>Log</RowButtonBody></div><div className="td-hint">From anywhere: press ^⌥L.</div></Card></div></>
       )}
     </div>
   );
