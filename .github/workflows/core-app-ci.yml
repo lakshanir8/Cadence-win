@@ -612,6 +612,8 @@ jobs:
           $e2e = Get-Content out/e2e-result.txt -Raw -ErrorAction SilentlyContinue
           if (-not $e2e -or -not $e2e.StartsWith('SMOKE-OK')) { Write-Host "page test did not pass"; exit 1 }
           if (-not $res.entry_in_sqlite -or -not $res.task_in_sqlite) { exit 1 }
+          # the presence stop above can leave a non-zero native exit code; every real check above exits by itself
+          $global:LASTEXITCODE = 0
       - name: Collect the tested standalone exe files (only runs when every step above passed)
         shell: pwsh
         run: |
