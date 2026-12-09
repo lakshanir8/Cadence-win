@@ -311,12 +311,14 @@ export function One({ state }: { state: 'ok' | 'bad' }) {
           <div className="pf-hint">Shows this log was not changed after sealing. It does not show the work happened.</div>
         </section>
         <section className="pf-card">
+          <Kicker>Codes you copied</Kicker>
           <Say big>{snap.sealedDays === 0
             ? 'No day in this range is sealed yet, so there is no code to check.'
             : `${snap.codesCopied} of ${snap.sealedDays} ${snap.sealedDays === 1 ? 'day has' : 'days have'} a code you copied into a stand-up. Those can be checked against that message.`}</Say>
           {snap.codes.map((c) => <CodeRow key={c.day} day={c.day} note={c.note} code={c.code} />)}
         </section>
         <section className="pf-card">
+          <Kicker>What leaves this Mac</Kicker>
           <Say big>The app itself makes no network calls.</Say>
           <p>No sources are turned on, so nothing else does either.</p><p>Your log is sent nowhere unless you hand over this file.</p><p>Anyone can check the file with the open verifier.</p>
           <button type="button" className="pf-q big" onClick={() => { const q = new URLSearchParams(location.search); location.href = `?screen=settings${q.get('theme') === 'dark' ? '&theme=dark' : ''}`; }}>See approved sources</button>
