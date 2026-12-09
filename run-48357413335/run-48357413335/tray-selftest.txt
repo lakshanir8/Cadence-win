@@ -1,0 +1,77 @@
+1796837112430 tray-icon: created
+1796837112431 hotkey capture Ctrl+Alt+L: registered
+1796837112431 hotkey note Ctrl+Alt+N: registered
+1796837112431 hotkey discreet Ctrl+Alt+D: registered
+1796837112431 tray-rect 797 720 32 48 (start)
+1796837112432 presence-start skipped: cadence-presence.exe not beside the app
+1796837112573 mark Sealed (page state) crossfade-start from Ready
+1796837112585 mark image Sealed
+1796837113030 mark Sealed crossfade-done frames=15
+1796837114442 panel-rect 652 115 356 589
+1796837114442 panel-shown
+1796837116441 mark Sealed (page state)
+1796837116446 mark image Sealed
+1796837116646 panel-hidden
+1796837116774 window-opened insights
+1796837116774 panel-test {"panelWidth":340,"tickChangedDone":[2,2],"line":"Sealed, 3 items logged."}
+1796837119453 panel-rect 652 115 356 589
+1796837119453 panel-shown
+1796837119469 panel-hidden
+1796837120819 hotkey-pressed capture
+1796837121040 capture-rect 170 192 684 329
+1796837121040 capture-shown (hotkey)
+1796837123315 capture-saved
+1796837123354 toast ok
+1796837127451 capture-hidden
+1796837128434 mark Open (selftest) crossfade-start from Sealed
+1796837128890 mark Open crossfade-done frames=15
+1796837129634 mark Inbox (selftest) crossfade-start from Open
+1796837130090 mark Inbox crossfade-done frames=15
+1796837130835 mark Paused (selftest) crossfade-start from Inbox
+1796837131291 mark Paused crossfade-done frames=15
+1796837132035 mark Sealed (selftest) crossfade-start from Paused
+1796837132491 mark Sealed crossfade-done frames=15
+1796837133235 mark Ready (selftest) crossfade-start from Sealed
+1796837133689 mark Ready crossfade-done frames=15
+1796837134235 diagnostics skipped: applog.exe not beside the app
+1796837134236 bridge cli-not-found
+1796837134736 tray-rect 797 720 32 48 (watch)
+1796837135236 login-item disabled
+1796837135237 tray-rect 797 720 32 48 (watch)
+1796837135737 tray-rect 797 720 32 48 (watch)
+1796837136237 tray-rect 797 720 32 48 (watch)
+1796837136738 tray-rect 753 663 40 40 (watch)
+1796837137238 tray-rect 753 663 40 40 (watch)
+1796837137738 tray-rect 753 663 40 40 (watch)
+1796837138239 tray-rect 753 663 40 40 (watch)
+1796837138713 tray-click-left
+1796837138731 panel-rect 595 66 356 589
+1796837138731 panel-shown
+1796837138740 tray-rect 753 663 40 40 (watch)
+1796837139240 tray-rect 753 663 40 40 (watch)
+1796837139741 tray-rect 753 663 40 40 (watch)
+1796837140241 tray-rect 753 663 40 40 (watch)
+1796837140741 tray-rect 753 663 40 40 (watch)
+1796837141241 tray-rect 753 663 40 40 (watch)
+1796837141741 tray-rect 753 663 40 40 (watch)
+1796837141927 panel-hidden
+1796837142241 tray-rect 797 720 32 48 (watch)
+1796837142742 tray-rect 797 720 32 48 (watch)
+1796837143242 tray-rect 797 720 32 48 (watch)
+1796837143742 tray-rect 797 720 32 48 (watch)
+1796837144243 tray-rect 797 720 32 48 (watch)
+1796837144743 tray-rect 797 720 32 48 (watch)
+1796837145243 tray-rect 753 663 40 40 (watch)
+1796837145744 tray-rect 753 663 40 40 (watch)
+1796837146244 tray-rect 753 663 40 40 (watch)
+1796837146745 tray-rect 753 663 40 40 (watch)
+1796837147245 tray-rect 753 663 40 40 (watch)
+1796837147289 tray-click-left
+1796837147304 panel-rect 595 66 356 589
+1796837147304 panel-shown
+1796837152434 hotkey-pressed discreet
+1796837152434 discreet-on
+1796837152434 mark Discreet (discreet toggle) crossfade-start from Ready
+1796837152892 mark Discreet crossfade-done frames=15
+1796837168245 presence-stop skipped
+1796837168245 exit
