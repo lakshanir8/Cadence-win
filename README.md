@@ -36,7 +36,7 @@ Measured Dec 10 2026 on branch `ws/win-ui-parity`:
 | Today, 23 day states at both widths | 94.7% | 92 |
 | Today, 4 hero states | 88.9% | 8 |
 | Log and Inbox | 91.0% | 6 |
-| Insights | 86.7% | 4 |
+| Insights | 87.8% | 4 |
 | Recap | 92.6% | 12 |
 | Settings | 93.4% | 16 |
 | Sheets | 95.4% | 16 |
