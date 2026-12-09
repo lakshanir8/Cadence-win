@@ -44,3 +44,5 @@
   .pf-st { animation: pf-in var(--m-open) var(--ease); }
   @keyframes pf-in { from { opacity: 0; } }
 }
+.pf-rule { border: 0; height: 1px; margin: 0; background: var(--line); }
+.pf-tk { padding: 0 6px; border-radius: 6px; background: var(--track); font: 500 11px/16px var(--font-mono); color: var(--ink-2); }

@@ -3,6 +3,7 @@
 // Check a file (bad). Data is invented; Export writes a real cadence.proof/1 JSON file the page downloads,
 // and Check a file re-reads a chosen file and re-runs the digest and chain checks in the browser. No network.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Kicker, Say, ProofNumeral, Comparison, PresetBar, CustomRange, InclusionRow, PreviewRow, CodeRow, Capsuled, OutcomeBlock } from './parts';
 import './proof.css';
 import { realProof } from '../store';
 
@@ -289,49 +290,34 @@ export function One({ state }: { state: 'ok' | 'bad' }) {
   return (
     <div className={'pf' + (narrow ? ' pf-1col' : '')} ref={pfRef}>
       <div className="pf-top"><span className="pf-sec">Proof</span>
-        <button type="button" className="pf-q" disabled={working != null} onClick={checkFile}>{working === 'checked' ? 'Checking' : 'Check a file'}</button>
+        <Capsuled disabled={working != null} onClick={checkFile}>{working === 'checked' ? 'Checking' : 'Check a file'}</Capsuled>
         <input ref={fileRef} type="file" accept=".json,application/json" hidden data-testid="pf-file" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
       </div>
       <h2 className="pf-h">{failed ? 'Do not share this file.' : headTitle(preset, snap.range)}</h2>
       <div className="pf-grid">
         <section className="pf-card">
-          <div className="pf-l">Coverage</div><div className="pf-s">This file covers</div>
-          <div className="pf-n">{snap.sealed}<small> sealed workdays</small></div><div className="pf-hint">{span(snap.range)}. {snap.events} events.</div>
-          <div className="pf-seg" role="radiogroup" aria-label="Range">{PRESETS.map((p) => (
-            <button key={p.id} type="button" role="radio" aria-checked={preset === p.id} className={preset === p.id ? 'on' : ''} onClick={() => select(p.id)}>{p.title}</button>))}</div>
-          {preset === 'custom' && (() => { const cr = custom ?? snap.range; return (
-            <div className="pf-custom">
-              {(['from', 'to'] as const).map((w) => (
-                <label key={w} className="pf-day"><span>{w === 'from' ? 'From' : 'To'}</span>
-                  <input type="date" value={iso(w === 'from' ? cr.from : cr.to)} min="2026-10-01" max={iso(TODAY)}
-                    onChange={(e) => { const d = fromIso(e.target.value); if (d) setCustomDay(w, d); }} />
-                </label>))}
-            </div>); })()}
-          {snap.inclusion.map(([a, b]) => <div key={a} className="pf-row"><span>{a}</span><b>{b}</b></div>)}
+          <Kicker>Coverage</Kicker><Say>This file covers</Say>
+          <ProofNumeral value={snap.sealed} unit=" sealed workdays" /><Comparison>{span(snap.range)}. {snap.events} events.</Comparison>
+          <PresetBar presets={PRESETS} current={preset} onPick={select} />
+          {preset === 'custom' && (() => { const cr = custom ?? snap.range; return <CustomRange from={iso(cr.from)} to={iso(cr.to)} min="2026-10-01" max={iso(TODAY)} onChange={(w, v) => { const d = fromIso(v); if (d) setCustomDay(w, d); }} />; })()}
+          {snap.inclusion.map(([a, b]) => <InclusionRow key={a} what={a} how={b} />)}
         </section>
         <section className="pf-card">
-          <div className="pf-l">What your manager sees</div><div className="pf-s">Planned done on counted days</div>
-          <div className="pf-n">{snap.pct ?? '-'}<small>%</small></div><div className="pf-hint">Sealed on {snap.sealed} of {snap.of} workdays. Done is self-marked.</div>
-          {SEEN.map(([t, f, title, o], i) => (
-            <div key={t} className="pf-see"><span className="t">{t}</span><i style={{ background: FAMC[f] }} /><span className="tt">{discreet ? `Item ${i + 1}` : title}</span><em>{o}</em></div>))}
+          <Kicker>What your manager sees</Kicker><Say>Planned done on counted days</Say>
+          <ProofNumeral value={snap.pct ?? '-'} unit="%" /><Comparison>Sealed on {snap.sealed} of {snap.of} workdays. Done is self-marked.</Comparison>
+          {SEEN.map(([t, f, title, o], i) => <PreviewRow key={t} time={t} color={FAMC[f]} title={discreet ? `Item ${i + 1}` : title} origin={o} />)}
           <button type="button" className="pf-p" disabled={working != null} onClick={() => void exportAndCheck()}>{working === 'exported' ? 'Exporting and checking' : 'Export and check'}</button>
-          {outcome && (
-            <div className={'pf-st ' + (outcome.passed ? 'good' : 'bad')} role="status">
-              <div>{outcome.passed ? '✓ ' : ''}{outcomeHead(outcome)} {outcomeBody(outcome)}</div>
-              {outcome.passed && dl && <code title={outcome.digest} aria-label={`Export digest ${outcome.digest}`}>{dl}</code>}
-              {!outcome.passed && outcome.action === 'exported' && (
-                <div><button type="button" className="pf-q pf-again" onClick={() => void exportAndCheck()}>Export again</button></div>)}
-            </div>)}
+          {outcome && <OutcomeBlock passed={outcome.passed} head={outcomeHead(outcome)} body={outcomeBody(outcome)} digest={outcome.digest} digestLabel={dl} onAgain={!outcome.passed && outcome.action === 'exported' ? () => void exportAndCheck() : undefined} />}
           <div className="pf-hint">Shows this log was not changed after sealing. It does not show the work happened.</div>
         </section>
         <section className="pf-card">
-          <div className="pf-s big">{snap.sealedDays === 0
+          <Say big>{snap.sealedDays === 0
             ? 'No day in this range is sealed yet, so there is no code to check.'
-            : `${snap.codesCopied} of ${snap.sealedDays} ${snap.sealedDays === 1 ? 'day has' : 'days have'} a code you copied into a stand-up. Those can be checked against that message.`}</div>
-          {snap.codes.map((c) => <div key={c.day} className="pf-code"><span><b>{c.day}</b> <em>{c.note}</em></span><code>{c.code}</code></div>)}
+            : `${snap.codesCopied} of ${snap.sealedDays} ${snap.sealedDays === 1 ? 'day has' : 'days have'} a code you copied into a stand-up. Those can be checked against that message.`}</Say>
+          {snap.codes.map((c) => <CodeRow key={c.day} day={c.day} note={c.note} code={c.code} />)}
         </section>
         <section className="pf-card">
-          <div className="pf-s big">The app itself makes no network calls.</div>
+          <Say big>The app itself makes no network calls.</Say>
           <p>No sources are turned on, so nothing else does either.</p><p>Your log is sent nowhere unless you hand over this file.</p><p>Anyone can check the file with the open verifier.</p>
           <button type="button" className="pf-q big" onClick={() => { const q = new URLSearchParams(location.search); location.href = `?screen=settings${q.get('theme') === 'dark' ? '&theme=dark' : ''}`; }}>See approved sources</button>
         </section>
