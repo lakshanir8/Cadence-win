@@ -34,7 +34,7 @@ export function Hub() {
         <div className="rc-hub">
           <div className="c1"><b className="k">Week 43, your last full week</b><div className="pd">Plan done</div><div className="big">92<small>%</small></div><p>You merged 2 PRs, reviewed 8 and raised 0 discussions.</p></div>
           <div className="c2"><b className="k">October so far</b><div className="pd">Plan done</div><div className="big m">84<small>%</small></div><p>You merged 14 PRs, reviewed 47 and raised 4 discussions.</p></div>
-          <div className="c3"><b className="k">Since your last 1:1</b><div className="on">On <span>15/10/2026</span></div><p>You merged 7 PRs, reviewed 25 and raised 3 discussions.</p><button>Open recap</button></div>
+          <div className="c3"><b className="k">Since your last 1:1</b><div className="on">15 Oct 2026</div><p>You merged 7 PRs, reviewed 25 and raised 3 discussions.</p><button>Open recap</button></div>
         </div>
         <div className="rc-earlier"><b className="k">Earlier</b>
           <div><span><b>Week 42</b> 12 to 16 Oct</span><em>89% of your plan got done.</em></div>
