@@ -8,7 +8,7 @@ DECISIONS
 - Parity % only from the pixel harness. VERIFIED needs a CI run id.
 - Docs hosting deferred by him. Release, signing, deploy need his word.
 
-VERIFIED: core-app-ci 48249058185, windows-shell-ci 48243169567, logic-app-ci 48010258920.
+VERIFIED: core-app-ci 48382806839 (head 828a0c7, all groups through Panel), 48249058185, windows-shell-ci 48243169567, logic-app-ci 48010258920.
 MEASURED: web 88.1% (64), Log 91.0% (6), Settings 93.4% (16), Sheets 95.4% (16), Proof 88.2% (4), Insights 85.9% (4), Today 87.6% (8), Panel 87.8% (24); map 97 of 234.
 
 OPEN
