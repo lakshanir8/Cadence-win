@@ -1,0 +1,11 @@
+1796839044630 send real Ctrl+Alt+L (capture bar)
+1796839044871 real click into capture field at 512,232
+1796839045751 type real text into capture bar
+1796839059962 real click tray icon one at 813,744 (rect from app)
+1796839062171 real click tray icon one phase two at 773,683 (rect after overflow)
+1796839065358 real click away at screen centre
+1796839068546 real click tray icon two at 813,744 (rect from app)
+1796839070764 real click tray icon two phase two at 773,683 (rect after overflow)
+1796839073946 screenshot 1
+1796839076734 send real Ctrl+Alt+D (discreet)
+1796839079895 screenshot 2
