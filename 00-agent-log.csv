@@ -37,3 +37,4 @@ time,instruction,what I did,status / verified,not verified or open
 2026-12-10 03:34,WhatsApp 10:33 order: continue to 100%,"today/morning kicker: bare date in morning state, as Mac",Done,"Harness keys-today morning 88.0/88.1, group 88.9"
 2026-12-10 03:35,Same,today/morning pick card 16px vertical padding (Mac todayCard s16),Done,"Harness keys-today morning 88.6/88.7, group 89.1; page +3 over Mac"
 2026-12-10 03:38,Same,"insights/too-little-data: forming-scoped header gaps to Mac, streak card min-height 217 (Mac 217)",Done,Harness keys-ins 88.1/88.1 -> 92.4/91.8; month unchanged 87.5; group 87.8 -> 89.8
+2026-12-10 03:41,Same,log/entry-open: .li-log-scoped h2/chips/Today spacing to Mac,Done,Harness keys-log entry-open 89.5/85.8 -> 89.2/89.4; group 91.0 -> 91.5
