@@ -15,7 +15,8 @@ OPEN
 - Merge ws/win-update-check into ws/win-app: no answer.
 - first_sync/source_behind in cadence mark: wait for confirm.
 - Not wired: pause sync, presence spool import. Diagnostics output 1 line.
-- Window parts built (most unwired). All 91 not-matched items now have a named part; many unwired. Map count not regenerated, rest.
+- Window parts built and mostly wired (Dec 10): CardSlots, WeekCard, UnplannedCard, YesterdayCard, FirstRunPlaceholder, LearningDots wired into today-states; Ticket, LogRowLabel, InboxCard, FlowRow wired into proof/log/tokensheet. Markup identical, harness unchanged.
+- Map regenerated Dec 10: 174 covered, 8 probable, 40 CSS, 12 ported-not-wired of 234. Unwired (no screen/snapshot shows the state): WindowRoot, InboxLabel, SectionPlaceholder, IssueBanner, NotificationsOffBanner, TwinTable, Skeleton, TempoSlot, SheetTempoSlot, SheetIssue, TempoAppIcon, LogKindChip. Mac snapshots prove the sealing sheet and panel header have empty Tempo slots.
 - lakshanmodules publish: code not finished; no write credential confirmed.
 
 LINKS

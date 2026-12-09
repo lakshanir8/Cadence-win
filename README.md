@@ -4,7 +4,7 @@
 
 An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Cadence) by Ashwin Gopalsamy (Apache-2.0). Free and open-source tools only. Nothing leaves your PC from the app.
 
-> **Status: port in progress, partly proven in CI (updated Dec 9 2026).** Not at 100% parity. Proven means a green GitHub Actions run on a Windows runner; a skipped test is not a passed test. Working branch: `ws/win-ui-parity` (UI port), `ws/win-app` (core and shell).
+> **Status: port in progress, partly proven in CI (updated Dec 10 2026).** Not at 100% parity. Proven means a green GitHub Actions run on a Windows runner; a skipped test is not a passed test. Working branch: `ws/win-ui-parity` (UI port), `ws/win-app` (core and shell).
 
 ## At a glance
 
@@ -28,17 +28,27 @@ An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Caden
 
 Only the pixel-diff harness (`web/parity`) produces these numbers. Screenshots of the Mac original are in `docs/snapshots`.
 
+Measured Dec 10 2026 on branch `ws/win-ui-parity`:
+
 | Area | Mean "% close" | Comparisons |
 |---|---|---|
-| All keyed web screens | 88.1% | 64 |
+| Main keyed screens (`keys.json`) | 88.1% | 64 |
+| Today, 23 day states at both widths | 94.7% | 92 |
+| Today, 4 hero states | 87.6% | 8 |
 | Log and Inbox | 91.0% | 6 |
+| Insights | 85.9% | 4 |
+| Recap | 88.5% | 12 |
 | Settings | 93.4% | 16 |
+| Sheets | 95.4% | 16 |
+| Proof | 88.2% | 4 |
+| Panel | 87.8% | 24 |
+| Tray marks, all 24 states | 99.7% | 48 |
 
-Component map: 97 of 234 Mac components matched by name (`docs/parity/components-map.csv`, `docs/parity/not-matched-91.csv`). "Not matched" means no component with that name was found; it does not prove the feature is missing. Flat backgrounds inflate "% close". SF Symbols and SF Pro cannot be copied, so Windows uses its own SVG icons and Inter, Nunito and Geist Mono.
+Component map (`docs/parity/components-map.csv`): 174 of 234 Mac components have a same-named or hand-mapped Windows counterpart, 8 more are probable (drawn inline or in CSS), and 40 are styles realised as CSS. 12 are ported but not wired: the state they draw has no screen or Mac snapshot yet (window chrome, conditional banners, loading skeleton, empty Tempo slots, table twins). "Not matched" means no component with that name was found; it does not prove the feature is missing. Flat backgrounds inflate "% close". SF Symbols and SF Pro cannot be copied, so Windows uses its own SVG icons and Inter, Nunito and Geist Mono.
 
 ## Not 100% yet
 
-- Parity groups not started: Sheets, Proof, Charts, Window, Insights, Panel and the rest of the 91 not-matched items.
+- All 91 formerly not-matched items now have a named part; most are wired into their screens with identical markup. 12 stay unwired because no screen or Mac snapshot shows their state.
 - Settings sheets (source, restore) and the hotkey recorder are built but have no Mac snapshot to measure against.
 - Pause is not wired between Cadence (`state\capture-paused.json`) and presence-win (`jobs\pause.json`). The presence spool is not imported into the store.
 - Copy diagnostics works but its output is nearly empty (1 line).
