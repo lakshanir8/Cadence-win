@@ -26,3 +26,9 @@ LINKS
 - 91-items Sheet: https://docs.google.com/spreadsheets/d/1oOqjbMlLpzLwXimjO148G92VQmF_58oPwyVVWI92Qkg/edit
 - Drive Work/Cadence-win 1KQFlwUEAaQ3gpoM2IQqT0NOGHdsa3xOE
 - Harness artifact (Dec 10): light panel snapshots' content box misses the low-contrast panel edge (324x405 detected vs true ~340x443 from the dark twin), so light panel scores are systematically understated. Dark comparisons carry the true panel geometry: our heights match within 2px everywhere. Left the harness untouched to keep scores comparable.
+
+STATE Dec 10 04:59 IST (head 9978f66, branch ws/win-ui-parity, draft PR #27)
+- Harness (pixel-diff only): keys.json 89.3 (64), today-states 94.7 (92), today 89.1 (8), log+inbox 91.8 (6), insights 89.8 (4), recap 92.6 (12), settings 93.4 (16), sheets 95.4 (16), proof 88.5 (4), panel 87.8 (24), marks 99.7 (48).
+- CI: windows-shell-ci green through 85b61e1; core-app-ci green through 8cc8e9e (agent-log-only runs for f2035c2/53dd202 were still open at 04:58). One superseded red: 48413284072 (1432d35) real-store step "Ground truth from the CLI, outside the page"; same job green on 13 later heads.
+- Measured headroom is exhausted for now: today-states worst shot 92.7 with identical geometry; panel darks match Mac within 2px and their residual is glyph rendering (Inter vs SF Pro); insights/month is content-height (Inter wrapping) and per-card min-height corrections measure worse (reverted); proof/bad and first-run headline wraps are font-capped; panel/proof LIGHT scores are the harness light-box artifact (dark twins match).
+- Drive: Work/Cadence-win has cadence-win-ws-win-ui-parity-9978f66.zip + 00-notes.txt + 00-agent-log.csv (04:59).
