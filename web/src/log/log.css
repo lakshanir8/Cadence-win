@@ -79,3 +79,5 @@
 .li-log .li-chips { gap: 6px 8px; margin-bottom: 12px; }
 .li-log .li-day { margin: 5px 0 6px; }
 .li-log .li-card { padding: 11px 16px; }
+
+.li-inbox .li-card { padding: 16px; }
