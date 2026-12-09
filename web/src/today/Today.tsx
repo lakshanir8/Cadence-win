@@ -3,7 +3,7 @@ import { Sym } from '../Sym';
 // designed states; hero chart is an approximation of the rhythm band (see notes in the report).
 import { Tempo } from '../tempo/Tempo';
 import type { Day, Found } from './data';
-import { CardLabel, TwinToggle, CapsuleButtonBody, RowButtonBody, Blocks, CardSlots } from './parts';
+import { CardLabel, TwinToggle, CapsuleButtonBody, RowButtonBody, Blocks } from './parts';
 import './today.css';
 
 const FAM: Record<Found['fam'], string> = { delivery: '#22C98A', review: '#5B93FF', initiative: '#FF8438', ownership: '#FFBE16', leadership: '#FF5FA2', claude: '#7B61FF' };

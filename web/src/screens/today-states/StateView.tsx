@@ -4,6 +4,7 @@
 import { Sym } from '../../Sym';
 import { Tempo } from '../../tempo/Tempo';
 import type { Action, Band, Entry, Family, Metric, Model, Part, Task, World } from './model';
+import { CardSlots, WeekCard, UnplannedCard, YesterdayCard, FirstRunPlaceholder, LearningDots } from '../../today/parts';
 import './today-states.css';
 
 const FAM: Record<Family, string> = { delivery: 'var(--f-delivery)', review: 'var(--f-review)', initiative: 'var(--f-initiative)', ownership: 'var(--f-ownership)', leadership: 'var(--f-leadership)', ai: 'var(--f-ai)' };
@@ -92,8 +93,7 @@ function Hero({ m, w }: { m: Model; w: number }) {
       )}
       {chart.kind === 'learning' && (
         <div className="td-s-learn">
-          <div className="dots">{Array.from({ length: chart.of }, (_, i) => <i key={i} style={i < chart.done ? { background: world.ink } : { boxShadow: `inset 0 0 0 2px ${world.ink}` }} />)}</div>
-          <div className="cap">{chart.caption}</div>
+          <LearningDots done={chart.done} of={chart.of} ink={world.ink} caption={chart.caption} />
         </div>
       )}
       {chart.kind === 'none' && <div style={{ height: 48 }} />}
@@ -156,10 +156,7 @@ function MetricCard({ x }: { x: Metric }) {
   return (
     <div className="td-s-card">
       {x.rows && <span className="td-s-chip abs">Table</span>}
-      <Label>{x.label}</Label>
-      <div className="td-s-sent">{x.sentence}</div>
-      <Numeral parts={x.value} />
-      <div className="td-s-cmp">{x.comparison}</div>
+      <CardSlots label={x.label} sentence={x.sentence} value={<Numeral parts={x.value} />} comparison={x.comparison} />
       <div className="td-s-pic">
         {p.kind === 'blocks' && <div className="td-s-blocks">{Array.from({ length: p.n }, (_, i) => <i key={i} style={{ background: FAM[p.family] }} />)}</div>}
         {p.kind === 'span' && <div className="td-s-span">{p.share != null && p.share > 0 && <i style={{ marginLeft: '7%', width: `${p.share * 100}%` }} />}</div>}
@@ -208,9 +205,7 @@ export function StateView({ m, width }: { m: Model; width: number }) {
   return (
     <div className="td-s" style={{ width }}>
       <Hero m={m} w={width} />
-      {m.layout === 'firstRun' && (
-        <div className="td-s-card"><div className="td-s-claim">Setup</div><div className="td-s-sent2">Cadence could not start setup. Quit Cadence and open it again to try once more.</div></div>
-      )}
+      {m.layout === 'firstRun' && <FirstRunPlaceholder />}
       {m.layout === 'storeProblem' && m.failure && (
         <div className="td-s-card fail">
           <div className="td-s-label warn">{m.failure.label}</div>
@@ -221,22 +216,17 @@ export function StateView({ m, width }: { m: Model; width: number }) {
       )}
       {m.layout === 'dayOff' && (
         <div className="td-s-pair">
-          <div className="td-s-card c7">
-            <Label>This week</Label><div className="td-s-sent">You sealed</div><Numeral parts={m.weekValue} /><div className="td-s-cmp">Days off are never counted against you</div>
-          </div>
+          <WeekCard className="c7" value={<Numeral parts={m.weekValue} />} />
           <div className="c5"><LogCard m={m} label="If something came up" sentence="Log it, and it is marked as a day-off entry." /></div>
         </div>
       )}
       {m.layout === 'unplanned' && (
         <>
-          {m.yesterday && (
-            <div className="td-s-card yest"><div className="txt"><div className="l">{m.yesterday.line}</div><div className="d">{m.yesterday.detail}</div></div><Buttons actions={['wrapUpYesterday']} /></div>
-          )}
-          <div className="td-s-card">
-            <div className="td-s-claim">{m.unplannedTitle}</div>
+          {m.yesterday && <YesterdayCard line={m.yesterday.line} detail={m.yesterday.detail} actions={<Buttons actions={['wrapUpYesterday']} />} />}
+          <UnplannedCard title={m.unplannedTitle}>
             {m.carried.map((t) => <TaskRow key={t.id} t={t} note="Carried" />)}
             <div className="td-s-urow"><LogField placeholder={m.logPlaceholder} /><Buttons actions={m.actions} /></div>
-          </div>
+          </UnplannedCard>
           <Hint />
         </>
       )}
