@@ -10,13 +10,14 @@
 .pf-l { font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); }
 .pf-s { font: 600 15px/20px var(--font-text); margin-top: 4px; } .pf-s.big { font-weight: 500; margin: 0 0 8px; }
 .pf-n { font: 800 44px/48px var(--font-round); letter-spacing: -.025em; } .pf-n small { font: 800 22px/28px var(--font-round); }
-.pf-hint { font: 400 12px/16px var(--font-text); color: var(--ink-3); margin-top: 4px; }
+.pf-hint { font: 400 12px/16px var(--font-text); color: var(--ink-3); margin-top: 8px; }
 .pf-seg { display: inline-flex; background: var(--track); border-radius: 99px; padding: 2px; margin: 12px 0 8px; }
 .pf-seg span { height: 26px; line-height: 26px; padding: 0 12px; border-radius: 99px; font: 600 12px/26px var(--font-text); color: var(--ink-2); } .pf-seg .on { background: var(--card); color: var(--ink); }
 .pf-row { display: flex; justify-content: space-between; align-items: center; height: 44px; border-top: 1px solid var(--line); font: 400 13px var(--font-text); } .pf-row b { font-weight: 500; color: var(--ink-2); }
+.pf-see:first-of-type { margin-top: 8px; }
 .pf-see { display: flex; align-items: center; gap: 8px; height: 36px; font: 400 13px var(--font-text); } .pf-see .t { font: 500 11px var(--font-mono); color: var(--ink-2); width: 38px; } .pf-see i { width: 8px; height: 8px; border-radius: 50%; } .pf-see .tt { flex: 1; } .pf-see em { font: 600 11px var(--font-text); color: var(--ink-3); font-style: normal; }
-.pf-p { margin: 8px 0; height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--ink); color: var(--canvas); font: 700 14px var(--font-text); }
-.pf-st { border-radius: 12px; padding: 8px 12px; font: 600 13px/18px var(--font-text); margin-bottom: 8px; } .pf-st code { display: block; font: 500 12px var(--font-mono); margin-top: 2px; }
+.pf-p { margin: 12px 0; height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--ink); color: var(--canvas); font: 700 14px var(--font-text); }
+.pf-st { border-radius: 12px; padding: 8px 12px; font: 600 13px/18px var(--font-text); margin: 4px 0 8px; } .pf-st code { display: block; font: 500 12px var(--font-mono); margin-top: 2px; }
 .pf-st.good { color: var(--good); background: color-mix(in srgb, var(--good) 13%, transparent); } .pf-st.bad { color: var(--warn); background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .pf-code { display: flex; justify-content: space-between; align-items: center; height: 38px; border-top: 1px solid var(--line); font: 400 13px var(--font-text); } .pf-code b { font-weight: 500; } .pf-code em { font-style: normal; color: var(--ink-3); font-size: 11px; margin-left: 6px; }
 .pf-code code { font: 500 11px var(--font-mono); background: var(--track); padding: 3px 8px; border-radius: 8px; }
