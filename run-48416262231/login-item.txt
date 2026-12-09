@@ -1,0 +1,3 @@
+applied
+registry holds: D:\a\Cadence-win\Cadence-win\windows-shell\target\release\cadence-shell.exe
+removed
