@@ -51,7 +51,7 @@ export const DAYS: Day[] = [
     found: [
       { time: '11:42', fam: 'delivery', title: 'Merged: retry budget for capture path', origin: 'collected' }, { time: '10:48', fam: 'claude', title: 'Claude Code session, 42 min', origin: 'observed' },
       { time: '10:14', fam: 'review', title: 'Reviewed: rate limiter round 2', origin: 'collected' }] },
-  { name: 'Morning', world: { bg: '#FFD95A', ink: '#1E1600' }, kicker: 'Thursday 29 Oct, first activity 09:12', headline: 'Thursday is wide open.',
+  { name: 'Morning', world: { bg: '#FFD95A', ink: '#1E1600' }, kicker: 'Thursday 29 Oct', headline: 'Thursday is wide open.',
     sentence: '2 tasks carried from yesterday. Pick what matters and the rest gets logged for you.', pose: 'stretch',
     series: SERIES.slice(0, 20), today: -1, ceiling: 11, usual: [6, 8], legend: 'Usual day: 6 to 8. Usual by 09:12: 0 to 1. Hollow dots were outside the usual.', morning: true,
     plan: { done: 0, of: 0, carried: true, tasks: [{ t: 'Update the on-call runbook', s: 'open', note: 'Carried' }, { t: 'Draft webhook replay prototype', ticket: 'SELF-114', s: 'open', note: 'Carried' }] },
