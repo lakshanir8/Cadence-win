@@ -1,6 +1,7 @@
 // Insights, month view with the demo seed (sample numbers from the original specimen). Cards: label, numeral, sentence,
 // then a picture and its table twin. Sources/CadenceUI/Insights and Charts.
 import { Tempo } from '../tempo/Tempo';
+import { PlanWeeks, SplitBar, SlipReasons, DayShapeChart, CountTiles } from './charts';
 import './insights.css';
 import type { ReactNode } from 'react';
 
@@ -18,16 +19,7 @@ const Card = ({ label, num, unit, sentence, hint, children, noTable }: { label: 
   </section>
 );
 
-function WeekBars({ vals, labels, partial, color, max }: { vals: number[]; labels: string[]; partial: number[]; color: string; max: number }) {
-  return (
-    <div>
-      <div className="in-bars">{vals.map((v, i) => (
-        <div key={i} className="b"><span className="v">{typeof v === 'number' && max === 100 ? v + '%' : v}</span><i className={partial.includes(i) ? 'hatch' : ''} style={{ height: `${(v / max) * 100}%`, ['--c' as any]: color }} /><span className="w">{labels[i]}</span></div>
-      ))}</div>
-      <div className="in-hint" style={{ marginTop: 8 }}>Hatched weeks are partial.</div>
-    </div>
-  );
-}
+const WeekBars = PlanWeeks;
 
 function Road({ n, of, mk }: { n: number; of: number; mk: [number, number, number, string][] }) {
   // three lanes joined by half circles
@@ -63,7 +55,7 @@ export function InsightsMonth() {
           <div className="in-hint">Filled: sealed.</div></div>
       </Card>
       <Card label="Delivery" num="14" sentence="3 of 14 merged PRs were self-started.">
-        <div className="in-split"><div style={{ flex: 11, background: '#5FCB93' }}><b>11</b><span>Assigned</span></div><div style={{ flex: 3, background: '#F28B4C' }}><b>3</b><span>Self-started</span></div></div>
+        <SplitBar parts={[{ n: 11, label: 'Assigned', color: '#5FCB93' }, { n: 3, label: 'Self-started', color: '#F28B4C' }]} />
       </Card>
       <Card label="Reviews" num="47" sentence="You reviewed on 19 of 19 workdays this month.">
         <WeekBars vals={[3, 12, 12, 8, 12]} labels={['W40', 'W41', 'W42', 'W43', 'W44']} partial={[0, 4]} color="#5B93FF" max={13} />
@@ -72,14 +64,13 @@ export function InsightsMonth() {
         <div className="in-strata">{[['3', 'Led meetings', '#EE6AA3'], ['1', 'Challenged decisions', '#EE6AA3'], ['3', 'Mentored', '#EE6AA3'], ['4', 'Raised discussions', '#EE6AA3'], ['1', 'Handled incidents', '#F8C146']].map(([n, t, c]) => <div key={t} style={{ background: c }}><b>{n}</b><span>{t}</span></div>)}</div>
       </Card>
       <Card label="Slipped" num="9" sentence="6 of 9 slips were reprioritised.">
-        <div className="in-slip"><div><i style={{ width: '100%' }}><b>6</b></i><span>Reprioritised</span></div><div><i style={{ width: '50%', opacity: 0.8 }}><b>3</b></i><span>Blocked</span></div></div>
+        <SlipReasons rows={[{ n: 6, label: 'Reprioritised', width: '100%' }, { n: 3, label: 'Blocked', width: '50%', opacity: 0.8 }]} />
       </Card>
       <Card label="Day shape" num="09:53" sentence="Your usual day ran from 09:53 to 17:49, over 19 days." hint="From workdays only, so days off never move it.">
-        <div className="in-shape">{[['Mon', 12, 78, '09:37 to 17:38'], ['Tue', 14, 74, '10:01 to 17:39'], ['Wed', 14, 79, '10:01 to 17:59'], ['Thu', 12, 76, '09:42 to 17:50'], ['Fri', 13, 78, '09:48 to 18:18']].map(([d, a, b, t]) => <div key={d as string}><span>{d}</span><div><i style={{ left: `${a}%`, width: `${b}%` }} /></div><em>{t}</em></div>)}
-          <div className="ax"><span>09:00</span><span>14:00</span><span>19:00</span></div></div>
+        <DayShapeChart rows={[['Mon', 12, 78, '09:37 to 17:38'], ['Tue', 14, 74, '10:01 to 17:39'], ['Wed', 14, 79, '10:01 to 17:59'], ['Thu', 12, 76, '09:42 to 17:50'], ['Fri', 13, 78, '09:48 to 18:18']] as [string, number, number, string][]} />
       </Card>
       <Card label="AI" num="51" sentence="Claude Code sessions, on 17 of 19 workdays.">
-        <div className="in-tiles"><div><b>51</b><span><i />Claude Code sessions</span></div><div><b>17 of 19</b><span><i />Workdays with AI</span></div></div>
+        <CountTiles tiles={[{ n: '51', label: 'Claude Code sessions' }, { n: '17 of 19', label: 'Workdays with AI' }]} />
       </Card>
     </div>
   );
