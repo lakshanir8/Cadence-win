@@ -1,7 +1,7 @@
 import { Sym } from '../Sym';
 // Log and Inbox, from Sources/CadenceUI/Log and Inbox. Invented entries; click handlers not wired.
 import { useState } from 'react';
-import { FAM, FamilyDot, SectionHead, FilterChip, WindowButton, LogRow, LogDayRows, LogDetailCard, ListEmptyState, InlineTitleField, OriginBadge, type Fam } from './parts';
+import { FAM, FamilyDot, SectionHead, FilterChip, WindowButton, LogRow, LogDayRows, LogDetailCard, ListEmptyState, InlineTitleField, OriginBadge, InboxCard, type Fam } from './parts';
 import { useDemo, actions } from '../store';
 import './log.css';
 
@@ -54,12 +54,8 @@ function InboxProposals() {
       <section className="li-inbox">
         <SectionHead label="Inbox" title="3 entries waiting for you." control={<button className="li-chip plain">Accept all</button>} />
         {INBOX.map((e) => (
-          <div key={e.title} className="li-card">
-            <FamilyDot family={e.f} />
-            <div className="mid">{e.editing ? <span className="edit">{e.title}</span> : <b>{e.title}</b>}<small>{e.sub}</small></div>
-            <OriginBadge origin={e.o} />
-            <WindowButton kind="quiet" label={e.a} /><WindowButton kind="quiet" label="Dismiss" /><WindowButton kind="primary" label="Accept" />
-          </div>
+          <InboxCard key={e.title} family={e.f} title={e.editing ? <span className="edit">{e.title}</span> : <b>{e.title}</b>} sub={e.sub} origin={e.o}
+            actions={<><WindowButton kind="quiet" label={e.a} /><WindowButton kind="quiet" label="Dismiss" /><WindowButton kind="primary" label="Accept" /></>} />
         ))}
         <p className="li-note">Proposed entries count for nothing until you accept them. Their origin never changes, even after you edit them.</p>
       </section>
@@ -139,13 +135,12 @@ function LiveLogInbox() {
       <section className="li-inbox">
         <SectionHead label="Inbox" title={inbox.length ? `${inbox.length} ${inbox.length === 1 ? 'entry' : 'entries'} waiting for you.` : 'All clear.'} control={inbox.length > 0 ? <button className="li-chip plain" onClick={() => actions.acceptAll()}>Accept all</button> : undefined} />
         {inbox.map((e) => (
-          <div key={e.id} className="li-card">
-            <FamilyDot family={e.fam} />
-            <div className="mid">{editing === e.id ? <InlineTitleField value={draft} onChange={setDraft} onSave={commit} onCancel={cancel} problem={problem} /> : <b>{e.title}</b>}<small>{e.sub}</small></div>
-            <OriginBadge origin={e.origin} />
-            <WindowButton kind="quiet" label={editing === e.id ? 'Done' : 'Edit'} onClick={() => (editing === e.id ? commit() : startEdit(e.id, e.title))} />
-            <WindowButton kind="quiet" label="Dismiss" onClick={() => actions.dismiss(e.id)} /><WindowButton kind="primary" label="Accept" onClick={() => actions.accept(e.id)} />
-          </div>))}
+          <InboxCard key={e.id} family={e.fam} title={editing === e.id ? <InlineTitleField value={draft} onChange={setDraft} onSave={commit} onCancel={cancel} problem={problem} /> : <b>{e.title}</b>} sub={e.sub} origin={e.origin}
+            actions={<>
+              <WindowButton kind="quiet" label={editing === e.id ? 'Done' : 'Edit'} onClick={() => (editing === e.id ? commit() : startEdit(e.id, e.title))} />
+              <WindowButton kind="quiet" label="Dismiss" onClick={() => actions.dismiss(e.id)} /><WindowButton kind="primary" label="Accept" onClick={() => actions.accept(e.id)} />
+            </>} />
+        ))}
         {inbox.length > 0 && <p className="li-note">Proposed entries count for nothing until you accept them. Their origin never changes, even after you edit them.</p>}
         {inbox.length === 0 && <ListEmptyState title="Nothing to review." line="Entries from agents, dictation and backfill wait here for your yes." />}
         <p className="li-note"><button className="li-q" onClick={() => actions.undo()}>Undo last</button> <button className="li-q" onClick={() => actions.reset()}>Reset demo data</button></p>

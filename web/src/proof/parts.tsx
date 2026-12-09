@@ -34,9 +34,9 @@ export function CustomRange({ from, to, min, max, onChange }: { from: string; to
 export function InclusionRow({ what, how }: { what: string; how: string }) { return <div className="pf-row"><span>{what}</span><b>{how}</b></div>; }
 /** A ticket key in the figure face. */
 export function Ticket({ text }: { text: string }) { return <span className="pf-tk">{text}</span>; }
-/** One item as the file lists it: time, family dot, title, origin. */
-export function PreviewRow({ time, color, title, origin }: { time: string; color: string; title: string; origin: string }) {
-  return <div className="pf-see"><span className="t">{time}</span><i style={{ background: color }} /><span className="tt">{title}</span><em>{origin}</em></div>;
+/** One item as the file lists it: time, family dot, title, ticket when it has one, origin. */
+export function PreviewRow({ time, color, title, origin, ticket }: { time: string; color: string; title: string; origin: string; ticket?: string }) {
+  return <div className="pf-see"><span className="t">{time}</span><i style={{ background: color }} /><span className="tt">{title}</span>{ticket && <Ticket text={ticket} />}<em>{origin}</em></div>;
 }
 /** A sealed day and its code. */
 export function CodeRow({ day, note, code }: { day: string; note: string; code: string }) {

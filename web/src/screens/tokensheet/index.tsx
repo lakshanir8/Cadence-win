@@ -1,6 +1,7 @@
 import React from 'react';
 import './tokensheet.css';
 import { Sym } from '../../Sym';
+import { FlowRow } from '../../FlowRow';
 import { COLOURS, EASE, FACE_NAME, FAMILIES, MOTION, RADII, SPACING, TYPES, WORLDS, darken } from './data';
 import { BAR_REF, hueRgb } from '../marks/mark';
 
@@ -65,12 +66,7 @@ export function TokenSheet({ dark }: { dark: boolean }) {
             <div className="mk-ts-fam" key={f.name}>
               <div className="mk-ts-fh"><i className="mk-ts-c" style={famVars(f.color)} />{f.name}</div>
               <div className="mk-ts-ks">
-                {f.kinds.map((k) => (
-                  <div className="mk-ts-k" key={k.kind}>
-                    <span>{k.syms.map((s, i) => <i key={i} className="mk-ts-cc" style={famVars(f.color)}><Sym name={s} size={14} weight={1.5} /></i>)}</span>
-                    {k.kind}
-                  </div>
-                ))}
+                <FlowRow kinds={f.kinds} style={famVars(f.color)} />
               </div>
             </div>
           ))}

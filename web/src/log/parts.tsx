@@ -106,12 +106,19 @@ export function ListEmptyState({ title, line }: { title: string; line: string })
   return <div className="li-empty"><Tempo pose="broom" size={96} /><b>{title}</b><span>{line}</span></div>;
 }
 
-/** One row of a day (LogRow with LogRowLabel). */
-export function LogRow({ time, family, title, origin, tag, ticket, link, sel, onClick }: { time: string; family: Fam; title: string; origin: string; tag?: string; ticket?: string; link?: string; sel?: boolean; onClick?: () => void }) {
+/** A log row's label (Mac LogRowLabel): time, work colour, title, After wrap-up, ticket, origin, always one line. */
+export function LogRowLabel({ time, family, title, origin, tag, ticket, link }: { time: string; family: Fam; title: string; origin: string; tag?: string; ticket?: string; link?: string }) {
+  return (<>
+    <span className="time">{time}</span><FamilyDot family={family} /><span className="tt">{title}</span>
+    {ticket && <LogTicketChip ticket={ticket} />}{tag && <AfterWrapUpMark text={tag} />}{link && <span className="li-rowlink"><LinkGlyphButton url={link} label="Open link" /></span>}<OriginBadge origin={origin} />
+  </>);
+}
+
+/** One row of a day: the row's frame around its LogRowLabel. */
+export function LogRow({ sel, onClick, ...label }: { time: string; family: Fam; title: string; origin: string; tag?: string; ticket?: string; link?: string; sel?: boolean; onClick?: () => void }) {
   return (
     <div onClick={onClick} style={onClick ? { cursor: 'pointer' } : undefined} className={`li-row${sel ? ' sel' : ''}`}>
-      <span className="time">{time}</span><FamilyDot family={family} /><span className="tt">{title}</span>
-      {ticket && <LogTicketChip ticket={ticket} />}{tag && <AfterWrapUpMark text={tag} />}{link && <span className="li-rowlink"><LinkGlyphButton url={link} label="Open link" /></span>}<OriginBadge origin={origin} />
+      <LogRowLabel {...label} />
     </div>
   );
 }
@@ -144,12 +151,14 @@ export function LogDetailCard({ kind, title, origin, onClose, titleNode, history
   );
 }
 
-/** A log row's label: time, then the family dot. New, not wired (LogRow draws its own). */
-export function LogRowLabel({ time, family }: { time: string; family: Fam }) { return <span className="li-rowlabel"><span className="li-time">{time}</span><FamilyDot family={family} /></span>; }
-/** One proposal on its card: family dot, title, origin and its two actions. New, not wired. */
-export function InboxCard({ family, title, origin, onAccept, onDismiss }: { family: Fam; title: string; origin: string; onAccept?: () => void; onDismiss?: () => void }) {
+/** One proposal on its card (Mac InboxCard): dot, title and why, origin, then its actions, the primary rightmost. */
+export function InboxCard({ family, title, sub, origin, actions }: { family: Fam; title: ReactNode; sub: ReactNode; origin: string; actions?: ReactNode }) {
   return (
-    <div className="li-inboxcard"><FamilyDot family={family} /><span className="li-title">{title}</span><OriginBadge origin={origin} />
-      <button type="button" className="li-btn" onClick={onAccept}>Accept</button><button type="button" className="li-btn quiet" onClick={onDismiss}>Dismiss</button></div>
+    <div className="li-card">
+      <FamilyDot family={family} />
+      <div className="mid">{title}<small>{sub}</small></div>
+      <OriginBadge origin={origin} />
+      {actions}
+    </div>
   );
 }
