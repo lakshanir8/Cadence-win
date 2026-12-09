@@ -423,6 +423,8 @@ jobs:
           while ($pd.DayOfWeek -eq 'Saturday' -or $pd.DayOfWeek -eq 'Sunday') { $pd = $pd.AddDays(-1) }
           & $cli log "mark probe previous workday" --date $pd.ToString('yyyy-MM-dd') --json | Out-Null
           $expectPrev = 'closed_unsealed'; if ((Get-Date) -lt $pd.AddDays(2)) { $expectPrev = 'yesterday_open' }
+          Write-Host "prevday probe: cadence today=$($ctoday.ToString('yyyy-MM-dd')) pd=$($pd.ToString('yyyy-MM-dd')) now=$((Get-Date).ToString('o')) tz=$((Get-TimeZone).Id) expect=$expectPrev"
+          Write-Host (& $cli today --json)
           Scenario 'last workday left unsealed' $h @($expectPrev) $true
           # Weekend: read the mark for a Saturday on purpose (mark --for keeps the real clock).
           $h = Fresh 'weekend'; $env:CADENCE_HOME = $h; & $cli today --json | Out-Null
