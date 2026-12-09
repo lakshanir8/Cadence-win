@@ -62,3 +62,7 @@
   .sh-seal p { font-size: 16px; }
 }
 .sh-crop.t4 > .sh-card { margin-top: -28px; }
+.sh-issue { display: flex; align-items: center; gap: 8px; margin-top: 12px; font: 600 13px/20px var(--font-text); color: var(--ink); }
+.sh-stand.skel { display: grid; gap: 8px; }
+.sh-stand.skel i { display: block; height: 12px; border-radius: 6px; background: var(--track); }
+.sh-stand.skel i:nth-child(2) { width: 80%; } .sh-stand.skel i:nth-child(3) { width: 55%; }

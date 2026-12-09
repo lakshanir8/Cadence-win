@@ -2,11 +2,11 @@
 // Strings and geometry from Sources/CadenceUI/Sheets (PlanSheet, WrapUpSheet, SealingView, SheetParts).
 import { useState } from 'react';
 import { Sym } from '../../Sym';
+import { Key, FAM, SheetFrame, SheetKicker, SheetTitle, SheetLead, PickRowBody, AddButtonBody, SheetButtonBody, SheetFooter, StandupPreview, SignalTile } from './parts';
 import './sheets.css';
 
 export const meta = { key: 'sheets', label: 'Sheets', title: 'Sheets: plan, wrap-up, sealing' };
 
-const FAM: Record<string, string> = { review: 'var(--f-review, #5B93FF)', ownership: '#FFBE16', leadership: '#FF5FA2' };
 const REASONS = ['Reprioritised', 'Blocked', 'Too big', 'Waiting on someone'];
 const OPEN = ['Draft the idempotency ADR', 'Prototype webhook replay tool'];
 const STANDUP = `*Thu 29 Oct*
@@ -19,9 +19,8 @@ Next
 \u2022 Draft idempotency ADR (slipped: reprioritised)
 \u2022 Prototype webhook replay tool (ACME-000000)
 Blockers: none`;
-const Key = ({ k }: { k: string }) => <span className="sh-key">{k}</span>;
 const Steps = ({ cur, n }: { cur: number; n: number }) => <div className="sh-steps">{Array.from({ length: n }, (_, i) => <i key={i} className={i <= cur ? 'on' : ''} />)}</div>;
-const Card = ({ children, float }: { children: any; float?: boolean }) => <div className={'sh-card' + (float ? ' sh-float' : '')}>{children}</div>;
+const Card = SheetFrame;
 
 type Row = { id: string; g: 'c' | 's' | 'a'; t: string; ticket?: string; fam?: string; note?: string };
 const ROWS: Row[] = [
@@ -42,29 +41,25 @@ export function PlanSheet({ float, interactive }: { float?: boolean; interactive
   const toggle = (r: Row) => { if (!interactive || r.g === 'a') return; const n = new Set(picked); n.has(r.id) ? n.delete(r.id) : n.add(r.id); setPicked(n); };
   return (
     <Card float={float}>
-      <div className="sh-kicker">Thursday, 29 Oct</div>
-      <h2 className="sh-title">What matters today?</h2>
+      <SheetKicker>Thursday, 29 Oct</SheetKicker>
+      <SheetTitle>What matters today?</SheetTitle>
       {GROUPS.map(([g, label]) => rows.some((r) => r.g === g) && (
         <div key={g}>
           <div className="sh-group">{label}</div>
           {rows.filter((r) => r.g === g).map((r) => (
             <button key={r.id} className="sh-pick" disabled={r.g === 'a'} onClick={() => toggle(r)}>
-              <span className={'sh-tick' + (picked.has(r.id) ? ' on' : '')}>{picked.has(r.id) && <Sym name="checkmark" size={12} weight={3.2} />}</span>
-              {r.fam ? <i className="sh-dot" style={{ background: FAM[r.fam] }} /> : <i className="sh-dot" />}
-              <span className="sh-pt">{r.t}</span>
-              {r.ticket && <span className="sh-tk">{r.ticket}</span>}
-              {r.note && <span className="sh-note">{r.note}</span>}
+              <PickRowBody on={picked.has(r.id)} title={r.t} ticket={r.ticket} fam={r.fam} note={r.note} />
             </button>
           ))}
         </div>
       ))}
       <div className="sh-add">
         <input placeholder="Add a task" value={draft} readOnly={!interactive} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && add()} aria-label="Add a task" />
-        <button className={draft.trim() ? 'on' : ''} onClick={add}>Add</button>
+        <AddButtonBody ready={!!draft.trim()} onClick={add} />
       </div>
       <div className="sh-count">{planned} planned. You usually plan 3 to 5, and suggestions only join your plan if you pick them.</div>
       <div className="sh-off"><span>Not working today:</span><button className="sh-btn small">Leave</button><button className="sh-btn small">Sick</button><button className="sh-btn small">Holiday</button></div>
-      <div className="sh-foot"><button className="sh-btn link">Later</button><span className="sp" /><button className="sh-btn pri">Start the day<Key k={'\u2318\u21A9'} /></button></div>
+      <SheetFooter><SheetButtonBody kind="link" label="Later" /><span className="sp" /><SheetButtonBody kind="pri" label="Start the day" k={'\u2318\u21A9'} /></SheetFooter>
     </Card>
   );
 }
@@ -83,43 +78,40 @@ export function WrapSheet({ step, yesterday, counts = {}, float, onGo, onSeal }:
     <Card float={float}>
       <Steps cur={idx} n={n} />
       {step.s === 'task' && <>
-        <div className="sh-kicker">{yesterday ? `Wrap up ${WEEK}, ${OPEN.length - idx} left` : `Wrap up, ${OPEN.length - idx} left`}</div>
-        <h2 className="sh-title">{OPEN[step.i ?? 0]}</h2>
-        <p className="sh-lead">How did this one go?</p>
+        <SheetKicker>{yesterday ? `Wrap up ${WEEK}, ${OPEN.length - idx} left` : `Wrap up, ${OPEN.length - idx} left`}</SheetKicker>
+        <SheetTitle>{OPEN[step.i ?? 0]}</SheetTitle>
+        <SheetLead>How did this one go?</SheetLead>
         <div className="sh-row-btns">
           <button className="sh-btn pchoice" onClick={next}>Done<Key k="D" /></button>
           <button className="sh-btn choice" onClick={() => go({ s: 'reason', i: step.i })}>{move}<Key k="M" /></button>
           <button className="sh-btn choice" onClick={next}>Drop it<Key k="X" /></button>
         </div>
-        <div className="sh-foot">{notYet}</div>
+        <SheetFooter>{notYet}</SheetFooter>
       </>}
       {step.s === 'reason' && <>
-        <div className="sh-kicker">{move}</div>
-        <h2 className="sh-title">{OPEN[step.i ?? 0]}</h2>
-        <p className="sh-lead">What happened? This helps your patterns, and it is never judged.</p>
+        <SheetKicker>{move}</SheetKicker>
+        <SheetTitle>{OPEN[step.i ?? 0]}</SheetTitle>
+        <SheetLead>What happened? This helps your patterns, and it is never judged.</SheetLead>
         <div className="sh-row-btns">{REASONS.map((r) => <button key={r} className="sh-btn choice" onClick={next}>{r}</button>)}</div>
-        <div className="sh-foot">{notYet}</div>
+        <SheetFooter>{notYet}</SheetFooter>
       </>}
       {step.s === 'signals' && <>
-        <div className="sh-kicker">Anything else today?</div>
-        <h2 className="sh-title">Tap what happened.</h2>
-        <p className="sh-lead">Tap to count, and press and hold to add a note.</p>
-        <div className="sh-tiles">{SIG.map(([l, f], i) => (
-          <button key={l} className="sh-tile" onClick={() => onGo && onGo({ s: 'signals', i: i + 100 })}>
-            <i className="sh-dot" style={{ background: FAM[f] }} /><b>{l}</b><em>{counts[i] ? counts[i] : '-'}</em>
-          </button>))}</div>
-        <div className="sh-foot">{notYet}<span className="sp" /><button className="sh-btn pri" onClick={() => go({ s: 'ready' })}>Continue<Key k={'\u2318\u21A9'} /></button></div>
+        <SheetKicker>Anything else today?</SheetKicker>
+        <SheetTitle>Tap what happened.</SheetTitle>
+        <SheetLead>Tap to count, and press and hold to add a note.</SheetLead>
+        <div className="sh-tiles">{SIG.map(([l, f], i) => <SignalTile key={l} label={l} fam={f} count={counts[i]} onTap={() => onGo && onGo({ s: 'signals', i: i + 100 })} />)}</div>
+        <SheetFooter>{notYet}<span className="sp" /><button className="sh-btn pri" onClick={() => go({ s: 'ready' })}>Continue<Key k={'\u2318\u21A9'} /></button></SheetFooter>
       </>}
       {step.s === 'ready' && <>
-        <div className="sh-kicker">{yesterday ? `Ready to close ${WEEK}` : 'Ready to close'}</div>
-        <h2 className="sh-title">3 of 5 done, and 7 items logged.</h2>
+        <SheetKicker>{yesterday ? `Ready to close ${WEEK}` : 'Ready to close'}</SheetKicker>
+        <SheetTitle>3 of 5 done, and 7 items logged.</SheetTitle>
         {yesterday ? <>
-          <p className="sh-lead two">This will show as sealed the next morning, on your log and in any proof.</p>
-          <div className="sh-foot">{notYet}<span className="sp" /><button className="sh-btn pri" onClick={onSeal}>Seal {WEEK}<Key k={'\u2318\u21A9'} /></button></div>
+          <SheetLead two>This will show as sealed the next morning, on your log and in any proof.</SheetLead>
+          <SheetFooter>{notYet}<span className="sp" /><button className="sh-btn pri" onClick={onSeal}>Seal {WEEK}<Key k={'\u2318\u21A9'} /></button></SheetFooter>
         </> : <>
-          <p className="sh-lead two">Your stand-up is ready. Sent to your team, its last line shows this log existed today.</p>
-          <div className="sh-stand"><span>{STANDUP}</span></div>
-          <div className="sh-foot">{notYet}<span className="sp" /><button className="sh-btn quiet" onClick={onSeal}>Seal only</button><button className="sh-btn pri" onClick={onSeal}>Copy stand-up and seal<Key k={'\u2318\u21A9'} /></button></div>
+          <SheetLead two>Your stand-up is ready. Sent to your team, its last line shows this log existed today.</SheetLead>
+          <StandupPreview text={STANDUP} />
+          <SheetFooter>{notYet}<span className="sp" /><button className="sh-btn quiet" onClick={onSeal}>Seal only</button><button className="sh-btn pri" onClick={onSeal}>Copy stand-up and seal<Key k={'\u2318\u21A9'} /></button></SheetFooter>
           <div className="sh-count">A code only helps if it reaches someone else, so copying is the default.</div>
         </>}
       </>}
