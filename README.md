@@ -40,7 +40,7 @@ Measured Dec 10 2026 on branch `ws/win-ui-parity`:
 | Recap | 92.6% | 12 |
 | Settings | 93.4% | 16 |
 | Sheets | 95.4% | 16 |
-| Proof | 88.2% | 4 |
+| Proof | 88.5% | 4 |
 | Panel | 87.8% | 24 |
 | Tray marks, all 24 states | 99.7% | 48 |
 
