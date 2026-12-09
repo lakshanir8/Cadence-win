@@ -21,7 +21,7 @@ html[data-theme=dark] .rc-hub .c1 { background: #D6B64C; }
 .rc-frame { height: 560px; border-radius: 24px; padding: 16px 32px 20px; display: flex; flex-direction: column; position: relative; }
 .rc-frame .bars { display: flex; gap: 4px; margin: 0 -16px; } .rc-frame .bars i { flex: 1; height: 3px; border-radius: 3px; background: currentColor; }
 .rc-frame .top { display: flex; justify-content: space-between; margin-top: 14px; font: 700 13px var(--font-text); }
-.rc-frame .mid { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 20px; }
+.rc-frame .mid { flex: 1; display: flex; justify-content: space-between; align-items: center; }
 .rc-frame .words { max-width: 520px; } .rc-frame h2 { font: 900 64px/68px var(--font-round); letter-spacing: -.03em; margin: 8px 0; }
 .rc-frame p { font: 500 17px/22px var(--font-text); margin: 0; }
 .rc-frame .grid { display: grid; grid-template-columns: repeat(4, 56px); gap: 8px; }
