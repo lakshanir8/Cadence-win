@@ -1,0 +1,72 @@
+{
+  "started": "2026-12-09T21:42:30.1633484+00:00",
+  "os": "Microsoft Windows NT 10.0.26100.0",
+  "variants": [
+    {
+      "where": "normal",
+      "backend_env": "default",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/214235.790:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "default",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    },
+    {
+      "where": "normal",
+      "backend_env": "dx12",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/214409.504:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "dx12",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    },
+    {
+      "where": "normal",
+      "backend_env": "vulkan",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/214545.808:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "vulkan",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    },
+    {
+      "where": "normal",
+      "backend_env": "gl",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/214719.456:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "gl",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    }
+  ],
+  "summary": "FAIL or NO-RESULT for the default backend in the AppContainer; see variants",
+  "finished": "2026-12-09T21:48:49.5078389+00:00"
+}

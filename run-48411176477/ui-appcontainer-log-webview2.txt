@@ -1,0 +1,12 @@
+UI AppContainer probe log
+[2026-12-09T21:42:29.4086164+00:00] OS: Microsoft Windows NT 10.0.26100.0
+[2026-12-09T21:42:30.2113784+00:00] AppContainer CadenceWin.UiProbe.36ecce45fa, SID S-1-15-2-491117764-2858775326-336890882-647321805-109650564-98056175-4145846398
+[2026-12-09T21:42:35.8489015+00:00] [normal/default] exit=0 :: SMOKE-FAIL done|FAIL|{"checks":{"chips_appear":true,"entry_saved":false,"tick":false},"tabs":[],"jsErrors":["test exception TypeError: Cannot read properties of undefined (reading 'click')"]} :: stderr=[1209/214235.790:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+[2026-12-09T21:44:05.8687120+00:00] [appcontainer/default] launcher=-2 timeout waiting for child :: NO-RESULT :: stderr=(empty file)
+[2026-12-09T21:44:09.5366473+00:00] [normal/dx12] exit=0 :: SMOKE-FAIL done|FAIL|{"checks":{"chips_appear":true,"entry_saved":false,"tick":false},"tabs":[],"jsErrors":["test exception TypeError: Cannot read properties of undefined (reading 'click')"]} :: stderr=[1209/214409.504:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+[2026-12-09T21:45:39.5532998+00:00] [appcontainer/dx12] launcher=-2 timeout waiting for child :: NO-RESULT :: stderr=(empty file)
+[2026-12-09T21:45:45.8370101+00:00] [normal/vulkan] exit=0 :: SMOKE-FAIL done|FAIL|{"checks":{"chips_appear":true,"entry_saved":false,"tick":false},"tabs":[],"jsErrors":["test exception TypeError: Cannot read properties of undefined (reading 'click')"]} :: stderr=[1209/214545.808:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+[2026-12-09T21:47:15.8482477+00:00] [appcontainer/vulkan] launcher=-2 timeout waiting for child :: NO-RESULT :: stderr=(empty file)
+[2026-12-09T21:47:19.4860197+00:00] [normal/gl] exit=0 :: SMOKE-FAIL done|FAIL|{"checks":{"chips_appear":true,"entry_saved":false,"tick":false},"tabs":[],"jsErrors":["test exception TypeError: Cannot read properties of undefined (reading 'click')"]} :: stderr=[1209/214719.456:ERROR:ui\gfx\win\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412
+[2026-12-09T21:48:49.4934960+00:00] [appcontainer/gl] launcher=-2 timeout waiting for child :: NO-RESULT :: stderr=(empty file)
+[2026-12-09T21:48:49.5220219+00:00] SUMMARY: FAIL or NO-RESULT for the default backend in the AppContainer; see variants
