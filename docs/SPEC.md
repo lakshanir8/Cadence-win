@@ -1227,6 +1227,7 @@ Command| Does
 `cadence ingest [-|FILE] [--dry-run]`| Validate and write an envelope
 `cadence import genai FILE --map MAP [--dry-run]`| Import usage history, such as your October data
 `cadence presence backfill --since 2026-10-01`| First and last activity from the power log, where it exists
+`cadence presence import-spool [--spool DIR] [--since] [--dry-run]`| Presence spans from the presence-win spool; its spans are already cut at the day boundary, safe to run again
 `cadence export proof --from --to [-o FILE]`| Write a proof file
 `cadence verify FILE [--recompute]`| Check a proof file; `--recompute` also reports what it could not recompute: hash-only events in range, whose payloads stay on the owner's Mac. Items are always re-derived from their events
 `cadence hook <event>` · `cadence mcp`| Claude Code integration
