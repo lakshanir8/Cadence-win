@@ -1,7 +1,10 @@
 .in-wrap { display: grid; grid-template-columns: 640px 640px; gap: 48px; align-items: start; }
 .in-col { display: grid; gap: 12px; }
 .in-head { display: flex; justify-content: space-between; align-items: center; font: 600 11px/16px var(--font-text); color: var(--ink-3); letter-spacing: .02em; height: 28px; }
+.in-col.forming .in-head { margin-bottom: -11px; }
 .in-h { font: 900 28px/32px var(--font-round); letter-spacing: -.025em; margin: 0 0 4px; }
+.in-col.forming .in-h { margin: 0; }
+.in-card.form-streak { min-height: 217px; }
 .in-seg { display: flex; background: var(--track); border-radius: 99px; padding: 2px; }
 .in-seg span { padding: 0 10px; height: 24px; line-height: 24px; border-radius: 99px; font: 600 12px/24px var(--font-text); color: var(--ink-2); }
 .in-seg span.on { background: var(--card); color: var(--ink); }

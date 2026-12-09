@@ -75,14 +75,14 @@ export function InsightsMonth() {
 
 export function InsightsForming() {
   return (
-    <div className="in-col">
+    <div className="in-col forming">
       <div className="in-head"><span>October, 1 - 9 Oct</span><Seg items={['Week', 'Month', 'Cycle']} on="Month" /></div>
       <h2 className="in-h">Your patterns are still forming.</h2>
       <section className="in-card wide">
         <div className="l"><div className="in-label">Your patterns</div><div className="in-num">6<small> of 15 workdays</small></div><div className="in-sent">Trends appear after three weeks, because two points are not a pattern.</div><div className="in-hint">Until then, here is what is already true.</div></div>
         <div className="r" style={{ display: 'grid', placeItems: 'center' }}><Tempo pose="walk" size={96} /></div>
       </section>
-      <Card label="Streak" num="5" sentence="Workdays sealed in a row." hint="Days off never break it.">
+      <Card label="Streak" num="5" sentence="Workdays sealed in a row." hint="Days off never break it." cls="form-streak">
         <svg viewBox="0 0 220 70" width="100%"><path d="M12 14H190a17 17 0 0 1 0 34H30" fill="none" stroke="var(--brand)" strokeWidth="14" strokeLinecap="round" strokeDasharray="100 0" /><circle cx="110" cy="48" r="8" fill="var(--brand)" stroke="#fff" strokeWidth="2" /><text x="110" y="51" textAnchor="middle" fontSize="8" fontWeight="800" fill="#fff">5</text><circle cx="205" cy="56" r="8" fill="var(--card)" stroke="var(--ink-2)" strokeWidth="1.6" /><text x="205" y="59" textAnchor="middle" fontSize="8" fontWeight="800" fill="var(--ink-2)">10</text></svg>
       </Card>
     </div>
