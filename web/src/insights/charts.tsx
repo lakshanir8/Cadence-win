@@ -48,3 +48,20 @@ export function CountTiles({ tiles }: { tiles: { n: string; label: string }[] })
 export function RhythmBand({ tones, ink, children }: { tones: [string, string]; ink: string; children?: ReactNode }) {
   return <div className="in-band" style={{ background: `linear-gradient(90deg, ${tones[0]}, ${tones[1]})`, color: ink }}>{children}</div>;
 }
+
+/** The range segment: Week, Month, Cycle, with the chosen one marked. */
+export function RangeSegment({ items, on }: { items: string[]; on: string }) { return <div className="in-seg">{items.map((i) => <SegmentLabel key={i} label={i} on={i === on} />)}</div>; }
+/** One label inside a segment. */
+export function SegmentLabel({ label, on }: { label: string; on: boolean }) { return <span className={on ? 'on' : ''}>{label}</span>; }
+/** The quiet button that switches a chart and its table twin. */
+export function TwinLabel() { return <button className="in-table">Show table</button>; }
+/** The big number of a chapter, with its unit. */
+export function ChapterNumber({ num, unit }: { num: string; unit?: string }) { return <div className="in-num">{num}{unit && <small> {unit}</small>}</div>; }
+/** The words of a chapter: label, the big number, the sentence and an optional hint. */
+export function ChapterWords({ label, num, unit, sentence, hint }: { label: string; num: string; unit?: string; sentence: string; hint?: string }) {
+  return <><div className="in-label">{label}</div><ChapterNumber num={num} unit={unit} /><div className="in-sent">{sentence}</div>{hint && <div className="in-hint">{hint}</div>}</>;
+}
+/** The picture for a chapter. */
+export function ChapterChart({ children }: { children?: ReactNode }) { return <div className="r">{children}</div>; }
+/** Lines where the chapters will be, while the numbers are read. New, not wired. */
+export function Skeleton({ lines = 3 }: { lines?: number }) { return <div className="in-skel" aria-busy="true">{Array.from({ length: lines }, (_, i) => <i key={i} />)}</div>; }

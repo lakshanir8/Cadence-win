@@ -1,21 +1,18 @@
 // Insights, month view with the demo seed (sample numbers from the original specimen). Cards: label, numeral, sentence,
 // then a picture and its table twin. Sources/CadenceUI/Insights and Charts.
 import { Tempo } from '../tempo/Tempo';
-import { PlanWeeks, SplitBar, SlipReasons, DayShapeChart, CountTiles } from './charts';
+import { RangeSegment, TwinLabel, ChapterNumber, ChapterWords, ChapterChart, PlanWeeks, SplitBar, SlipReasons, DayShapeChart, CountTiles } from './charts';
 import './insights.css';
 import type { ReactNode } from 'react';
 
-const Seg = ({ items, on }: { items: string[]; on: string }) => <div className="in-seg">{items.map((i) => <span key={i} className={i === on ? 'on' : ''}>{i}</span>)}</div>;
+const Seg = RangeSegment;
 const Card = ({ label, num, unit, sentence, hint, children, noTable }: { label: string; num: string; unit?: string; sentence: string; hint?: string; children?: ReactNode; noTable?: boolean }) => (
   <section className="in-card">
     <div className="l">
-      <div className="in-label">{label}</div>
-      <div className="in-num">{num}{unit && <small> {unit}</small>}</div>
-      <div className="in-sent">{sentence}</div>
-      {hint && <div className="in-hint">{hint}</div>}
-      {!noTable && <button className="in-table">Show table</button>}
+      <ChapterWords label={label} num={num} unit={unit} sentence={sentence} hint={hint} />
+      {!noTable && <TwinLabel />}
     </div>
-    <div className="r">{children}</div>
+    <ChapterChart>{children}</ChapterChart>
   </section>
 );
 

@@ -1,3 +1,4 @@
+import { ChipEditor } from './parts';
 import { Sym } from '../Sym';
 // Capture bar, four states. Layout from Sources/CadenceUI/Capture/CaptureBarView.swift: width 620, icon 26, padding 12,
 // field 18/24 w500, chips 24 high, keycaps 20 high, status 13/20 w600, choice buttons 32 high. Invented sample data.
@@ -5,9 +6,7 @@ import './capture.css';
 
 const Icon = () => <svg className="cb-icon" viewBox="0 0 26 26" width="26" height="26" aria-hidden><circle cx="13" cy="13" r="13" fill="var(--ink)" /><path d="M8 13.5l3.5 3.5L18 9.5" fill="none" stroke="var(--canvas)" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 const Key = ({ children }: { children: string }) => <span className="kbd">{children}</span>;
-const Chip = ({ k, v, dot, focus }: { k: string; v: string; dot?: string; focus?: boolean }) => (
-  <span className={`cb-chip${focus ? ' focus' : ''}`}>{dot && <i style={{ background: dot }} />}<span className="k">{k}</span><span className="v">{v}</span></span>
-);
+const Chip = ChipEditor;
 
 export type CaptureState = 'empty' | 'parsed' | 'duplicate' | 'nothing';
 

@@ -125,3 +125,5 @@ div.rch-card { cursor: default; }
 @media (prefers-reduced-motion: reduce) {
   .rch-card, .rcs-btn, .rch-story, .rcs-frame, .rcs-cell, .rch-open { transition: none !important; }
 }
+.rc-lift { all: unset; cursor: pointer; transition: transform var(--m-press) var(--ease); } .rc-lift:hover { transform: translateY(-2px); }
+.rc-wash { all: unset; cursor: pointer; border-radius: 8px; padding: 4px 8px; } .rc-wash:hover { background: color-mix(in srgb, currentColor 12%, transparent); } .rc-wash:active { background: color-mix(in srgb, currentColor 20%, transparent); }

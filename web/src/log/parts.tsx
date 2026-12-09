@@ -143,3 +143,13 @@ export function LogDetailCard({ kind, title, origin, onClose, titleNode, history
     </aside>
   );
 }
+
+/** A log row's label: time, then the family dot. New, not wired (LogRow draws its own). */
+export function LogRowLabel({ time, family }: { time: string; family: Fam }) { return <span className="li-rowlabel"><span className="li-time">{time}</span><FamilyDot family={family} /></span>; }
+/** One proposal on its card: family dot, title, origin and its two actions. New, not wired. */
+export function InboxCard({ family, title, origin, onAccept, onDismiss }: { family: Fam; title: string; origin: string; onAccept?: () => void; onDismiss?: () => void }) {
+  return (
+    <div className="li-inboxcard"><FamilyDot family={family} /><span className="li-title">{title}</span><OriginBadge origin={origin} />
+      <button type="button" className="li-btn" onClick={onAccept}>Accept</button><button type="button" className="li-btn quiet" onClick={onDismiss}>Dismiss</button></div>
+  );
+}

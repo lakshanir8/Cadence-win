@@ -74,3 +74,4 @@
 .li-day { margin: 12px 0 8px; font-size: 15px; line-height: 20px; }
 .li-row { height: 41px; }
 .li-detail h3 { font-size: 24px; line-height: 28px; }
+.li-rowlabel { display: inline-flex; align-items: center; gap: 8px; } .li-inboxcard { display: flex; align-items: center; gap: 8px; padding: 12px; border-radius: 16px; background: var(--card); }

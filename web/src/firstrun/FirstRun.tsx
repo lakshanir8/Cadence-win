@@ -3,6 +3,7 @@
 // machine mirrors the model: welcome, yourData, github, claudeCode, history, permissions; the optional steps
 // (GitHub, Claude Code, History) offer "Skip for now" only while their own action is pending. Specimen values
 // match FirstRunSpecimens: FileVault on, GitHub offer present, open at login true, notifications not asked.
+import { Paragraph, SettingsHint } from './parts';
 import { finishSetupReal } from '../store';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Tempo, type PoseName } from '../tempo/Tempo';
@@ -214,15 +215,15 @@ function Content(props: {
   switch (step) {
     case 0:
       return (
-        <p className="fr-p">
+        <Paragraph>
           I log what you plan and what you do, then help you tell the story at review time. Your log stays on this PC. This app makes no network
           calls, and any source you connect runs only a command you approve.
-        </p>
+        </Paragraph>
       );
     case 1:
       return (
         <>
-          <p className="fr-p">A private folder on this PC, with daily backups. You can read it with the command-line tool whenever you like.</p>
+          <Paragraph>A private folder on this PC, with daily backups. You can read it with the command-line tool whenever you like.</Paragraph>
           <pre className="fr-code">{FOLDER}</pre>
           {fileVault === 'on' && (
             <div className="fr-status good">
@@ -236,17 +237,17 @@ function Content(props: {
               <span>BitLocker is off, so your log is not encrypted at rest. Turn it on in Settings, Privacy &amp; security, Device encryption.</span>
             </div>
           )}
-          {fileVault === 'unknown' && <p className="fr-hint">Cadence could not read the BitLocker state. Run cadence doctor in a terminal to check.</p>}
+          {fileVault === 'unknown' && <SettingsHint>Cadence could not read the BitLocker state. Run cadence doctor in a terminal to check.</SettingsHint>}
         </>
       );
     case 2:
       return githubOffer ? (
         <>
-          <p className="fr-p">Merges and reviews can log themselves, if you approve this exact command.</p>
+          <Paragraph>Merges and reviews can log themselves, if you approve this exact command.</Paragraph>
           <pre className="fr-code">{GH}</pre>
-          <p className="fr-hint">
+          <SettingsHint>
             {GH_SCHEDULE}. Talks to {GH_HOST}. Reads your PRs and reviews, and sends nothing from your log.
-          </p>
+          </SettingsHint>
           {approved ? (
             <div className="fr-status good">
               <span>✓</span>
@@ -262,19 +263,19 @@ function Content(props: {
         </>
       ) : (
         <>
-          <p className="fr-p">Merges and reviews can log themselves through gh, once a GitHub source is in config.json.</p>
-          <p className="fr-hint">There is none yet. Add it whenever you like, and approve it in Settings, Sources.</p>
+          <Paragraph>Merges and reviews can log themselves through gh, once a GitHub source is in config.json.</Paragraph>
+          <SettingsHint>There is none yet. Add it whenever you like, and approve it in Settings, Sources.</SettingsHint>
         </>
       );
     case 3:
       return (
         <>
-          <p className="fr-p">A small hook records when sessions start and end, and a skill lets Claude log what it did. Nothing from your code or prompts is read.</p>
+          <Paragraph>A small hook records when sessions start and end, and a skill lets Claude log what it did. Nothing from your code or prompts is read.</Paragraph>
           <pre className="fr-code">{CLAUDE_CMD}</pre>
-          <p className="fr-hint">
+          <SettingsHint>
             Cadence cannot change Claude Code&apos;s settings from inside its sandbox, so run this once in a terminal. It saves a backup of your
             settings first.
-          </p>
+          </SettingsHint>
           {copied.has(3) ? (
             <div className="fr-status good">
               <span>✓</span>
@@ -292,12 +293,12 @@ function Content(props: {
     case 4:
       return (
         <>
-          <p className="fr-p">Bring in October so your usual range starts sooner. Backfilled entries are always labelled as backfilled.</p>
+          <Paragraph>Bring in October so your usual range starts sooner. Backfilled entries are always labelled as backfilled.</Paragraph>
           <pre className="fr-code">{importCommand}</pre>
-          <p className="fr-hint">
+          <SettingsHint>
             Run it in a terminal with your own export file. The dry run writes nothing; run it again without --dry-run to import. It reads only that
             file and sends nothing.
-          </p>
+          </SettingsHint>
           {copied.has(4) ? (
             <div className="fr-status good">
               <span>✓</span>
@@ -315,7 +316,7 @@ function Content(props: {
     default:
       return (
         <>
-          <p className="fr-p">Both are optional, and you can change them in Settings.</p>
+          <Paragraph>Both are optional, and you can change them in Settings.</Paragraph>
           <div className="fr-row">
             <div>
               <div className="t">Open Cadence at login</div>
