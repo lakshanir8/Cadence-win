@@ -1,0 +1,64 @@
+1796797589936 tray-icon: created
+1796797589936 hotkey capture Ctrl+Alt+L: registered
+1796797589937 hotkey note Ctrl+Alt+N: registered
+1796797589937 hotkey discreet Ctrl+Alt+D: registered
+1796797589937 tray-rect 797 720 32 48 (start)
+1796797589938 presence-start skipped: cadence-presence.exe not beside the app
+1796797590074 mark Sealed (page state) crossfade-start from Ready
+1796797590088 mark image Sealed
+1796797590532 mark Sealed crossfade-done frames=15
+1796797591947 panel-rect 652 115 356 589
+1796797591947 panel-shown
+1796797593947 mark Sealed (page state)
+1796797593952 mark image Sealed
+1796797594152 panel-hidden
+1796797594276 window-opened insights
+1796797594276 panel-test {"panelWidth":340,"tickChangedDone":[2,2],"line":"Sealed, 3 items logged."}
+1796797596959 panel-rect 652 115 356 589
+1796797596959 panel-shown
+1796797596977 panel-hidden
+1796797598395 hotkey-pressed capture
+1796797598669 capture-rect 170 192 684 329
+1796797598669 capture-shown (hotkey)
+1796797604961 capture-hidden
+1796797605940 mark Open (selftest) crossfade-start from Sealed
+1796797606398 mark Open crossfade-done frames=15
+1796797607140 mark Inbox (selftest) crossfade-start from Open
+1796797607597 mark Inbox crossfade-done frames=15
+1796797608340 mark Paused (selftest) crossfade-start from Inbox
+1796797608797 mark Paused crossfade-done frames=15
+1796797609541 mark Sealed (selftest) crossfade-start from Paused
+1796797609999 mark Sealed crossfade-done frames=15
+1796797610742 mark Ready (selftest) crossfade-start from Sealed
+1796797611199 mark Ready crossfade-done frames=15
+1796797611742 diagnostics skipped: applog.exe not beside the app
+1796797611742 bridge cli-not-found
+1796797612243 tray-rect 797 720 32 48 (watch)
+1796797612743 login-item disabled
+1796797612743 tray-rect 797 720 32 48 (watch)
+1796797613244 tray-rect 797 720 32 48 (watch)
+1796797613745 tray-rect 797 720 32 48 (watch)
+1796797614245 tray-rect 797 720 32 48 (watch)
+1796797614745 tray-rect 797 720 32 48 (watch)
+1796797615245 tray-rect 797 720 32 48 (watch)
+1796797615746 tray-rect 797 720 32 48 (watch)
+1796797616246 tray-rect 797 720 32 48 (watch)
+1796797616747 tray-rect 797 720 32 48 (watch)
+1796797617247 tray-rect 797 720 32 48 (watch)
+1796797617748 tray-rect 797 720 32 48 (watch)
+1796797618248 tray-rect 797 720 32 48 (watch)
+1796797618748 tray-rect 797 720 32 48 (watch)
+1796797619249 tray-rect 797 720 32 48 (watch)
+1796797619749 tray-rect 797 720 32 48 (watch)
+1796797620249 tray-rect 797 720 32 48 (watch)
+1796797620750 tray-rect 797 720 32 48 (watch)
+1796797621250 tray-rect 797 720 32 48 (watch)
+1796797621750 tray-rect 797 720 32 48 (watch)
+1796797622251 tray-rect 797 720 32 48 (watch)
+1796797622751 tray-rect 797 720 32 48 (watch)
+1796797623251 tray-rect 797 720 32 48 (watch)
+1796797623752 tray-rect 797 720 32 48 (watch)
+1796797624252 tray-rect 797 720 32 48 (watch)
+1796797624752 tray-rect 797 720 32 48 (watch)
+1796797645753 presence-stop skipped
+1796797645753 exit

@@ -1,0 +1,1 @@
+rect 652,115 356x589; corner pixel Color [A=255, R=12, G=12, B=12] vs outside-window Color [A=255, R=12, G=12, B=12], transparency distance 0 (corner-centre 216)
