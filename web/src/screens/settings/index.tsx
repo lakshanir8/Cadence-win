@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { configGet, configSet, whenBackendReady } from '../../store';
 import { Tempo } from '../../tempo/Tempo';
 import { Sym } from '../../Sym';
+import { SettingsNav, RowFrame, RowLabel, ChoiceButton, WrapChips, SourceRowView, SourceSheet, RestoreSheet, HotkeyRecorder, type SourceRow } from './parts';
 import './settings.css';
 
 export const meta = { key: 'settings', label: 'Settings', title: 'Settings, eight panes' };
@@ -15,11 +16,11 @@ function Switch({ on, set, label, disabled }: { on: boolean; set?: (v: boolean) 
 }
 function Row({ title, detail, children, cls = '' }: { title: string; detail?: string; children?: ReactNode; cls?: string }) {
   return (
-    <div className={'st-row ' + cls}>
-      <div className="st-label"><div className="st-t">{title}</div>{detail && <div className="st-d">{detail}</div>}</div>
+    <RowFrame cls={cls}>
+      <RowLabel title={title} detail={detail} />
       <div className="st-grow" />
       {children}
-    </div>
+    </RowFrame>
   );
 }
 const Val = ({ children }: { children: ReactNode }) => <div className="st-val">{children}</div>;
@@ -27,15 +28,14 @@ const Hint = ({ children }: { children: ReactNode }) => <div className="st-hint"
 
 const Hand = () => <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 11V4.5a1.5 1.5 0 0 1 3 0V11M14 11V6a1.5 1.5 0 0 1 3 0v8.5a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2L4 15.5a1.5 1.5 0 0 1 2.4-1.8L8 15.5V12" /></svg>;
 
-type Src = { title: string; cmd: string; reads: string; tone: 'ok' | 'warn' | 'mute'; icon: string; state: string; action: string };
-const SOURCES: Src[] = [
+const SOURCES: SourceRow[] = [
   { title: 'Claude Code', cmd: `${HELPER} collect claude-code-transcripts --since {since} --until {until} --name claude-code`, reads: "Every hour. Reads token counts from Claude Code's transcripts on this PC. No code or prompts.", tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
   { title: 'genai-endpoint', cmd: '/usr/bin/curl -fsS --max-time 20 http://127.0.0.1:8080/usage?from={since}&to={until}', reads: 'Daily at 17:10. Reads what your command prints, through the map maps/genai-endpoint.json.', tone: 'mute', icon: 'hand', state: 'Needs approval', action: 'Approve' },
   { title: 'GitHub', cmd: `${HELPER} collect github --since {since} --until {until} --name github --gh gh.exe`, reads: 'Every 30 min. Reads your PRs and reviews through gh on git.example.com.', tone: 'ok', icon: 'checkmark.circle', state: 'Synced 15:40', action: 'Details' },
   { title: 'oncall', cmd: '/Users/you/bin/acme-oncall.sh {since} {until}', reads: 'Every hour. Reads the envelope your command prints.', tone: 'warn', icon: 'exclamationmark.triangle', state: 'Failed 3 times in a row', action: 'Run now' },
 ];
 
-function PaneBody({ pane }: { pane: Pane }) {
+function PaneBody({ pane, openSource, openRestore }: { pane: Pane; openSource: (s: SourceRow) => void; openRestore: () => void }) {
   const SKEY = 'cadence-settings-v1';
   const saved = (() => { try { return JSON.parse(localStorage.getItem(SKEY) || '{}'); } catch { return {}; } })();
   const [t, setT] = useState<Record<string, boolean>>({ login: true, tempo: true, streak: true, discreet: false, agent: false, titles: false, weekends: false, ...(saved.t ?? {}) });
@@ -49,6 +49,7 @@ function PaneBody({ pane }: { pane: Pane }) {
     const snd = await configGet('sounds'); if (typeof snd === 'string') setSoundRaw(snd[0].toUpperCase() + snd.slice(1));
     const ti = await configGet('privacy.notificationTitles'); if (typeof ti === 'boolean') setT((o) => ({ ...o, titles: ti }));
   }); }, []);
+  const [keys, setKeys] = useState<Record<string, string>>({ capture: '^⌥L', note: '^⌥N', discreet: '^⌥D' });
   const [wraps, setWraps] = useState<string[]>(['17:30', '18:00']);
   const [shown, setShown] = useState(['16:00', '17:30', '18:00']);
   const addTime = () => { const x = prompt('Wrap-up time (HH:MM)', '19:00'); if (x && /^([01]\d|2[0-3]):[0-5]\d$/.test(x) && !shown.includes(x)) { setShown([...shown, x]); setWraps([...wraps, x]); } };
@@ -65,36 +66,21 @@ function PaneBody({ pane }: { pane: Pane }) {
     case 'Reminders': return <>
       <Hint>Reminders never mention your streak, and never use titles unless you ask.</Hint>
       <Row title="Plan prompt"><Val>2 min after your day starts</Val></Row>
-      <Row title="Wrap-up reminders"><div className="st-chips">
-        {shown.map((x) => { const on = wraps.includes(x); return <button key={x} type="button" className={'st-chip' + (on ? ' on' : '')} aria-pressed={on} onClick={() => setWraps(on ? wraps.filter((w) => w !== x) : [...wraps, x])}>{on && <Sym name="checkmark" size={12} weight={2} />}{x}</button>; })}
-        <button type="button" className="st-chip" onClick={addTime}><Sym name="plus" size={12} weight={2} />Add time</button>
-      </div></Row>
+      <Row title="Wrap-up reminders"><WrapChips shown={shown} chosen={wraps} onToggle={(x) => setWraps(wraps.includes(x) ? wraps.filter((w) => w !== x) : [...wraps, x])} onAdd={addTime} /></Row>
       <Row title="Show task titles in notifications" detail="Off shows counts only."><Switch on={t.titles} set={tog('titles')} label="Show task titles in notifications" /></Row>
       <Row title="Remind me on weekends"><Switch on={t.weekends} set={tog('weekends')} label="Remind me on weekends" /></Row>
       <Row title="Day ends at" detail="Work after midnight still counts for the day before."><Val>04:00</Val></Row>
     </>;
     case 'Capture': return <>
-      <Row title="Capture hotkey"><span className="st-key">^⌥L</span></Row>
-      <Row title="Quick note"><span className="st-key">^⌥N</span></Row>
-      <Row title="Discreet mode"><span className="st-key">^⌥D</span></Row>
+      <Row title="Capture hotkey"><HotkeyRecorder title="Capture" value={keys.capture} onChange={(v) => setKeys({ ...keys, capture: v })} /></Row>
+      <Row title="Quick note"><HotkeyRecorder title="Quick note" value={keys.note} onChange={(v) => setKeys({ ...keys, note: v })} /></Row>
+      <Row title="Discreet mode"><HotkeyRecorder title="Discreet mode" value={keys.discreet} onChange={(v) => setKeys({ ...keys, discreet: v })} /></Row>
       <Row title="Mark entries added after wrap-up" detail="Always on, so your proof stays honest."><Switch on label="Mark entries added after wrap-up" disabled /></Row>
       <Row title="Default kind" detail="When a line names no kind of work."><Val>Note</Val></Row>
     </>;
     case 'Sources': return <>
       <Hint>A source only runs after you approve its exact command.</Hint>
-      {SOURCES.map((s) => (
-        <div className="st-row st-src" key={s.title}>
-          <div className="st-grow">
-            <div className="st-src-title">{s.title}</div>
-            <div className="st-src-cmd"><bdo dir="ltr">{s.cmd}</bdo></div>
-            <div className="st-d">{s.reads}</div>
-          </div>
-          <div className="st-right">
-            <span className={'st-state ' + s.tone}>{s.icon === 'hand' ? <Hand /> : <Sym name={s.icon} size={14} />}{s.state}</span>
-            <button type="button" className="st-btn">{s.action}</button>
-          </div>
-        </div>
-      ))}
+      {SOURCES.map((s) => <SourceRowView key={s.title} s={s} hand={<Hand />} onAction={() => openSource(s)} />)}
     </>;
     case 'Tickets': return <>
       <Row title="Assigned pattern" detail="A ticket key in a PR title counts as assigned."><span className="st-mono">{'\\b(?<key>[A-Z][A-Z0-9]{1,9}-(?<num>\\d{3,8}))\\b'}</span></Row>
@@ -112,7 +98,7 @@ function PaneBody({ pane }: { pane: Pane }) {
       <Row title="Your log"><Val>%LOCALAPPDATA%\CadenceWin</Val></Row>
       <Row title="Size"><Val>4.3 MB</Val></Row>
       <Row title="Latest backup"><Val>Today. 14 daily and 8 weekly kept.</Val></Row>
-      <div className="st-btns"><button type="button" className="st-btn">Back up now</button><button type="button" className="st-btn">Show in Explorer</button><button type="button" className="st-btn">Restore from a backup</button></div>
+      <div className="st-btns"><ChoiceButton label="Back up now" /><ChoiceButton label="Show in Explorer" /><ChoiceButton label="Restore from a backup" onClick={openRestore} /></div>
       <Hint>Quitting never deletes anything, and uninstalling leaves your data in place.</Hint>
     </>;
     case 'About': return <>
@@ -127,18 +113,20 @@ function PaneBody({ pane }: { pane: Pane }) {
 
 function Settings({ initial = 'General', width }: { initial?: Pane; width?: number }) {
   const [pane, setPane] = useState<Pane>(initial);
+  const [src, setSrc] = useState<SourceRow | null>(null);
+  const [restore, setRestore] = useState(false);
   return (
     <div className="st-root" style={width ? { width } : undefined}>
       <div className="st-layout">
-        <nav className="st-nav" aria-label="Settings panes">
-          {PANES.map((p) => <button key={p} type="button" className={p === pane ? 'on' : ''} aria-current={p === pane ? 'page' : undefined} onClick={() => setPane(p)}>{p}</button>)}
-        </nav>
+        <SettingsNav panes={PANES} current={pane} onPick={setPane} />
         <section className="st-pane">
           <div className="st-kicker" aria-hidden="true">Settings</div>
           <h2 className="st-title">{pane}</h2>
-          <div className="st-card"><PaneBody key={pane} pane={pane} /></div>
+          <div className="st-card"><PaneBody key={pane} pane={pane} openSource={setSrc} openRestore={() => setRestore(true)} /></div>
         </section>
       </div>
+      {src && <SourceSheet row={src} onClose={() => setSrc(null)} onApprove={() => setSrc(null)} onRun={() => setSrc(null)} />}
+      {restore && <RestoreSheet backups={['Today', 'Yesterday', 'Mon 2 Nov']} onClose={() => setRestore(false)} onShow={() => {}} onCopy={(t) => { void navigator.clipboard?.writeText(t); }} />}
     </div>
   );
 }
