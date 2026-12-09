@@ -422,8 +422,8 @@ jobs:
           $pd = $ctoday.AddDays(-1)
           while ($pd.DayOfWeek -eq 'Saturday' -or $pd.DayOfWeek -eq 'Sunday') { $pd = $pd.AddDays(-1) }
           & $cli log "mark probe previous workday" --date $pd.ToString('yyyy-MM-dd') --json | Out-Null
-          $expectPrev = 'closed_unsealed'; if ((Get-Date) -lt $pd.AddDays(2)) { $expectPrev = 'yesterday_open' }
-          Write-Host "prevday probe: cadence today=$($ctoday.ToString('yyyy-MM-dd')) pd=$($pd.ToString('yyyy-MM-dd')) now=$((Get-Date).ToString('o')) tz=$((Get-TimeZone).Id) expect=$expectPrev"
+          $expectPrev = 'closed_unsealed'; $nowIst = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow, 'UTC', 'India Standard Time'); if ($nowIst -lt $pd.AddDays(2)) { $expectPrev = 'yesterday_open' }  # the store's zone is Asia/Kolkata (see today --json tz), so the grace end is 00:00 IST, not UTC
+          Write-Host "prevday probe: cadence today=$($ctoday.ToString('yyyy-MM-dd')) pd=$($pd.ToString('yyyy-MM-dd')) now=$((Get-Date).ToString('o')) nowIst=$($nowIst.ToString('o')) tz=$((Get-TimeZone).Id) expect=$expectPrev"
           Write-Host (& $cli today --json)
           Scenario 'last workday left unsealed' $h @($expectPrev) $true
           # Weekend: read the mark for a Saturday on purpose (mark --for keeps the real clock).
