@@ -32,7 +32,7 @@ Measured Dec 10 2026 on branch `ws/win-ui-parity`:
 
 | Area | Mean "% close" | Comparisons |
 |---|---|---|
-| Main keyed screens (`keys.json`) | 88.1% | 64 |
+| Main keyed screens (`keys.json`) | 89.2% | 64 |
 | Today, 23 day states at both widths | 94.7% | 92 |
 | Today, 4 hero states | 89.1% | 8 |
 | Log and Inbox | 91.0% | 6 |
