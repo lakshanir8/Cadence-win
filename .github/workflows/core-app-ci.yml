@@ -1,7 +1,7 @@
 name: core-app-ci
 on:
   push:
-    branches: [ws/win-app]
+    branches: [ws/win-app, ws/win-ui-parity]
   workflow_dispatch:
 permissions:
   contents: read
@@ -314,6 +314,28 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path out | Out-Null
           cargo build --release 2>&1 | Tee-Object out/10-build.txt
+      - name: Build the two Windows tools from pinned source (presence-win, applog-win)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path windows-shell/out, windows-shell/target/release | Out-Null
+          $tools = @(
+            @{ repo = 'presence-win'; branch = 'v1.01-test'; sha = '66edbc7'; pkg = './cmd/cadence-presence'; exe = 'cadence-presence.exe'; gui = $true },
+            @{ repo = 'applog-win'; branch = 'v0.1-scaffold'; sha = '444dab8'; pkg = './cmd/applog'; exe = 'applog.exe'; gui = $false }
+          )
+          foreach ($t in $tools) {
+            git clone --quiet --branch $t.branch "https://github.com/lakshanir8/$($t.repo)" "$env:RUNNER_TEMP/$($t.repo)"
+            Push-Location "$env:RUNNER_TEMP/$($t.repo)"
+            git checkout --quiet $t.sha
+            $head = (git rev-parse --short HEAD).Trim()
+            if ($head -ne $t.sha) { Write-Host "pinned commit mismatch for $($t.repo): $head"; exit 1 }
+            $env:CGO_ENABLED = '0'; $env:GOOS = 'windows'; $env:GOARCH = 'amd64'
+            $out = "$env:GITHUB_WORKSPACE/windows-shell/target/release/$($t.exe)"
+            $ld = if ($t.gui) { '-s -w -H windowsgui' } else { '-s -w' }
+            go build -trimpath -ldflags $ld -o $out $t.pkg
+            if ($LASTEXITCODE -ne 0) { Write-Host "go build failed for $($t.repo)"; exit 1 }
+            Pop-Location
+            "$($t.repo) $head $((Get-FileHash $out -Algorithm SHA256).Hash) $((Get-Item $out).Length) bytes" | Tee-Object windows-shell/out/15-tools.txt -Append
+          }
       - name: Put cadence.exe beside the shell and show it runs
         shell: pwsh
         run: |
@@ -560,6 +582,15 @@ jobs:
           Stop-Process -Id $tp.Id -Force -ErrorAction SilentlyContinue
           if (Test-Path $tl) { Select-String -Path $tl -Pattern 'mark image' | Select-Object -First 8 | ForEach-Object { $_.Line } | Tee-Object out/e2e-tray-marks.txt }
           Remove-Item Env:CADENCE_MARKTEST -ErrorAction SilentlyContinue
+          & "$PWD/target/release/cadence-presence.exe" stop 2>&1 | Out-Null
+          Get-Process -Name cadence-presence -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+          $tool = @(Select-String -Path $tl -Pattern 'presence-start ok','diagnostics-copied lines=','presence-stop exit=' | ForEach-Object { $_.Line })
+          $tool | Tee-Object out/e2e-tools.txt
+          if (-not ($tool | Where-Object { $_ -like '*presence-start ok*' })) { Write-Host 'presence tool did not start from the shell'; exit 1 }
+          if (-not ($tool | Where-Object { $_ -like '*diagnostics-copied lines=*' })) { Write-Host 'copy diagnostics did not run'; exit 1 }
+          $pl = Join-Path $env:LOCALAPPDATA 'Cadence/logs/presence.log'
+          $plr = if ($env:CADENCE_HOME) { Join-Path $env:CADENCE_HOME 'logs/presence.log' } else { $pl }
+          Write-Host "presence log: $plr exists=$(Test-Path $plr)"
           $want = 'Capture paused','Sealed','Weekend','Morning, not planned','Planned, not started','In rhythm','Plan settled'
           $seen = @(Select-String -Path $tl -Pattern 'mark image' | ForEach-Object { $_.Line })
           $missing = @($want | Where-Object { $n = $_; -not ($seen | Where-Object { $_ -like "*mark image $n" }) })
@@ -587,6 +618,8 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist-app | Out-Null
           Copy-Item windows-shell/target/release/cadence-shell.exe dist-app/CadenceApp.exe
           Copy-Item windows-shell/target/release/cadence.exe dist-app/cadence.exe
+          Copy-Item windows-shell/target/release/cadence-presence.exe dist-app/cadence-presence.exe
+          Copy-Item windows-shell/target/release/applog.exe dist-app/applog.exe
           Get-ChildItem dist-app | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash)  $($_.Name)  $($_.Length) bytes" } | Tee-Object dist-app/SHA256.txt
       - name: Build the installer with NSIS and test install and uninstall
         shell: pwsh
@@ -602,7 +635,7 @@ jobs:
           Remove-Item -Recurse -Force $dir -ErrorAction SilentlyContinue
           $p = Start-Process -FilePath out/cadence-setup.exe -ArgumentList '/S', "/D=$dir" -Wait -PassThru
           "install exit code: $($p.ExitCode)" | Tee-Object out/31-install.txt
-          $need = 'CadenceApp.exe','cadence.exe','uninstall-cadence.exe'
+          $need = 'CadenceApp.exe','cadence.exe','cadence-presence.exe','applog.exe','uninstall-cadence.exe'
           $miss = @($need | Where-Object { -not (Test-Path (Join-Path $dir $_)) })
           "installed files missing: $($miss -join ', ')" | Tee-Object out/31-install.txt -Append
           if ($miss.Count -gt 0) { exit 1 }

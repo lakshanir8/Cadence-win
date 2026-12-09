@@ -140,6 +140,7 @@ enum Ev {
     TogglePanel,
     HideCapture,
     CycleMark(Mark),
+    CopyDiag,
     BridgeTest,
     LoginPrint,
     LogTrayRect(&'static str),
@@ -192,6 +193,65 @@ fn run_cli(args: &[&str]) -> Option<serde_json::Value> {
     let o = cmd.output().ok()?;
     if !o.status.success() { return None; }
     serde_json::from_slice(&o.stdout).ok()
+}
+
+/// A helper tool that ships beside the shell (cadence-presence.exe, applog.exe), or None when it is not there.
+fn sibling_tool(name: &str) -> Option<std::path::PathBuf> {
+    std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(name))).filter(|p| p.exists())
+}
+
+fn tool_command(path: &std::path::Path) -> std::process::Command {
+    let mut cmd = std::process::Command::new(path);
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; cmd.creation_flags(0x0800_0000); }
+    cmd
+}
+
+/// Start the presence sampler (presence-win, the twin of the Mac PresencePipeline). Returns the log line.
+fn presence_start() -> String {
+    let Some(exe) = sibling_tool("cadence-presence.exe") else { return "presence-start skipped: cadence-presence.exe not beside the app".into() };
+    let mut cmd = tool_command(&exe);
+    cmd.arg("run");
+    if let Ok(home) = std::env::var("CADENCE_HOME") { cmd.args(["--root", &home]); }
+    match cmd.spawn() {
+        Ok(c) => format!("presence-start ok pid={}", c.id()),
+        Err(e) => format!("presence-start FAILED {e}"),
+    }
+}
+
+fn presence_stop() -> String {
+    let Some(exe) = sibling_tool("cadence-presence.exe") else { return "presence-stop skipped".into() };
+    let mut cmd = tool_command(&exe);
+    cmd.arg("stop");
+    if let Ok(home) = std::env::var("CADENCE_HOME") { cmd.args(["--root", &home]); }
+    match cmd.status() {
+        Ok(s) => format!("presence-stop exit={}", s.code().unwrap_or(-1)),
+        Err(e) => format!("presence-stop FAILED {e}"),
+    }
+}
+
+/// Copy diagnostics: the last 200 lines of the app log (applog-win, the twin of the Mac AppLog) to the clipboard.
+/// The log holds categories, operations, outcomes and timings only, never titles, notes or paths.
+fn copy_diagnostics() -> String {
+    let Some(exe) = sibling_tool("applog.exe") else { return "diagnostics skipped: applog.exe not beside the app".into() };
+    let out = match tool_command(&exe).args(["diagnostics", "200"]).output() {
+        Ok(o) if o.status.success() => o.stdout,
+        Ok(o) => return format!("diagnostics FAILED exit={}", o.status.code().unwrap_or(-1)),
+        Err(e) => return format!("diagnostics FAILED {e}"),
+    };
+    let lines = out.iter().filter(|b| **b == b'\n').count();
+    let mut clip = std::process::Command::new("clip");
+    clip.stdin(std::process::Stdio::piped());
+    #[cfg(windows)]
+    { use std::os::windows::process::CommandExt; clip.creation_flags(0x0800_0000); }
+    match clip.spawn() {
+        Ok(mut c) => {
+            if let Some(mut si) = c.stdin.take() { let _ = si.write_all(&out); }
+            let _ = c.wait();
+            format!("diagnostics-copied lines={lines} bytes={}", out.len())
+        }
+        Err(e) => format!("diagnostics FAILED clip {e}"),
+    }
 }
 
 fn local_hhmm() -> Option<String> {
@@ -638,11 +698,12 @@ fn main() {
     let mi_plan = MenuItem::new("Plan the day", true, None);
     let mi_wrap = MenuItem::new("Wrap up the day", true, None);
     let mi_login = CheckMenuItem::new("Start at login", true, login_item_get(), None);
+    let mi_diag = MenuItem::new("Copy diagnostics", true, None);
     let mi_quit = MenuItem::new("Quit Cadence", true, None);
-    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_plan, &mi_wrap, &mi_login, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
+    menu.append_items(&[&mi_panel, &mi_log, &mi_open, &mi_ins, &mi_rec, &mi_pause, &mi_off, &mi_set, &mi_plan, &mi_wrap, &mi_login, &mi_diag, &PredefinedMenuItem::separator(), &mi_quit]).expect("menu");
     let (id_panel, id_open, id_ins, id_rec, id_pause, id_login, id_quit) =
         (mi_panel.id().clone(), mi_open.id().clone(), mi_ins.id().clone(), mi_rec.id().clone(), mi_pause.id().clone(), mi_login.id().clone(), mi_quit.id().clone());
-    let (id_log, id_off, id_set) = (mi_log.id().clone(), mi_off.id().clone(), mi_set.id().clone());
+    let (id_log, id_off, id_set, id_diag) = (mi_log.id().clone(), mi_off.id().clone(), mi_set.id().clone(), mi_diag.id().clone());
     let (id_plan, id_wrap) = (mi_plan.id().clone(), mi_wrap.id().clone());
 
     let tray = TrayIconBuilder::new().with_menu(Box::new(menu)).with_menu_on_left_click(false).with_tooltip("Cadence").with_icon(mark_icon(Mark::Ready)).build();
@@ -684,6 +745,8 @@ fn main() {
     app.note(&format!("hotkey note Ctrl+Alt+N: {}", if r_note.is_ok() { "registered" } else { "FAILED" }));
     app.note(&format!("hotkey discreet Ctrl+Alt+D: {}", if r_discreet.is_ok() { "registered" } else { "FAILED" }));
     app.log_tray_rect("start");
+    let ps = presence_start();
+    app.note(&ps);
 
     std::thread::spawn(reminder_loop);
     if selftest.is_some() {
@@ -711,6 +774,7 @@ fn main() {
             s(1200);
             let _ = p.send_event(Ev::CycleMark(Mark::Ready)); // T22
             s(1000);
+            let _ = p.send_event(Ev::CopyDiag); // diagnostics clipboard
             let _ = p.send_event(Ev::BridgeTest); // T23
             for i in 0..26 {
                 s(500);
@@ -780,6 +844,7 @@ fn main() {
                         else if k == total { app.note(&format!("mark {:?} crossfade-done frames={total}", to)); }
                     }
                 }
+                Ev::CopyDiag => { let m = copy_diagnostics(); app.note(&m); }
                 Ev::BridgeTest => app.bridge("--version"),
                 Ev::LogTrayRect(tag) => app.log_tray_rect(tag),
                 Ev::LoginPrint => {
@@ -806,6 +871,7 @@ fn main() {
                     if id == id_panel { app.show(false); }
                     else if id == id_log { app.show_capture(target, &proxy, false, "menu"); }
                     else if id == id_off { let _ = app.panel_view.evaluate_script("window.cadenceDayOff && window.cadenceDayOff()"); app.show(false); }
+                    else if id == id_diag { let m = copy_diagnostics(); app.note(&m); }
                     else if id == id_set { app.open_screen(target, &proxy, "settings"); }
                     else if id == id_open { app.open_screen(target, &proxy, "today"); }
                     else if id == id_ins { app.open_screen(target, &proxy, "insights"); }
@@ -823,7 +889,7 @@ fn main() {
                             Err(e) => app.note(&format!("login-item FAILED {e}")),
                         }
                     }
-                    else if id == id_quit { *flow = ControlFlow::Exit; }
+                    else if id == id_quit { let m = presence_stop(); app.note(&m); *flow = ControlFlow::Exit; }
                 }
                 Ev::Script(js) => { let _ = app.panel_view.evaluate_script(js); }
                 Ev::Ipc(m) => {
@@ -891,7 +957,7 @@ fn main() {
                     else if let Some(r) = m.strip_prefix("panel-test|") { app.note(&format!("panel-test {r}")); }
                     else { app.note(&format!("ipc {m}")); }
                 }
-                Ev::Quit => { app.note("exit"); *flow = ControlFlow::Exit; }
+                Ev::Quit => { let m = presence_stop(); app.note(&m); app.note("exit"); *flow = ControlFlow::Exit; }
             },
             _ => {}
         }
