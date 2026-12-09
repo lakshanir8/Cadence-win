@@ -28,7 +28,7 @@
 .in-split div { padding: 8px 10px; display: grid; align-content: space-between; }
 .in-split b { font: 800 13px var(--font-round); } .in-split span { font: 700 11px var(--font-text); }
 .in-strata { display: grid; gap: 2px; border-radius: 12px; overflow: hidden; }
-.in-strata div { display: flex; justify-content: space-between; align-items: center; height: 28px; padding: 0 10px; color: #121116; font: 700 11px var(--font-text); }
+.in-strata div { display: flex; justify-content: space-between; align-items: center; height: 32px; padding: 0 10px; color: #121116; font: 700 11px var(--font-text); }
 .in-strata b { font: 800 12px var(--font-round); }
 .in-slip { display: grid; gap: 4px; }
 .in-slip i { display: block; height: 24px; border-radius: 6px; background: var(--brand); color: #fff; font: 800 11px/24px var(--font-round); padding-left: 8px; }
