@@ -22,7 +22,7 @@
 .in-cal { display: grid; gap: 4px; }
 .in-cal .dow, .in-cal .wk { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
 .in-cal .dow span { text-align: center; font: 600 10px var(--font-text); color: var(--ink-2); }
-.in-cal .wk span { height: 18px; border-radius: 6px; text-align: center; font: 800 10px/18px var(--font-round); color: var(--ink-2); }
+.in-cal .wk span { height: 26px; border-radius: 7px; text-align: center; font: 800 11px/26px var(--font-round); color: var(--ink-2); }
 .in-cal .wk span.sealed { background: var(--brand); color: #fff; }
 .in-split { display: flex; height: 58px; border-radius: 12px; overflow: hidden; margin-top: 6px; color: #121116; }
 .in-split div { padding: 8px 10px; display: grid; align-content: space-between; }
