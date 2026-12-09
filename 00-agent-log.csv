@@ -1,0 +1,8 @@
+time,instruction,what I did,status / verified,not verified or open
+2026-12-08 17:10 IST,"Lakshan chose B (mapping, motion tokens, tray animation) and C (phased full port on ws/win-ui-parity); repo and Drive saves each stage",B done; C1 Log built (21 named parts),"windows-shell-ci 48054051444, 48057086815 green",Log 91.0% over 6 (harness)
+2026-12-09 11:46 IST,Do not go idle until 100% parity; skip Log sign-off; were the two Windows tools used?,Answered NO (not used before); integrated them,Reported,100% not reached; map 97 of 234
+2026-12-09 11:47 IST,"Explain the 91 not-matched items (CSV, Sheet, plain explanation)","Sheet and CSV made, reported",Reported,Not matched = no same-named component
+2026-12-09 11:47 IST,Hand over presence-win and applog-win; integrate; recheck parity,Integrated 6d6e5d8; Settings parts bf38b61; exit-code CI fix 7152a8c,core-app-ci 48249058185 green; windows-shell-ci 48243169567 green,"Parity numbers: web 88.1%, Log 91.0%, Settings 93.4%. Pause sync and spool import not wired"
+2026-12-09 15:30 IST,"Short status report, no new work",Status sent,Reported,-
+2026-12-09 16:48 IST,Keep 00-agent-log.csv and 00-notes.txt,First attempt lost to a sandbox limit; recreated 10:34 PM,Files in repo root,-
+2026-12-09 22:33 IST,"Keep working to 100% parity; publish latest code with modern README; Lakinstinct for dev, lakshanmodules for finished code (version branch), lakshanir8 repos branch + PR only; main only on his merge word; no credentials in repos or logs; no messages to him until morning except blockers; email and Telegram only",Modern README written; branch pushed; PR opened if the token allows,See notes,Not 100%: groups after Settings not built. lakshanmodules publish not done (code not finished; no write credential confirmed)

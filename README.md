@@ -1,8 +1,49 @@
-# Cadence for Windows
+<h1 align="center">Cadence for Windows</h1>
 
-An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Cadence) by Ashwin Gopalsamy (Apache-2.0). Cadence is a local work log that fills itself from what you already do, asks you only for judgment, and turns each workday into evidence a manager's agent can check.
+<p align="center">A local work log that fills itself from what you already do, asks you only for judgment, and turns each workday into evidence a manager's agent can check.</p>
 
-> **Status: port in progress, partly proven in CI (as of Dec 7 2026).** The tables below separate what a CI run has shown from what is only written. A skipped test is not a passed test. Working branch: `ws/win-app`. The working name is a placeholder; the repository name `Cadence-win` will be renamed later.
+An unofficial Windows port of [Cadence](https://github.com/ashwingopalsamy/Cadence) by Ashwin Gopalsamy (Apache-2.0). Free and open-source tools only. Nothing leaves your PC from the app.
+
+> **Status: port in progress, partly proven in CI (updated Dec 9 2026).** Not at 100% parity. Proven means a green GitHub Actions run on a Windows runner; a skipped test is not a passed test. Working branch: `ws/win-ui-parity` (UI port), `ws/win-app` (core and shell).
+
+## At a glance
+
+| | |
+|---|---|
+| App | `CadenceApp.exe` (WebView2 shell with tray, hotkeys, toasts), `cadence.exe` (CLI and core) |
+| Helpers | `cadence-presence.exe` (presence sampler, [presence-win](https://github.com/lakshanir8/presence-win) v1.01-test) and `applog.exe` (diagnostics, [applog-win](https://github.com/lakshanir8/applog-win) v0.1-scaffold), built in CI from pinned commits |
+| Installer | `cadence-setup.exe` (NSIS), **unsigned**: SmartScreen will warn |
+| Hotkeys | `Ctrl+Alt+L` capture bar, `Ctrl+Alt+N` quick note, `Ctrl+Alt+D` discreet mode. The panel opens from the tray icon |
+| Needs | Windows 10 1809 or later, 64-bit; WebView2 runtime; your own `gh` login for the GitHub collector |
+
+## Latest CI evidence
+
+| Run | What it shows |
+|---|---|
+| core-app-ci 48249058185 | Real `cadence.exe` store end to end, 24 tray states, proof verify, installer install and uninstall with all five files, presence started by the shell, Copy diagnostics ran |
+| windows-shell-ci 48243169567 | Smoke and proof log on the UI branch with the Settings port |
+| logic-app-ci 48010258920 | 188 logic tests, 1,215 core tests |
+
+## Parity, measured
+
+Only the pixel-diff harness (`web/parity`) produces these numbers. Screenshots of the Mac original are in `docs/snapshots`.
+
+| Area | Mean "% close" | Comparisons |
+|---|---|---|
+| All keyed web screens | 88.1% | 64 |
+| Log and Inbox | 91.0% | 6 |
+| Settings | 93.4% | 16 |
+
+Component map: 97 of 234 Mac components matched by name (`docs/parity/components-map.csv`, `docs/parity/not-matched-91.csv`). "Not matched" means no component with that name was found; it does not prove the feature is missing. Flat backgrounds inflate "% close". SF Symbols and SF Pro cannot be copied, so Windows uses its own SVG icons and Inter, Nunito and Geist Mono.
+
+## Not 100% yet
+
+- Parity groups not started: Sheets, Proof, Charts, Window, Insights, Panel and the rest of the 91 not-matched items.
+- Settings sheets (source, restore) and the hotkey recorder are built but have no Mac snapshot to measure against.
+- Pause is not wired between Cadence (`state\capture-paused.json`) and presence-win (`jobs\pause.json`). The presence spool is not imported into the store.
+- Copy diagnostics works but its output is nearly empty (1 line).
+- `first_sync` and `source_behind` tray states are not built in `cadence mark`.
+- Installer is unsigned. No release has been made.
 
 ## Goal
 
@@ -18,7 +59,7 @@ Same workflow and same functions as upstream, on Windows, using free and open-so
 
 The "no network" guarantee covers the app container only. The helper that runs `gh` has network access by design, as it does upstream.
 
-## What is in this repo
+## What is in this repo (details as of Dec 7, older runs)
 
 Proven means a green GitHub Actions run on a Windows runner. Latest full green run: 47966079107 (commit 779c4db): Swift core and CLI tests pass; mark scenarios all rows ok (16 of 24 tray states driven by real store data); real-store page test all checks true; failure surface on a damaged store all 6 checks true (card, actions, doctor, explain, dismiss, show folder).
 
@@ -30,7 +71,7 @@ Proven means a green GitHub Actions run on a Windows runner. Latest full green r
 | Windows UI (web, rewrite) on the real store | Capture, log, real plan and wrap-up sheet window (run 47894487931), plan add and done, inbox accept and dismiss, entry title edit, settings sound level, day seal, Recap hub built from `cadence summary` (week figure checked against the CLI), first-run Finish registers the startup task (doctor sees it), Insights, Proof export and verify. CLI ground truth confirms accept and seal (run 47753300554) | Panel keys and the other settings toggles (only sound and notification titles are stored in config). Recap Earlier list, delivered and beyond-the-plan frames and the 1:1 date default (14 days back) are proven on `ws/win-app-recap` in run 47878012138 (the delivered count matches `cadence query`; the Earlier list has 4 rows). Recap frames other than those, Sheets, Tempo and first-run steps other than Finish still use demo data. A real sign-in start of the task cannot be shown on a runner. |
 | Presence from the System event log, BitLocker check | Event log reader (2 spans, run 47665257372). BitLocker: admin reads off; a standard user reads `unknown (0)` on the runner (run 47895268185); macOS reference reads FileVault off for both users and a LaunchAgent starts at load. A Task Scheduler task starts as a standard user (same run) | BitLocker on, and a real answer as a standard user on a real PC; real console sign-in; physical keyboard |
 
-Pixel parity: web mean 88.1% over 64 comparisons, harness re-run Dec 7 2026 on branch `ws/win-app-recap` (report: `docs/parity/pixel-report-2026-12-07.txt`). The demo-data screens are unchanged by the recap work, so the figure did not move. Fonts differ from SF Pro on Windows, which caps the score below 100%. See `docs/AUDIT.md` and `docs/PARITY-CHECKLIST.md`.
+See `docs/AUDIT.md` and `docs/PARITY-CHECKLIST.md` for the older audit.
 
 ## Requirements (target)
 

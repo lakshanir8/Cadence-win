@@ -1,0 +1,23 @@
+CADENCE WINDOWS NOTES
+Repo lakshanir8/Cadence-win: branch + PR only. Main only on Lakshan's merge word. Production only on his WhatsApp "go".
+Dev/test on Lakinstinct; finished code to lakshanmodules as a version branch. No credentials in repos or logs.
+No messages to Lakshan until morning except blockers. Results by email and Telegram only, not WhatsApp.
+
+DECISIONS
+- Mac look cannot be copied exactly (SF Symbols, SF Pro). Windows uses SVG redraws and Inter, Nunito, Geist Mono.
+- Parity % only from the pixel harness. VERIFIED needs a CI run id.
+- Docs hosting deferred by him. Release, signing, deploy need his word.
+
+VERIFIED: core-app-ci 48249058185, windows-shell-ci 48243169567, logic-app-ci 48010258920.
+MEASURED: web 88.1% (64), Log 91.0% (6), Settings 93.4% (16); map 97 of 234.
+
+OPEN
+- Merge ws/win-update-check into ws/win-app: no answer.
+- first_sync/source_behind in cadence mark: wait for confirm.
+- Not wired: pause sync, presence spool import. Diagnostics output 1 line.
+- Not started: Sheets, Proof, Charts, Window, Insights, Panel, rest.
+- lakshanmodules publish: code not finished; no write credential confirmed.
+
+LINKS
+- 91-items Sheet: https://docs.google.com/spreadsheets/d/1oOqjbMlLpzLwXimjO148G92VQmF_58oPwyVVWI92Qkg/edit
+- Drive Work/Cadence-win 1KQFlwUEAaQ3gpoM2IQqT0NOGHdsa3xOE
