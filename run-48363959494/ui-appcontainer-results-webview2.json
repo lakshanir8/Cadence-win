@@ -1,0 +1,72 @@
+{
+  "started": "2026-12-09T17:43:14.1542666+00:00",
+  "os": "Microsoft Windows NT 10.0.26100.0",
+  "variants": [
+    {
+      "where": "normal",
+      "backend_env": "default",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/174319.436:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "default",
+      "ok": true,
+      "launcher": "launcher=0 ",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1209/174339.086:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "normal",
+      "backend_env": "dx12",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/174343.074:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "dx12",
+      "ok": true,
+      "launcher": "launcher=0 ",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1209/174402.663:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "normal",
+      "backend_env": "vulkan",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/174406.528:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "vulkan",
+      "ok": true,
+      "launcher": "launcher=0 ",
+      "result": "SMOKE-OK done|PASS|{\"checks\":{\"chips_appear\":true,\"entry_saved\":true,\"tick\":true,\"undo_untick\":true,\"untick\":true,\"inbox_accept\":true,\"inbox_dismiss\":true,\"seal_day\":true,\"dark_mode_switch\":true},\"tabs\":[[\"panel\",true],[\"live\",true],[\"icons\",true],[\"poses\",true],[\"capture\",true],[\"firstrun\",true],[\"today\",true],[\"log\",true],[\"insights\",true],[\"recap\",true],[\"proof\",true]],\"jsErrors\":[]}",
+      "stderr": "[1209/174426.068:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "normal",
+      "backend_env": "gl",
+      "ok": false,
+      "launcher": "exit=0",
+      "result": "SMOKE-FAIL done|FAIL|{\"checks\":{\"chips_appear\":true,\"entry_saved\":false,\"tick\":false},\"tabs\":[],\"jsErrors\":[\"test exception TypeError: Cannot read properties of undefined (reading 'click')\"]}",
+      "stderr": "[1209/174433.135:ERROR:ui\\gfx\\win\\window_impl.cc:172] Failed to unregister class Chrome_WidgetWin_0. Error = 1412"
+    },
+    {
+      "where": "appcontainer",
+      "backend_env": "gl",
+      "ok": false,
+      "launcher": "launcher=-2 timeout waiting for child",
+      "result": "NO-RESULT",
+      "stderr": "(empty file)"
+    }
+  ],
+  "summary": "PASS: default backend opened a window and got an adapter inside the AppContainer",
+  "finished": "2026-12-09T17:46:03.2051430+00:00"
+}
