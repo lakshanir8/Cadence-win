@@ -82,7 +82,6 @@ Proven means a green GitHub Actions run on a Windows runner. Latest full green r
 | Presence from the System event log, BitLocker check | Event log reader (2 spans, run 47665257372). BitLocker: admin reads off; a standard user reads `unknown (0)` on the runner (run 47895268185); macOS reference reads FileVault off for both users and a LaunchAgent starts at load. A Task Scheduler task starts as a standard user (same run) | BitLocker on, and a real answer as a standard user on a real PC; real console sign-in; physical keyboard |
 
 See `docs/AUDIT.md` and `docs/PARITY-CHECKLIST.md` for the older audit.
-
 ## Requirements (target)
 
 - Windows 10 1809 or later, 64-bit. Windows 11 recommended.

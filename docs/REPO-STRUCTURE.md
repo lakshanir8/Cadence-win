@@ -68,3 +68,15 @@ Cadence-win/
 ## What this file does not claim
 
 The planned folders are a design, not code. No Windows build, AppContainer test, UI or installer exists.
+
+## Branches (5 December 2026)
+
+| Branch | Content |
+|---|---|
+| `main` | Docs only |
+| `port/core` | Swift port, first push |
+| `port/cli` | port/core plus CLI platform seams and work log |
+| `integration` | port/cli merged with `ws/shell-helper` |
+| `ws/ci-proofs` | GitHub Actions workflows and AppContainer proofs |
+| `ws/shell-helper` | Rust tray/hotkey shell and helper |
+| `ws/ui` | Windows UI work in progress |
