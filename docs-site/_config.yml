@@ -1,0 +1,25 @@
+title: Cadence for Windows
+description: The documentation for Cadence for Windows
+theme: just-the-docs
+
+# Set url to where you host the site. Nothing is deployed from this repo until Lakshan says so.
+url: ""
+color_scheme: cadence
+
+aux_links:
+  Source on GitHub: https://github.com/lakshanir8/Cadence-win
+
+nav_external_links:
+  - title: Upstream Cadence (macOS)
+    url: https://github.com/ashwingopalsamy/Cadence
+
+callouts:
+  alternative:
+    title: Alternative
+    color: grey-lt
+  unproven:
+    title: Not proven yet
+    color: yellow
+  proven:
+    title: Proven in CI
+    color: green

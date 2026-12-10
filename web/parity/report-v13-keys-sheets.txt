@@ -1,0 +1,19 @@
+component | theme | original box | our box | mean abs diff | % pixels close
+sheets/morning-plan | light | 492x519 | 540x543 | 5.68 | 94.5
+sheets/morning-plan | dark | 540x571 | 540x571 | 5.36 | 94.7
+sheets/sealing | light | 540x384 | 540x384 | 2.99 | 97.9
+sheets/sealing | dark | 540x384 | 540x384 | 2.98 | 97.9
+sheets/wrap-up-task | light | 492x186 | 540x218 | 5.10 | 96.3
+sheets/wrap-up-task | dark | 540x242 | 540x242 | 4.62 | 96.3
+sheets/wrap-up-reason | light | 492x186 | 540x218 | 6.63 | 94.9
+sheets/wrap-up-reason | dark | 540x242 | 540x242 | 6.00 | 94.9
+sheets/wrap-up-signals | light | 492x274 | 540x298 | 3.69 | 96.7
+sheets/wrap-up-signals | dark | 540x322 | 540x322 | 3.38 | 96.6
+sheets/wrap-up-ready | light | 492x407 | 540x432 | 8.57 | 92.8
+sheets/wrap-up-ready | dark | 540x456 | 540x456 | 8.05 | 92.7
+sheets/wrap-up-yesterday-task | light | 492x186 | 540x218 | 5.81 | 95.8
+sheets/wrap-up-yesterday-task | dark | 540x242 | 540x242 | 5.28 | 95.8
+sheets/wrap-up-yesterday-ready | light | 492x158 | 540x182 | 7.62 | 94.1
+sheets/wrap-up-yesterday-ready | dark | 540x206 | 540x206 | 7.16 | 94.1
+
+mean of "% close" over 16 comparisons: 95.4

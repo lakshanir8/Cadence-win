@@ -1,0 +1,49 @@
+.pf-wrap { width: 100%; max-width: 1056px; color: var(--ink); }
+.pf-cap { font: 600 11px/16px var(--font-text); color: var(--ink-3); margin-bottom: 8px; }
+.pf-top { display: flex; justify-content: space-between; align-items: center; }
+.pf-sec { font: 600 11px/16px var(--font-text); color: var(--ink-3); }
+.pf-q { height: 28px; padding: 0 12px; border: 0; border-radius: 99px; background: var(--track); color: var(--ink); font: 600 12px var(--font-text); }
+.pf-q.big { height: 32px; padding: 0 14px; font-size: 13px; background: #E2E1E8; margin-top: 4px; }
+.pf-h { font: 900 28px/32px var(--font-round); letter-spacing: -.025em; margin: 4px 0 14px; }
+.pf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.pf-card { background: var(--card); border-radius: 24px; padding: 16px; }
+.pf-l { font: 600 11px/16px var(--font-text); letter-spacing: .05em; color: var(--ink-3); }
+.pf-s { font: 600 15px/20px var(--font-text); margin-top: 4px; } .pf-s.big { font-weight: 500; margin: 0 0 8px; }
+.pf-n { font: 800 44px/48px var(--font-round); letter-spacing: -.025em; } .pf-n small { font: 800 22px/28px var(--font-round); }
+.pf-hint { font: 400 12px/16px var(--font-text); color: var(--ink-3); margin-top: 8px; }
+.pf-seg { display: inline-flex; background: var(--track); border-radius: 99px; padding: 2px; margin: 12px 0 8px; }
+.pf-seg span { height: 26px; line-height: 26px; padding: 0 12px; border-radius: 99px; font: 600 12px/26px var(--font-text); color: var(--ink-2); } .pf-seg .on { background: var(--card); color: var(--ink); }
+.pf-row { display: flex; justify-content: space-between; align-items: center; height: 44px; border-top: 1px solid var(--line); font: 400 13px var(--font-text); } .pf-row b { font-weight: 500; color: var(--ink-2); }
+.pf-see:first-of-type { margin-top: 8px; }
+.pf-see { display: flex; align-items: center; gap: 8px; height: 36px; font: 400 13px var(--font-text); } .pf-see .t { font: 500 11px var(--font-mono); color: var(--ink-2); width: 38px; } .pf-see i { width: 8px; height: 8px; border-radius: 50%; } .pf-see .tt { flex: 1; } .pf-see em { font: 600 11px var(--font-text); color: var(--ink-3); font-style: normal; }
+.pf-p { margin: 12px 0; height: 40px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--ink); color: var(--canvas); font: 700 14px var(--font-text); }
+.pf-st { border-radius: 12px; padding: 8px 12px; font: 600 13px/18px var(--font-text); margin: 4px 0 8px; } .pf-st code { display: block; font: 500 12px var(--font-mono); margin-top: 2px; }
+.pf-st.good { color: var(--good); background: color-mix(in srgb, var(--good) 13%, transparent); } .pf-st.bad { color: var(--warn); background: color-mix(in srgb, var(--warn) 13%, transparent); }
+.pf-code { display: flex; justify-content: space-between; align-items: center; height: 38px; border-top: 1px solid var(--line); font: 400 13px var(--font-text); } .pf-code b { font-weight: 500; } .pf-code em { font-style: normal; color: var(--ink-3); font-size: 11px; margin-left: 6px; }
+.pf-code code { font: 500 11px var(--font-mono); background: var(--track); padding: 3px 8px; border-radius: 8px; }
+.pf-card p { font: 500 13px/20px var(--font-text); margin: 4px 0; }
+.pf { width: 100%; max-width: 960px; }
+
+/* Interactivity (mirrors ProofView): seg buttons with the same metrics as the spans they replace,
+   hover, focus ring, pressed scale, disabled, custom range, one column under 800pt, outcome transition. */
+.pf-seg button { border: 0; background: transparent; cursor: pointer; height: 26px; line-height: 26px; padding: 0 12px; border-radius: 99px; font: 600 12px/26px var(--font-text); color: var(--ink-2); }
+.pf-seg button.on { background: var(--card); color: var(--ink); }
+.pf-seg button:hover { color: var(--ink); }
+.pf button:focus-visible, .pf input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.pf button:disabled { opacity: .45; cursor: default; }
+.pf-q:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 12%, var(--track)); }
+.pf-q.big:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 20%, transparent); }
+.pf-custom { display: flex; gap: 12px; margin: 0 0 8px; }
+.pf-day { display: flex; align-items: center; gap: 4px; font: 600 13px/20px var(--font-text); color: var(--ink-2); }
+.pf-day input { font: 500 12px/20px var(--font-mono); color: var(--ink); background: var(--track); border: 0; border-radius: 8px; height: 28px; padding: 0 6px; }
+[data-theme='dark'] .pf-day input { color-scheme: dark; }
+.pf-again { margin-top: 8px; background: var(--card); }
+.pf-1col .pf-grid { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: no-preference) {
+  .pf button { transition: background-color var(--m-press) var(--ease), color var(--m-press) var(--ease), transform var(--m-press) var(--ease); }
+  .pf button:active:not(:disabled) { transform: scale(.97); }
+  .pf-st { animation: pf-in var(--m-open) var(--ease); }
+  @keyframes pf-in { from { opacity: 0; } }
+}
+.pf-rule { border: 0; height: 1px; margin: 0; background: var(--line); }
+.pf-tk { padding: 0 6px; border-radius: 6px; background: var(--track); font: 500 11px/16px var(--font-mono); color: var(--ink-2); }

@@ -1,0 +1,9 @@
+@import "./color_schemes/light";
+
+$blue-000: #1f5fbf;
+
+$link-color: $blue-000;
+
+.main-content dt::after {
+  content: "" !important;
+}

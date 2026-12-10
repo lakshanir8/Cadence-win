@@ -1,0 +1,235 @@
+mac_group,kind,mac_component,status,windows_name,windows_file
+CadenceApp,View,WrapUpSheetHost,COVERED (counterpart found),WrapLive,web/src/sheets/LiveSheets.tsx
+CadenceApp,View,PlanSheetHost,COVERED (counterpart found),PlanLive,web/src/sheets/LiveSheets.tsx
+CadenceTokenSheet,View,CaptureSheet,COVERED (counterpart found),CaptureBar,web/src/capture/Capture.tsx
+CadenceTokenSheet,View,ProofSheet,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+CadenceTokenSheet,View,LogInboxSheet,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+CadenceTokenSheet,View,FirstRunSheet,COVERED (counterpart found),FirstRun,web/src/firstrun/FirstRun.tsx
+CadenceTokenSheet,View,SettingsSheet,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+CadenceTokenSheet,View,Sheet,COVERED (counterpart found),Today,web/src/today/Today.tsx
+CadenceTokenSheet,View,RecapSheet,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+CadenceTokenSheet,View,PanelSheet,COVERED (counterpart found),Panel,web/src/panel/Panel.tsx
+CadenceTokenSheet,View,InsightsSheet,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Sheets,View,PlanSheet,COVERED (counterpart found),PlanSheet,web/src/screens/sheets/index.tsx
+Sheets,View,PickTick,COVERED (same name),PickTick,web/src/screens/sheets/parts.tsx
+Sheets,View,TicketChip,COVERED (same name),TicketChip,web/src/screens/sheets/parts.tsx
+Sheets,ButtonStyle,PickRowStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,PickRowBody,COVERED (same name),PickRowBody,web/src/screens/sheets/parts.tsx
+Sheets,ButtonStyle,AddButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,AddButtonBody,COVERED (same name),AddButtonBody,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetFrame,COVERED (same name),SheetFrame,web/src/screens/sheets/parts.tsx
+Sheets,ViewModifier,GlassUnlessSolid,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,SheetKicker,COVERED (same name),SheetKicker,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetTitle,COVERED (same name),SheetTitle,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetLead,COVERED (same name),SheetLead,web/src/screens/sheets/parts.tsx
+Sheets,View,StepBar,COVERED (counterpart found),Steps,web/src/screens/sheets/index.tsx
+Sheets,View,KeyCap,COVERED (counterpart found),Key,web/src/screens/sheets/index.tsx
+Sheets,ButtonStyle,SheetButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Sheets,View,SheetButtonBody,COVERED (same name),SheetButtonBody,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetFooter,COVERED (same name),SheetFooter,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetIssue,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",SheetIssue,web/src/screens/sheets/parts.tsx
+Sheets,View,SheetGallery,COVERED (counterpart found),Screen,web/src/screens/sheets/index.tsx
+Sheets,View,SheetTempoSlot,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",SheetTempoSlot,web/src/screens/sheets/parts.tsx
+Sheets,View,SealingView,COVERED (counterpart found),Sealing,web/src/screens/sheets/index.tsx
+Sheets,View,WrapUpSheet,COVERED (counterpart found),WrapSheet,web/src/screens/sheets/index.tsx
+Sheets,View,StandupPreview,COVERED (same name),StandupPreview,web/src/screens/sheets/parts.tsx
+Sheets,View,SignalTile,COVERED (same name),SignalTile,web/src/screens/sheets/parts.tsx
+Insights,View,InsightsView,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Insights,View,RangeSegment,COVERED (same name),RangeSegment,web/src/insights/charts.tsx
+Insights,ButtonStyle,SegmentStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Insights,View,SegmentLabel,COVERED (same name),SegmentLabel,web/src/insights/charts.tsx
+Insights,ButtonStyle,TwinStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Insights,View,TwinLabel,COVERED (same name),TwinLabel,web/src/insights/charts.tsx
+Insights,View,ChapterNumber,COVERED (same name),ChapterNumber,web/src/insights/charts.tsx
+Insights,View,ChapterWords,COVERED (same name),ChapterWords,web/src/insights/charts.tsx
+Insights,View,ChapterCard,COVERED (counterpart found),ChapterCard,web/src/screens/insights/index.tsx
+Insights,View,ChapterChart,COVERED (same name),ChapterChart,web/src/insights/charts.tsx
+Insights,View,FormingCard,COVERED (counterpart found),FormingCard,web/src/screens/insights/index.tsx
+Insights,View,Skeleton,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",Skeleton,web/src/insights/charts.tsx
+Charts,View,SplitBar,COVERED (same name),SplitBar,web/src/insights/charts.tsx
+Charts,Layout,ProportionalRow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Charts,View,DayShapeChart,COVERED (same name),DayShapeChart,web/src/insights/charts.tsx
+Charts,View,SlipReasons,COVERED (same name),SlipReasons,web/src/insights/charts.tsx
+Charts,Shape,Hatch,"PROBABLE (drawn inline, not a component)",Hatch drawn in Insights,web/src/insights/Insights.tsx
+Charts,View,BarFill,COVERED (same name),BarFill,web/src/insights/charts.tsx
+Charts,ViewModifier,ChartAccessibility,"STYLE (realised as CSS, not a component; not individually checked)",,
+Charts,View,ChartTableView,COVERED (counterpart found),ChartTable,web/src/screens/insights/index.tsx
+Charts,View,ChartHint,COVERED (same name),ChartHint,web/src/insights/charts.tsx
+Charts,View,ConsistencyCalendar,"PROBABLE (drawn inline, not a component)",CAL (const) in Insights,web/src/insights/Insights.tsx
+Charts,View,CountTiles,COVERED (same name),CountTiles,web/src/insights/charts.tsx
+Charts,View,StreakRoad,COVERED (counterpart found),Road,web/src/screens/insights/index.tsx
+Charts,View,WeekBars,COVERED (counterpart found),WeekBars,web/src/insights/Insights.tsx
+Charts,View,PlanWeeks,COVERED (same name),PlanWeeks,web/src/insights/charts.tsx
+Charts,View,RhythmBand,COVERED (counterpart found),BandChart,web/src/screens/today-states/StateView.tsx
+Charts,View,Strata,"PROBABLE (drawn inline, not a component)",Strata drawn in Insights,web/src/insights/Insights.tsx
+Panel,ViewModifier,PanelChrome,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,TempoSlot,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",TempoSlot,web/src/panel/parts.tsx
+Panel,View,KeyHint,COVERED (same name),KeyHint,web/src/panel/parts.tsx
+Panel,View,TickMark,COVERED (counterpart found),Tick,web/src/panel/Panel.tsx
+Panel,View,PlanRow,COVERED (counterpart found),Tick,web/src/panel/Panel.tsx
+Panel,View,PanelHighlight,"PROBABLE (drawn inline, not a component)",row hover wash in CSS (p-row:hover),web/src/panel/panel.css
+Panel,ButtonStyle,PanelTextButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,PanelTextButton,COVERED (same name),PanelTextButton,web/src/panel/parts.tsx
+Panel,ButtonStyle,PanelPrimaryStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Panel,View,PanelPrimary,COVERED (same name),PanelPrimary,web/src/panel/parts.tsx
+Panel,View,PanelView,COVERED (counterpart found),Panel,web/src/panel/Panel.tsx
+Panel,View,PanelCard,COVERED (same name),PanelCard,web/src/panel/Panel.tsx
+Tempo,View,TempoView,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Tempo,View,TempoCanvas,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Tempo,ViewModifier,TempoAccessibility,"STYLE (realised as CSS, not a component; not individually checked)",,
+Tempo,View,TempoAppIcon,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",TempoAppIcon,web/src/tempo/AppIcon.tsx
+Tempo,View,TempoSheet,COVERED (counterpart found),Tempo,web/src/tempo/Tempo.tsx
+Log,View,LogView,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Log,View,LogScreen,COVERED (counterpart found),LiveLogInbox,web/src/log/Log.tsx
+Log,View,LogDayRows,COVERED (same name),LogDayRows,web/src/log/parts.tsx
+Log,View,LogRowLabel,COVERED (same name),LogRowLabel,web/src/log/parts.tsx
+Log,ButtonStyle,LogRowStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,LogRow,COVERED (same name),LogRow,web/src/log/parts.tsx
+Log,View,LogDetailCard,COVERED (same name),LogDetailCard,web/src/log/parts.tsx
+Log,View,LogLinkRow,COVERED (same name),LogLinkRow,web/src/log/parts.tsx
+Log,View,InlineLinkField,COVERED (same name),InlineLinkField,web/src/log/parts.tsx
+Log,View,HistoryList,COVERED (same name),HistoryList,web/src/log/parts.tsx
+Log,Layout,FlowLayout,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,SectionHead,COVERED (same name),SectionHead,web/src/log/parts.tsx
+Log,View,FamilyDot,COVERED (same name),FamilyDot,web/src/log/parts.tsx
+Log,View,OriginBadge,COVERED (same name),OriginBadge,web/src/log/parts.tsx
+Log,View,InlineTitleField,COVERED (same name),InlineTitleField,web/src/log/parts.tsx
+Log,View,EditProblem,COVERED (same name),EditProblem,web/src/log/parts.tsx
+Log,View,LogTicketChip,COVERED (same name),LogTicketChip,web/src/log/parts.tsx
+Log,View,AfterWrapUpMark,COVERED (same name),AfterWrapUpMark,web/src/log/parts.tsx
+Log,ButtonStyle,WindowButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,WindowButton,COVERED (same name),WindowButton,web/src/log/parts.tsx
+Log,ButtonStyle,FilterChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,FilterChip,COVERED (same name),FilterChip,web/src/log/parts.tsx
+Log,ButtonStyle,IconButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,IconButton,COVERED (same name),IconButton,web/src/log/parts.tsx
+Log,View,ListEmptyState,COVERED (same name),ListEmptyState,web/src/log/parts.tsx
+Log,ViewModifier,FieldChipLook,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,ButtonStyle,FieldChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Log,View,FieldChipBody,COVERED (same name),FieldChipBody,web/src/log/parts.tsx
+Log,View,LogKindChip,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",LogKindChip,web/src/log/parts.tsx
+Log,View,LogLinkChip,COVERED (same name),LogLinkChip,web/src/log/parts.tsx
+Log,View,LinkGlyphButton,COVERED (same name),LinkGlyphButton,web/src/log/parts.tsx
+Tokens,View,CadenceIconView,COVERED (counterpart found),Sym,web/src/Sym.tsx
+Tokens,ViewModifier,CadenceAnimationModifier,"STYLE (realised as CSS, not a component; not individually checked)",,
+Tokens,View,TokenSheet,COVERED (counterpart found),TokenSheet,web/src/screens/tokensheet/index.tsx
+Tokens,View,FlowRow,COVERED (same name),FlowRow,web/src/FlowRow.tsx
+Tokens,Shape,EaseCurve,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,ProofSection,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Window,View,LogSection,COVERED (counterpart found),LiveLogInbox,web/src/log/Log.tsx
+Window,View,SettingsSection,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+Window,View,WindowRoot,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",WindowRoot,web/src/today/parts.tsx
+Window,View,InboxLabel,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",InboxLabel,web/src/today/parts.tsx
+Window,View,SectionPlaceholder,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",SectionPlaceholder,web/src/today/parts.tsx
+Window,View,IssueBanner,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",IssueBanner,web/src/today/parts.tsx
+Window,View,NotificationsOffBanner,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",NotificationsOffBanner,web/src/today/parts.tsx
+Window,View,InsightsSection,COVERED (counterpart found),InsightsPage,web/src/screens/insights/index.tsx
+Window,View,RecapSection,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+Window,View,InboxSection,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Window,View,TodayHero,COVERED (counterpart found),Hero,web/src/screens/today-states/StateView.tsx
+Window,View,Stars,COVERED (counterpart found),Stars,web/src/screens/today-states/StateView.tsx
+Window,View,LearningDots,COVERED (same name),LearningDots,web/src/today/parts.tsx
+Window,Layout,WrapRow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,BandBlock,COVERED (counterpart found),Band,web/src/today/Today.tsx
+Window,View,BandChart,COVERED (counterpart found),BandChart,web/src/screens/today-states/StateView.tsx
+Window,View,BandTable,COVERED (counterpart found),Table,web/src/today/Today.tsx
+Window,View,ActionButtons,COVERED (counterpart found),Buttons,web/src/screens/today-states/StateView.tsx
+Window,View,PlanCard,COVERED (counterpart found),PlanCard,web/src/screens/today-states/StateView.tsx
+Window,View,MetricCardView,COVERED (counterpart found),MetricCard,web/src/screens/today-states/StateView.tsx
+Window,View,Blocks,COVERED (same name),Blocks,web/src/today/parts.tsx
+Window,View,TwinTable,"PORTED, NOT WIRED (component exists; the state it draws has no screen or snapshot yet)",TwinTable,web/src/today/parts.tsx
+Window,View,FoundCard,COVERED (counterpart found),FoundCard,web/src/screens/today-states/StateView.tsx
+Window,View,LogCard,COVERED (counterpart found),LogCard,web/src/screens/today-states/StateView.tsx
+Window,View,WeekCard,COVERED (same name),WeekCard,web/src/today/parts.tsx
+Window,View,UnplannedCard,COVERED (same name),UnplannedCard,web/src/today/parts.tsx
+Window,View,YesterdayCard,COVERED (same name),YesterdayCard,web/src/today/parts.tsx
+Window,View,FailureCard,COVERED (counterpart found),FailureCard,web/src/failure/FailureCard.tsx
+Window,View,FirstRunPlaceholder,COVERED (same name),FirstRunPlaceholder,web/src/today/parts.tsx
+Window,ButtonStyle,CapsuleButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,CapsuleButtonBody,COVERED (same name),CapsuleButtonBody,web/src/today/parts.tsx
+Window,ButtonStyle,RowButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Window,View,RowButtonBody,COVERED (same name),RowButtonBody,web/src/today/parts.tsx
+Window,View,TwinToggle,COVERED (same name),TwinToggle,web/src/today/parts.tsx
+Window,View,CardSlots,COVERED (same name),CardSlots,web/src/today/parts.tsx
+Window,View,CardLabel,COVERED (same name),CardLabel,web/src/today/parts.tsx
+Window,View,Numeral,COVERED (counterpart found),Numeral,web/src/screens/today-states/StateView.tsx
+Window,View,TaskRowView,COVERED (counterpart found),TaskRow,web/src/screens/today-states/StateView.tsx
+Window,View,TickGlyph,COVERED (counterpart found),Tick,web/src/screens/today-states/StateView.tsx
+Window,View,FoundRowView,COVERED (counterpart found),FoundRow,web/src/screens/today-states/StateView.tsx
+Window,View,LogField,COVERED (counterpart found),LogField,web/src/screens/today-states/StateView.tsx
+Window,View,Hint,COVERED (counterpart found),Hint,web/src/screens/today-states/StateView.tsx
+Window,View,TodayContent,COVERED (counterpart found),Today,web/src/today/Today.tsx
+Window,View,TodayView,COVERED (counterpart found),Today,web/src/today/Today.tsx
+Capture,View,CaptureBarView,COVERED (counterpart found),CaptureBar,web/src/capture/Capture.tsx
+Capture,View,ChipLabel,COVERED (counterpart found),Chip,web/src/capture/Capture.tsx
+Capture,ButtonStyle,ChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Capture,ButtonStyle,ChoiceStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Capture,View,Pressable,"PROBABLE (drawn inline, not a component)",capsule hover and press states in CSS,web/src/capture/capture.css
+Capture,View,ChipEditor,COVERED (same name),ChipEditor,web/src/capture/parts.tsx
+Capture,View,CaptureKeyHint,COVERED (counterpart found),Key,web/src/capture/Capture.tsx
+Capture,Layout,ChipFlow,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,SettingsSheetFrame,COVERED (same name),SettingsSheetFrame,web/src/screens/settings/parts.tsx
+Settings,View,SourceSheet,COVERED (same name),SourceSheet,web/src/screens/settings/parts.tsx
+Settings,View,RestoreSheet,COVERED (same name),RestoreSheet,web/src/screens/settings/parts.tsx
+Settings,View,HotkeyRecorder,COVERED (same name),HotkeyRecorder,web/src/screens/settings/parts.tsx
+Settings,View,SettingsView,COVERED (counterpart found),Settings,web/src/screens/settings/index.tsx
+Settings,View,SettingsNav,COVERED (same name),SettingsNav,web/src/screens/settings/parts.tsx
+Settings,ButtonStyle,NavItemStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,NavItem,COVERED (same name),NavItem,web/src/screens/settings/parts.tsx
+Settings,View,SettingsPaneView,COVERED (counterpart found),PaneBody,web/src/screens/settings/index.tsx
+Settings,View,SettingsRowView,COVERED (counterpart found),Row,web/src/screens/settings/index.tsx
+Settings,View,RowFrame,COVERED (same name),RowFrame,web/src/screens/settings/parts.tsx
+Settings,View,RowLabel,COVERED (same name),RowLabel,web/src/screens/settings/parts.tsx
+Settings,View,WrapChips,COVERED (same name),WrapChips,web/src/screens/settings/parts.tsx
+Settings,ButtonStyle,TimeChipStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,TimeChip,COVERED (same name),TimeChip,web/src/screens/settings/parts.tsx
+Settings,View,SourceRowView,COVERED (same name),SourceRowView,web/src/screens/settings/parts.tsx
+Settings,View,StatusStrip,COVERED (same name),StatusStrip,web/src/screens/settings/parts.tsx
+Settings,View,CodeBlock,COVERED (same name),CodeBlock,web/src/screens/settings/parts.tsx
+Settings,ButtonStyle,ChoiceButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,ChoiceButton,COVERED (same name),ChoiceButton,web/src/screens/settings/parts.tsx
+Settings,ButtonStyle,SettingsCapsuleButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,CapsuleButton,COVERED (same name),CapsuleButton,web/src/screens/settings/parts.tsx
+Settings,ButtonStyle,LinkButtonStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,ToggleStyle,CadenceSwitchStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Settings,View,CadenceSwitch,COVERED (counterpart found),Switch,web/src/screens/settings/index.tsx
+FirstRun,View,FirstRunView,COVERED (counterpart found),FirstRun,web/src/firstrun/FirstRun.tsx
+FirstRun,View,FirstRunStepView,COVERED (counterpart found),Content,web/src/firstrun/FirstRun.tsx
+FirstRun,View,StepBars,COVERED (counterpart found),Steps,web/src/firstrun/FirstRun.tsx
+FirstRun,View,Paragraph,COVERED (same name),Paragraph,web/src/firstrun/parts.tsx
+FirstRun,View,SettingsHint,COVERED (same name),SettingsHint,web/src/firstrun/parts.tsx
+Proof,View,ProofView,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Proof,View,ProofCard,COVERED (counterpart found),Proof,web/src/proof/Proof.tsx
+Proof,View,Kicker,COVERED (same name),Kicker,web/src/proof/parts.tsx
+Proof,View,Say,COVERED (same name),Say,web/src/proof/parts.tsx
+Proof,View,ProofNumeral,COVERED (same name),ProofNumeral,web/src/proof/parts.tsx
+Proof,View,Comparison,COVERED (same name),Comparison,web/src/proof/parts.tsx
+Proof,View,PresetBar,COVERED (same name),PresetBar,web/src/proof/parts.tsx
+Proof,ButtonStyle,SegmentStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,View,Segment,COVERED (same name),Segment,web/src/proof/parts.tsx
+Proof,View,CustomRange,COVERED (same name),CustomRange,web/src/proof/parts.tsx
+Proof,View,InclusionRow,COVERED (same name),InclusionRow,web/src/proof/parts.tsx
+Proof,View,Rule,"PROBABLE (drawn inline, not a component)",hairline as CSS border on pf-row and pf-code,web/src/proof/proof.css
+Proof,View,PreviewRow,COVERED (same name),PreviewRow,web/src/proof/parts.tsx
+Proof,View,Ticket,COVERED (same name),Ticket,web/src/proof/parts.tsx
+Proof,View,CodeRow,COVERED (same name),CodeRow,web/src/proof/parts.tsx
+Proof,View,OutcomeBlock,COVERED (same name),OutcomeBlock,web/src/proof/parts.tsx
+Proof,ButtonStyle,ProofPrimaryStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,ButtonStyle,ProofQuietStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,ButtonStyle,ProofOnWorldStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Proof,View,Capsuled,COVERED (same name),Capsuled,web/src/proof/parts.tsx
+Inbox,View,InboxView,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Inbox,View,InboxScreen,COVERED (counterpart found),LogInbox,web/src/log/Log.tsx
+Inbox,View,InboxCard,COVERED (same name),InboxCard,web/src/log/parts.tsx
+Recap,View,RecapView,COVERED (counterpart found),Recap,web/src/recap/Recap.tsx
+Recap,View,RecapCard,COVERED (counterpart found),Card,web/src/recap/Hub.tsx
+Recap,ButtonStyle,LiftStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,LiftBody,"PROBABLE (drawn inline, not a component)",card hover lift in CSS (rch-card:hover),web/src/recap/recap.css
+Recap,ButtonStyle,OnWorldStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,DayPopoverButton,COVERED (counterpart found),DayPopoverButton,web/src/recap/Hub.tsx
+Recap,View,StoryView,COVERED (counterpart found),StoryView,web/src/recap/Story.tsx
+Recap,View,TileGrid,COVERED (counterpart found),TileGrid,web/src/recap/Story.tsx
+Recap,View,Tile,COVERED (counterpart found),Tile,web/src/recap/Story.tsx
+Recap,View,StoryButton,COVERED (counterpart found),StoryButton,web/src/recap/Story.tsx
+Recap,ButtonStyle,WashStyle,"STYLE (realised as CSS, not a component; not individually checked)",,
+Recap,View,WashBody,"PROBABLE (drawn inline, not a component)",quiet wash on hover and press in CSS (rcs-btn),web/src/recap/recap.css

@@ -1,0 +1,326 @@
+name: windows-shell-ci
+
+on:
+  push:
+    branches: [ws/ui, ws/win-ui-parity]
+    paths: ['windows-shell/**', 'web/**', '.github/workflows/windows-shell-ci.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  shell:
+    name: WebView2 shell with the web UI (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the web UI
+        shell: pwsh
+        working-directory: web
+        run: |
+          npm ci
+          npm run build
+      - name: cargo build --release
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          New-Item -ItemType Directory -Force -Path out | Out-Null
+          cargo build --release 2>&1 | Tee-Object out/10-build.txt
+      - name: Runner OS
+        shell: pwsh
+        run: |
+          $os = Get-CimInstance Win32_OperatingSystem
+          "$($os.Caption) build $($os.BuildNumber)" | Tee-Object windows-shell/out/os-version.txt
+      - name: Click-through test, normal process (type, save, tick, undo, inbox, seal, tabs, dark)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $f = "$PWD/out/smoke-normal.txt"
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--smoke', $f -PassThru
+          $p.WaitForExit(60000) | Out-Null
+          if (Test-Path $f) { Get-Content $f; if (-not (Get-Content $f -Raw).StartsWith('SMOKE-OK')) { exit 1 } } else { Write-Host 'NO-RESULT'; exit 1 }
+      - name: Demo recording and tray proof (real hotkeys, real typing, real clicks, marks, toasts)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          choco install ffmpeg -y --no-progress | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing, UIAutomationClient, UIAutomationTypes
+          Add-Type @"
+          using System; using System.Runtime.InteropServices;
+          public class K {
+            [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
+            [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+            [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+            [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Auto)] public static extern IntPtr FindWindow(string cls, string title);
+          }
+          "@
+          function Now-Ms { [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() }
+          $acts = "$PWD/out/ci-actions.txt"
+          Remove-Item $acts -ErrorAction SilentlyContinue
+          function Act($s) { "$(Now-Ms) $s" | Out-File -Append -Encoding ascii $acts }
+          function Hotkey($vk) {
+            [K]::keybd_event(0x11,0,0,[UIntPtr]::Zero); [K]::keybd_event(0x12,0,0,[UIntPtr]::Zero); [K]::keybd_event($vk,0,0,[UIntPtr]::Zero)
+            Start-Sleep -Milliseconds 150
+            [K]::keybd_event($vk,0,2,[UIntPtr]::Zero); [K]::keybd_event(0x12,0,2,[UIntPtr]::Zero); [K]::keybd_event(0x11,0,2,[UIntPtr]::Zero)
+          }
+          function Click-At($x,$y) {
+            [K]::SetCursorPos($x,$y) | Out-Null; Start-Sleep -Milliseconds 150
+            [K]::mouse_event(0x0002,0,0,0,[UIntPtr]::Zero); [K]::mouse_event(0x0004,0,0,0,[UIntPtr]::Zero)
+          }
+          function Shot($path) {
+            $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+            $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+            $bmp.Save($path); $g.Dispose(); $bmp.Dispose()
+          }
+          $script:cond = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, 'Cadence')
+          function Find-TrayIcon {
+            $trayHwnd = [K]::FindWindow('Shell_TrayWnd', $null)
+            if ($trayHwnd -ne [IntPtr]::Zero) {
+              $trayEl = [System.Windows.Automation.AutomationElement]::FromHandle($trayHwnd)
+              foreach ($i in 1..3) {
+                $el = $trayEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+                if ($el) { return $el }
+                Start-Sleep -Milliseconds 700
+              }
+              # Icon is probably in the overflow: open it via the chevron, then search the overflow window.
+              $chev = $null
+              foreach ($n in 'Notification Chevron', 'Show hidden icons') {
+                $c2 = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::NameProperty, $n)
+                $chev = $trayEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $c2)
+                if ($chev) { break }
+              }
+              if ($chev) {
+                try {
+                  $ip = $chev.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+                  $ip.Invoke()
+                } catch {
+                  $r = $chev.Current.BoundingRectangle
+                  Click-At ([int]($r.X + $r.Width/2)) ([int]($r.Y + $r.Height/2))
+                }
+                Start-Sleep -Seconds 1
+              }
+              $ovHwnd = [K]::FindWindow('NotifyIconOverflowWindow', $null)
+              if ($ovHwnd -ne [IntPtr]::Zero) {
+                $ovEl = [System.Windows.Automation.AutomationElement]::FromHandle($ovHwnd)
+                foreach ($i in 1..3) {
+                  $el = $ovEl.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+                  if ($el) { return $el }
+                  Start-Sleep -Milliseconds 700
+                }
+              }
+            }
+            $root = [System.Windows.Automation.AutomationElement]::RootElement
+            return $root.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $script:cond)
+          }
+          function Click-TrayIcon($tag) {
+            # The app logs its own icon rect (Shell_NotifyIconGetRect); a real click there is the most direct path.
+            # When the icon lives in the overflow the rect is the chevron: clicking it opens the flyout, then a
+            # fresh rect (logged by the app every 500 ms) points at the icon inside the flyout.
+            $tr = $null
+            if (Test-Path $f) { $tr = Get-Content $f | Where-Object { $_ -match 'tray-rect -?\d' } | Select-Object -Last 1 }
+            if (-not $tr) { Act "TRAY ICON NOT FOUND $tag"; return }
+            $tp = ($tr -split ' ', 2)[1] -split ' '
+            if ([int]$tp[3] -le 0) { Act "TRAY ICON NOT FOUND $tag"; return }
+            $x = [int]$tp[1] + [int]([int]$tp[3]/2); $y = [int]$tp[2] + [int]([int]$tp[4]/2)
+            Act "real click tray icon $tag at $x,$y (rect from app)"
+            Click-At $x $y
+            $t0 = [DateTimeOffset]::Now.ToUnixTimeMilliseconds()
+            Start-Sleep -Seconds 2
+            $hit = Get-Content $f | Where-Object { $_ -match 'tray-click-left' -and [long]($_ -split ' ',2)[0] -ge ($t0 - 1500) } | Select-Object -First 1
+            if ($hit) { Act "tray click $tag reached app"; return }
+            # No tray event: the click opened the overflow flyout. Click the icon's fresh rect inside it.
+            $tr2 = Get-Content $f | Where-Object { $_ -match 'tray-rect -?\d' -and [long]($_ -split ' ',2)[0] -ge $t0 } | Select-Object -Last 1
+            if ($tr2) {
+              $tp2 = ($tr2 -split ' ', 2)[1] -split ' '
+              if ([int]$tp2[3] -gt 0) {
+                $x2 = [int]$tp2[1] + [int]([int]$tp2[3]/2); $y2 = [int]$tp2[2] + [int]([int]$tp2[4]/2)
+                Act "real click tray icon $tag phase two at $x2,$y2 (rect after overflow)"
+                Click-At $x2 $y2
+                return
+              }
+            }
+            Act "TRAY ICON NOT FOUND $tag phase two"
+          }
+          $mp4 = "$PWD/out/tray-recording.mp4"
+          $f = "$PWD/out/tray-selftest.txt"
+          $rec = Start-Process -FilePath ffmpeg -ArgumentList '-y','-f','gdigrab','-framerate','10','-t','60','-i','desktop','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast',$mp4 -PassThru -NoNewWindow -RedirectStandardError "$PWD/out/ffmpeg-tray-log.txt"
+          Start-Sleep -Seconds 2
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--selftest', $f -PassThru
+          Start-Sleep -Seconds 9
+          Act 'send real Ctrl+Alt+L (capture bar)'; Hotkey 0x4C
+          # Click into the capture field for real (its rect is logged by the app), then type for real.
+          $capRect = $null
+          foreach ($i in 1..10) {
+            if (Test-Path $f) { $capRect = Get-Content $f | Where-Object { $_ -match 'capture-rect' } | Select-Object -Last 1 }
+            if ($capRect) { break }
+            Start-Sleep -Milliseconds 400
+          }
+          if ($capRect) {
+            $cp = ($capRect -split ' ', 2)[1] -split ' '
+            $cx = [int]$cp[1] + [int]([int]$cp[3] / 2); $cy = [int]$cp[2] + 40
+            Act "real click into capture field at $cx,$cy"
+            Click-At $cx $cy
+          } else { Act 'capture-rect not found in log' }
+          Start-Sleep -Milliseconds 700
+          Act 'type real text into capture bar'; [System.Windows.Forms.SendKeys]::SendWait('Reviewed 2 PRs @15:00 {~}30m #acme{ENTER}')
+          Start-Sleep -Seconds 13
+          Click-TrayIcon 'one'
+          Start-Sleep -Seconds 3
+          Act 'real click away at screen centre'
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          Click-At ([int]($b.Width/2)) ([int]($b.Height/2))
+          Start-Sleep -Seconds 3
+          Click-TrayIcon 'two'
+          Start-Sleep -Seconds 3
+          Act 'screenshot 1'; Shot "$PWD/out/tray-after-hotkey.png"
+          Start-Sleep -Seconds 2
+          Act 'send real Ctrl+Alt+D (discreet)'; Hotkey 0x44
+          Start-Sleep -Seconds 3
+          Act 'screenshot 2'; Shot "$PWD/out/tray-discreet.png"
+          $p.WaitForExit(60000) | Out-Null
+          if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+          $rec.WaitForExit(60000) | Out-Null
+          Write-Host '--- selftest log ---'; if (Test-Path $f) { Get-Content $f } else { Write-Host 'NO-SELFTEST-LOG' }
+          Write-Host '--- ci actions ---'; if (Test-Path $acts) { Get-Content $acts }
+          if (Test-Path $mp4) { Write-Host "recording bytes: $((Get-Item $mp4).Length)" } else { Write-Host 'NO-RECORDING' }
+      - name: Verify the proof log (real input landed, click-away hid, marks and bridge ran)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $log = Get-Content out/tray-selftest.txt
+          $acts = Get-Content out/ci-actions.txt
+          $errs = @()
+          function EpochOf($line) { [long]($line -split ' ', 2)[0] }
+          $has = { param($pat) ($log | Where-Object { $_ -match $pat } | Select-Object -First 1) }
+          if (-not (& $has 'tray-icon: created')) { $errs += 'tray icon was not created' }
+          if (-not (& $has 'hotkey capture Ctrl\+Alt\+L: registered')) { $errs += 'capture hotkey not registered' }
+          if (-not (& $has 'hotkey-pressed capture')) { $errs += 'real Ctrl+Alt+L did not reach the app' }
+          if (-not (& $has 'capture-shown \(hotkey\)')) { $errs += 'capture bar did not open from the hotkey' }
+          if (-not (& $has 'capture-saved')) { $errs += 'typed text was not saved from the capture bar' }
+          if (-not (& $has 'toast (ok|failed)')) { $errs += 'no toast attempt recorded' }
+          foreach ($m in 'mark Open','mark Inbox','mark Paused','mark Sealed','mark Discreet','mark Ready') { if (-not (& $has $m)) { $errs += "missing mark: $m" } }
+          if (-not (& $has 'crossfade-start')) { $errs += 'tray mark crossfade never started' }
+          if (-not (& $has 'crossfade-done frames=15')) { $errs += 'tray mark crossfade never reached its last frame (15 frames over 0.45 s)' }
+          if (-not (& $has 'bridge ')) { $errs += 'no bridge result' }
+          if (-not (& $has 'login-item ')) { $errs += 'no login-item read' }
+          # Real tray click #1 opened the panel, a real click away hid it, real tray click #2 reopened it.
+          $click1 = $acts | Where-Object { $_ -match 'real click tray icon one' } | Select-Object -First 1
+          $away = $acts | Where-Object { $_ -match 'real click away' } | Select-Object -First 1
+          $click2 = $acts | Where-Object { $_ -match 'real click tray icon two' } | Select-Object -First 1
+          if (-not $click1) { $errs += 'tray icon was not found for real click one' }
+          if (-not $click2) { $errs += 'tray icon was not found for real click two' }
+          if ($click1) {
+            $left1 = $log | Where-Object { $_ -match 'tray-click-left' -and (EpochOf $_) -ge (EpochOf $click1) } | Select-Object -First 1
+            if (-not $left1) { $errs += 'real tray click one did not reach the app' } else {
+              $shown1 = $log | Where-Object { $_ -match 'panel-shown' -and (EpochOf $_) -ge (EpochOf $left1) -and (EpochOf $_) -le ((EpochOf $left1) + 3000) } | Select-Object -First 1
+              if (-not $shown1) { $errs += 'real tray click one did not open the panel' }
+            }
+          }
+          if ($away) {
+            $hidden = $log | Where-Object { $_ -match 'panel-hidden' -and (EpochOf $_) -ge (EpochOf $away) -and (EpochOf $_) -le ((EpochOf $away) + 3000) } | Select-Object -First 1
+            if (-not $hidden) { $errs += 'click-away did not hide the panel' }
+          }
+          if ($click2) {
+            $left2 = $log | Where-Object { $_ -match 'tray-click-left' -and (EpochOf $_) -ge (EpochOf $click2) } | Select-Object -First 1
+            if (-not $left2) { $errs += 'real tray click two did not reach the app' } else {
+              $shown2 = $log | Where-Object { $_ -match 'panel-shown' -and (EpochOf $_) -ge (EpochOf $left2) -and (EpochOf $_) -le ((EpochOf $left2) + 3000) } | Select-Object -First 1
+              if (-not $shown2) { $errs += 'real tray click two did not reopen the panel' }
+            }
+          }
+          # Rounded corners: the last panel-rect before screenshot 1, corner pixel must differ from the card centre.
+          $shot = $acts | Where-Object { $_ -match 'screenshot 1' } | Select-Object -First 1
+          if ($shot -and (Test-Path out/tray-after-hotkey.png)) {
+            $shotMs = EpochOf $shot
+            $rect = $log | Where-Object { $_ -match 'panel-rect' -and (EpochOf $_) -le $shotMs } | Select-Object -Last 1
+            if ($rect) {
+              $parts = ($rect -split ' ', 2)[1] -split ' '
+              $x = [int]$parts[1]; $y = [int]$parts[2]; $w = [int]$parts[3]; $h = [int]$parts[4]
+              Add-Type -AssemblyName System.Drawing
+              $bmp = New-Object System.Drawing.Bitmap "$PWD/out/tray-after-hotkey.png"
+              $corner = $bmp.GetPixel($x + 2, $y + 2)
+              $outside = $bmp.GetPixel($x - 6, $y - 6)
+              $centre = $bmp.GetPixel($x + [int]($w/2), $y + [int]($h/2))
+              $bmp.Dispose()
+              $distT = [math]::Abs($corner.R - $outside.R) + [math]::Abs($corner.G - $outside.G) + [math]::Abs($corner.B - $outside.B)
+              $distC = [math]::Abs($corner.R - $centre.R) + [math]::Abs($corner.G - $centre.G) + [math]::Abs($corner.B - $centre.B)
+              "rect $x,$y ${w}x${h}; corner pixel $corner vs outside-window $outside, transparency distance $distT (corner-centre $distC)" | Out-File -Append -Encoding ascii out/corner-check.txt
+              if ($distT -gt 60) { $errs += "panel corner not transparent (corner vs outside-window distance $distT)" }
+            } else { $errs += 'no panel-rect line before screenshot 1' }
+          }
+          if ($errs.Count) { $errs | ForEach-Object { Write-Host "MISS: $_" }; exit 1 }
+          Write-Host 'PROOF-OK: tray, real hotkey, real typing, toast, marks, bridge, login item, real tray clicks, click-away, rounded corners'
+      - name: Login item round trip (apply, read, remove)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          $exe = "$PWD/target/release/cadence-shell.exe"
+          & $exe --login-item apply | Tee-Object out/login-item.txt
+          $v = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Cadence -ErrorAction SilentlyContinue
+          if (-not $v) { Write-Host 'Run key value missing after apply'; exit 1 }
+          "registry holds: $($v.Cadence)" | Tee-Object -Append out/login-item.txt
+          & $exe --login-item remove | Tee-Object -Append out/login-item.txt
+          $v2 = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name Cadence -ErrorAction SilentlyContinue
+          if ($v2) { Write-Host 'Run key value still present after remove'; exit 1 }
+          Write-Host 'LOGIN-ITEM-OK'
+      - name: Installer (NSIS)
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          # installer.nsi packs cadence.exe, which core-app-ci builds (Swift). This job builds only the shell, so the
+          # installer is proven there (run 48010258933), not here. Skipped is not passed.
+          if (-not (Test-Path target/release/cadence.exe)) { Write-Host 'INSTALLER-SKIPPED: cadence.exe is not built in this job'; exit 0 }
+          choco install nsis -y --no-progress | Out-Null
+          & "C:\Program Files (x86)\NSIS\makensis.exe" /V2 installer.nsi 2>&1 | Tee-Object out/20-installer.txt
+          if (-not (Test-Path out/cadence-setup.exe)) { Write-Host 'NO-INSTALLER'; exit 1 }
+          Write-Host "installer bytes: $((Get-Item out/cadence-setup.exe).Length)"
+      - name: Screenshot of the running app
+        shell: pwsh
+        working-directory: windows-shell
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $p = Start-Process -FilePath "$PWD/target/release/cadence-shell.exe" -ArgumentList '--demo' -PassThru
+          Start-Sleep -Seconds 12
+          $b = [System.Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Left, $b.Top, 0, 0, $bmp.Size)
+          $bmp.Save("$PWD/out/screenshot.png")
+          Write-Host "screen $($b.Width)x$($b.Height), process alive: $(-not $p.HasExited)"
+          Stop-Process -Id $p.Id -Force
+      - name: Click-through test inside AppContainer, 4 graphics backends (informational step)
+        continue-on-error: true
+        shell: pwsh
+        run: ./windows-ui/ci/AppContainerUiProbe.ps1 -Exe "$PWD/windows-shell/target/release/cadence-shell.exe" -Name webview2
+      - name: Publish evidence to branch ci-evidence (screenshot and logs, no force-push)
+        if: always()
+        shell: pwsh
+        run: |
+          $run = "run-${{ github.run_id }}"
+          git config user.name Lakinstinct
+          git config user.email lakinstinct@users.noreply.github.com
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP/ev/$run" | Out-Null
+          Copy-Item windows-shell/out/* "$env:RUNNER_TEMP/ev/$run" -ErrorAction SilentlyContinue
+          Copy-Item windows-ui/out/*webview2* "$env:RUNNER_TEMP/ev/$run" -ErrorAction SilentlyContinue
+          git fetch origin ci-evidence 2>$null
+          if ($LASTEXITCODE -eq 0) { git checkout -f -B ci-evidence FETCH_HEAD } else { git checkout --orphan ci-evidence; git rm -rf . | Out-Null }
+          Copy-Item -Recurse -Force "$env:RUNNER_TEMP/ev/$run" "./$run"
+          git add "$run"
+          git commit -m "evidence for $run"
+          git push origin HEAD:ci-evidence
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shell-logs-and-screenshot
+          path: |
+            windows-shell/out/
+            windows-ui/out/
+            windows-shell/target/release/cadence-shell.exe
+          if-no-files-found: warn

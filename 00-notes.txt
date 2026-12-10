@@ -1,0 +1,34 @@
+CADENCE WINDOWS NOTES
+Repo lakshanir8/Cadence-win: branch + PR only. Main only on Lakshan's merge word. Production only on his WhatsApp "go".
+Dev/test on Lakinstinct; finished code to lakshanmodules as a version branch. No credentials in repos or logs.
+No messages to Lakshan until morning except blockers. Results by email and Telegram only, not WhatsApp.
+
+DECISIONS
+- Mac look cannot be copied exactly (SF Symbols, SF Pro). Windows uses SVG redraws and Inter, Nunito, Geist Mono.
+- Parity % only from the pixel harness. VERIFIED needs a CI run id.
+- Docs hosting deferred by him. Release, signing, deploy need his word.
+
+VERIFIED: core-app-ci 48382806839 (head 828a0c7, all groups through Panel), 48249058185, windows-shell-ci 48243169567, logic-app-ci 48010258920.
+MEASURED: web 88.1% (64), Log 91.0% (6), Settings 93.4% (16), Sheets 95.4% (16), Proof 88.2% (4), Insights 85.9% (4), Today 87.6% (8), Panel 87.8% (24); map 97 of 234.
+
+OPEN
+- Merge ws/win-update-check into ws/win-app: no answer.
+- first_sync/source_behind in cadence mark: wait for confirm.
+- Pause sync (Dec 10): presence-win branch ws/pause-sync, draft PR #1 (base v1.01-test), unmerged. presence reads both pause files, later until wins. go test green locally; Windows CI green (runs 48403174988, 48403124753 on 4ddfd53).
+- Presence spool import (Dec 10): DONE as cadence presence import-spool [--spool DIR] [--since] [--dry-run]; parser in CadenceCore, writes through backfillPresence (idempotent). 3 core + 5 CLI tests; CI proves the build (run 48409438182 on 195ec65 pending).
+- Copy diagnostics lines=1 bytes=1 (Dec 10): cause found - presence-win never wrote to app.log. Fixed on presence-win branch ws/applog-records (ddfe899), draft PR #2 (base v1.01-test), unmerged: engine logs each sample/event, pipeline logs deliver retry/give-up, via applog-win pinned 444dab8. Local go test green; Windows CI pending. Cadence-win pins presence-win 66edbc7 - app picks this up only when the pin moves (not moved).
+- Window parts built and mostly wired (Dec 10): CardSlots, WeekCard, UnplannedCard, YesterdayCard, FirstRunPlaceholder, LearningDots wired into today-states; Ticket, LogRowLabel, InboxCard, FlowRow wired into proof/log/tokensheet. Markup identical, harness unchanged.
+- Insights parity pass (Dec 10, 03:06): streak snake flattened to Mac geometry + .in-card min-height 230. Group 85.9 to 86.4 (month 83.2/82.5 to 84.8/84.8; too-little-data 88.8 to 88.1, card2 now 15px over). Next: beyond-the-plan 32px short, consistency 16px, AI 9px short; forming card2 15px over. Mac base card 230px content-driven; left-column font metrics (Inter vs SF Pro) cap exact fits.
+- Map regenerated Dec 10: 174 covered, 8 probable, 40 CSS, 12 ported-not-wired of 234. Unwired (no screen/snapshot shows the state): WindowRoot, InboxLabel, SectionPlaceholder, IssueBanner, NotificationsOffBanner, TwinTable, Skeleton, TempoSlot, SheetTempoSlot, SheetIssue, TempoAppIcon, LogKindChip. Mac snapshots prove the sealing sheet and panel header have empty Tempo slots.
+- lakshanmodules publish: code not finished; no write credential confirmed.
+
+LINKS
+- 91-items Sheet: https://docs.google.com/spreadsheets/d/1oOqjbMlLpzLwXimjO148G92VQmF_58oPwyVVWI92Qkg/edit
+- Drive Work/Cadence-win 1KQFlwUEAaQ3gpoM2IQqT0NOGHdsa3xOE
+- Harness artifact (Dec 10): light panel snapshots' content box misses the low-contrast panel edge (324x405 detected vs true ~340x443 from the dark twin), so light panel scores are systematically understated. Dark comparisons carry the true panel geometry: our heights match within 2px everywhere. Left the harness untouched to keep scores comparable.
+
+STATE Dec 10 04:59 IST (head 9978f66, branch ws/win-ui-parity, draft PR #27)
+- Harness (pixel-diff only): keys.json 89.3 (64), today-states 94.7 (92), today 89.1 (8), log+inbox 91.8 (6), insights 89.8 (4), recap 92.6 (12), settings 93.4 (16), sheets 95.4 (16), proof 88.5 (4), panel 87.8 (24), marks 99.7 (48).
+- CI: windows-shell-ci green through 85b61e1; core-app-ci green through 8cc8e9e (agent-log-only runs for f2035c2/53dd202 were still open at 04:58). One superseded red: 48413284072 (1432d35) real-store step "Ground truth from the CLI, outside the page"; same job green on 13 later heads.
+- Measured headroom is exhausted for now: today-states worst shot 92.7 with identical geometry; panel darks match Mac within 2px and their residual is glyph rendering (Inter vs SF Pro); insights/month is content-height (Inter wrapping) and per-card min-height corrections measure worse (reverted); proof/bad and first-run headline wraps are font-capped; panel/proof LIGHT scores are the harness light-box artifact (dark twins match).
+- Drive: Work/Cadence-win has cadence-win-ws-win-ui-parity-9978f66.zip + 00-notes.txt + 00-agent-log.csv (04:59).

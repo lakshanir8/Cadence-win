@@ -1,0 +1,70 @@
+name: logic-app-ci
+on:
+  push:
+    branches: [ws/win-app-uitests, ws/win-app]
+    paths: ['Sources/CadenceLogic/**','Sources/CadenceCore/**','Sources/cadence/**','Tests/CadenceLogicTests/**','Package.swift','.github/workflows/logic-app-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  swift-build-test:
+    name: CadenceLogic tests (windows-latest)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Logs folder
+        shell: pwsh
+        run: New-Item -ItemType Directory -Force -Path logs | Out-Null
+
+      - name: Show Visual Studio tools
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -all -products * -property installationPath,catalog_productDisplayVersion 2>&1 | Tee-Object logs/01-vswhere.txt
+      - name: Install Swift (winget Swift.Toolchain, installer fallback)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Continue'
+          winget --version 2>&1 | Tee-Object logs/02-install.txt -Append
+          winget install --id Swift.Toolchain -e --source winget --accept-package-agreements --accept-source-agreements --silent 2>&1 | Tee-Object logs/02-install.txt -Append
+          "winget exit: $LASTEXITCODE" | Tee-Object logs/02-install.txt -Append
+          $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+          $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          if (-not $swiftDirs) {
+            "winget did not leave Swift on PATH, trying the swift.org installer" | Tee-Object logs/02-install.txt -Append
+            $url = 'https://download.swift.org/swift-6.4.3-release/windows10/swift-6.4.3-RELEASE/swift-6.4.3-RELEASE-windows10.exe'
+            Invoke-WebRequest -Uri $url -OutFile swift-installer.exe 2>&1 | Tee-Object logs/02-install.txt -Append
+            Start-Process -FilePath .\swift-installer.exe -ArgumentList '/install','/passive','/norestart' -Wait
+            $m = [Environment]::GetEnvironmentVariable('Path','Machine'); $u = [Environment]::GetEnvironmentVariable('Path','User')
+            $swiftDirs = ($m + ';' + $u).Split(';') | Where-Object { $_ -match 'Swift' -and $_ }
+          }
+          foreach ($d in $swiftDirs) { $d | Out-File $env:GITHUB_PATH -Append -Encoding utf8 }
+          $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','User'); if (-not $sdk) { $sdk = [Environment]::GetEnvironmentVariable('SDKROOT','Machine') }
+          if ($sdk) { "SDKROOT=$sdk" | Out-File $env:GITHUB_ENV -Append -Encoding utf8 }
+          "Swift PATH entries: $($swiftDirs -join '; ') ; SDKROOT=$sdk" | Tee-Object logs/02-install.txt -Append
+      - name: Swift version
+        shell: pwsh
+        run: swift --version 2>&1 | Tee-Object logs/03-swift-version.txt
+      - name: Build CadenceLogic
+        shell: pwsh
+        run: |
+          swift build --target CadenceLogic -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/10-build-logic.txt
+          exit $LASTEXITCODE
+      - name: Build cadence CLI (the latency test runs the real binary)
+        shell: pwsh
+        run: |
+          swift build --product cadence -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/11-build-cli.txt
+          exit $LASTEXITCODE
+      - name: swift test CadenceLogicTests
+        shell: pwsh
+        run: |
+          # One suite at a time: the latency and budget tests measure time and must not share the machine with each other.
+          $env:CADENCE_BUDGET_SLACK = '2'
+          swift test --no-parallel --filter CadenceLogicTests -Xcc -D_ALLOW_COMPILER_AND_STL_VERSION_MISMATCH 2>&1 | Tee-Object logs/12-logic-test.txt
+          exit $LASTEXITCODE
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logic-ci-logs
+          path: logs
