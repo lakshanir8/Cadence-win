@@ -89,9 +89,28 @@ jobs:
           fi
           # kickstart has no way to read the password from stdin, so it is passed as an argument. Nothing in this job
           # echoes it afterwards.
-          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist || true
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
-            -activate -configure -access -on -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw "$PASSWORD" -restart -agent -privs -all >/dev/null
+          ARD=/System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart
+
+          echo "--- probe: session type ---"
+          echo "managername: $(launchctl managername 2>&1 || echo unavailable)"
+          echo "whoami: $(whoami 2>&1)"
+          echo "--- probe: who ---"
+          who || echo "who: no output"
+          echo "--- probe: screen sharing before ---"
+          launchctl print system/com.apple.screensharing 2>&1 | head -40 || echo "launchctl print failed: $?"
+
+          echo "--- enabling ---"
+          sudo launchctl enable system/com.apple.screensharing || echo "launchctl enable exited $?"
+          sudo launchctl bootstrap system /System/Library/LaunchDaemons/com.apple.screensharing.plist || echo "launchctl bootstrap exited $?"
+          sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist || echo "launchctl load exited $?"
+
+          echo "--- kickstart ---"
+          sudo "$ARD" -activate -configure -access -on -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw "$PASSWORD" -restart -agent -privs -all
+          echo "kickstart exited $?"
+
+          echo "--- probe: screen sharing after ---"
+          launchctl print system/com.apple.screensharing 2>&1 | head -40 || echo "launchctl print failed: $?"
+
           for i in $(seq 1 30); do lsof -nP -iTCP:5900 -sTCP:LISTEN >/dev/null && break; sleep 1; done
           lsof -nP -iTCP:5900 -sTCP:LISTEN || { echo "::error::Screen Sharing never started listening on 5900."; exit 1; }
 
