@@ -91,10 +91,9 @@ jobs:
           # echoes it afterwards.
           sudo launchctl load -w /System/Library/LaunchDaemons/com.apple.screensharing.plist || true
           sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
-            -configure -clientopts -setvnclegacy -vnclegacy yes -restart -agent -privs -all >/dev/null
-          sudo /System/Library/CoreServices/RemoteManagement/ARDAgent.app/Contents/Resources/kickstart \
-            -configure -clientopts -setvncpw -vncpw "$PASSWORD" -restart -agent >/dev/null
-          lsof -nP -iTCP:5900 -sTCP:LISTEN || echo "nothing is listening on 5900 yet"
+            -activate -configure -access -on -clientopts -setvnclegacy -vnclegacy yes -setvncpw -vncpw "$PASSWORD" -restart -agent -privs -all >/dev/null
+          for i in $(seq 1 30); do lsof -nP -iTCP:5900 -sTCP:LISTEN >/dev/null && break; sleep 1; done
+          lsof -nP -iTCP:5900 -sTCP:LISTEN || { echo "::error::Screen Sharing never started listening on 5900."; exit 1; }
 
       - name: Open a no-account tunnel and hold the session
         # One step, because the tunnel and the keep-alive are the same process: the script prints the address into the run
